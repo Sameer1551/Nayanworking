@@ -1,5 +1,7 @@
 package com.nayaneyecare.config;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import jakarta.servlet.FilterChain;
@@ -15,29 +17,40 @@ import com.nayaneyecare.service.SecurityLogger;
 
 import java.io.IOException;
 import java.time.Duration;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 /**
- * PHASE 4: Dynamic Rate Limiting using Bucket4j.
- * 
+ * PHASE 4: Dynamic Rate Limiting using Bucket4j + Caffeine cache.
+ *
  * Enforces endpoint-specific limits based on client IP:
  * - Login Endpoints (/api/auth/login): 5 requests per minute (Stricter)
  * - Standard API Endpoints (/api/**): 100 requests per minute
+ *
+ * Uses Caffeine cache with TTL eviction to prevent unbounded memory growth.
+ * For multi-instance deployments, replace with Redis-backed rate limiting.
  */
 @Component
 public class RateLimitingFilter extends OncePerRequestFilter {
 
     private static final Logger log = LoggerFactory.getLogger(RateLimitingFilter.class);
 
-    // In-memory store for IP-based rate limiting
-    private final Map<String, Bucket> loginBuckets = new ConcurrentHashMap<>();
-    private final Map<String, Bucket> apiBuckets = new ConcurrentHashMap<>();
+    // Caffeine caches with automatic eviction (max 10,000 entries, 10-min TTL)
+    private final Cache<String, Bucket> loginBuckets = Caffeine.newBuilder()
+            .maximumSize(10_000)
+            .expireAfterAccess(10, TimeUnit.MINUTES)
+            .build();
+
+    private final Cache<String, Bucket> apiBuckets = Caffeine.newBuilder()
+            .maximumSize(10_000)
+            .expireAfterAccess(10, TimeUnit.MINUTES)
+            .build();
 
     private final SecurityLogger securityLogger;
 
-    public RateLimitingFilter(SecurityLogger securityLogger) {
+    public RateLimitingFilter(SecurityLogger securityLogger, io.micrometer.core.instrument.MeterRegistry meterRegistry) {
         this.securityLogger = securityLogger;
+        // Register gauge for monitoring active bucket count
+        meterRegistry.gauge("rate_limiter.active_buckets", this, RateLimitingFilter::getActiveBucketCount);
     }
 
     @Override
@@ -55,27 +68,25 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
         Bucket bucket;
         if (path.equals("/api/auth/login")) {
-            bucket = loginBuckets.computeIfAbsent(clientIp, this::createNewLoginBucket);
+            bucket = loginBuckets.get(clientIp, this::createNewLoginBucket);
         } else {
-            bucket = apiBuckets.computeIfAbsent(clientIp, this::createNewApiBucket);
+            bucket = apiBuckets.get(clientIp, this::createNewApiBucket);
         }
 
         if (bucket.tryConsume(1)) {
             filterChain.doFilter(request, response);
         } else {
             log.warn("Rate limit exceeded for IP: {} accessing path: {}", clientIp, path);
-            
-            // PHASE 7: Structured JSON Logging for 429 errors
             securityLogger.logRequestError(request, "RATE_LIMIT_EXCEEDED", "Too many requests to " + path);
-            
+
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             response.setContentType("application/json");
-            response.getWriter().write("{\"message\": \"Too many requests. Please try again later.\"}");
+            response.getWriter().write("{\"error\": \"RATE_LIMITED\", \"message\": \"Too many requests. Please try again later.\"}");
         }
     }
 
     private Bucket createNewLoginBucket(String key) {
-        // 5 requests per minute
+        // 5 requests per minute for login
         Bandwidth limit = Bandwidth.builder()
                 .capacity(5)
                 .refillIntervally(5, Duration.ofMinutes(1))
@@ -84,7 +95,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     }
 
     private Bucket createNewApiBucket(String key) {
-        // 100 requests per minute
+        // 100 requests per minute for general API
         Bandwidth limit = Bandwidth.builder()
                 .capacity(100)
                 .refillIntervally(100, Duration.ofMinutes(1))
@@ -97,6 +108,13 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         if (xfHeader == null || xfHeader.isEmpty()) {
             return request.getRemoteAddr();
         }
-        return xfHeader.split(",")[0];
+        return xfHeader.split(",")[0].trim();
+    }
+
+    /**
+     * Returns the approximate number of active rate limit buckets (for monitoring).
+     */
+    public long getActiveBucketCount() {
+        return loginBuckets.estimatedSize() + apiBuckets.estimatedSize();
     }
 }

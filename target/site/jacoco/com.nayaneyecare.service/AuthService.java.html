@@ -1,0 +1,420 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuthService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.service</a> &gt; <span class="el_source">AuthService.java</span></div><h1>AuthService.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.service;
+
+import com.nayaneyecare.dto.AuthResponse;
+import com.nayaneyecare.dto.LoginRequest;
+import com.nayaneyecare.dto.SignupRequest;
+import com.nayaneyecare.entity.RefreshToken;
+import com.nayaneyecare.entity.User;
+import com.nayaneyecare.entity.UserType;
+import com.nayaneyecare.entity.Customer;
+import com.nayaneyecare.repository.UserRepository;
+import com.nayaneyecare.repository.CustomerRepository;
+import com.nayaneyecare.service.auth.AuthStrategy;
+import com.nayaneyecare.util.JwtUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class AuthService {
+
+<span class="fc" id="L25">    private static final Logger logger = LoggerFactory.getLogger(AuthService.class);</span>
+
+    private final UserRepository userRepository;
+    private final CustomerRepository customerRepository;
+    private final CustomerService customerService;
+    private final SupplierFileService supplierFileService;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtUtils jwtUtils;
+    private final UniqueKeyService uniqueKeyService;
+    private final RefreshTokenService refreshTokenService;
+    private final List&lt;AuthStrategy&gt; authStrategies;
+
+<span class="fc" id="L37">    public AuthService(UserRepository userRepository,</span>
+                       CustomerRepository customerRepository,
+                       CustomerService customerService,
+                       SupplierFileService supplierFileService,
+                       PasswordEncoder passwordEncoder,
+                       JwtUtils jwtUtils,
+                       UniqueKeyService uniqueKeyService,
+                       RefreshTokenService refreshTokenService,
+                       List&lt;AuthStrategy&gt; authStrategies) {
+<span class="fc" id="L46">        this.userRepository = userRepository;</span>
+<span class="fc" id="L47">        this.customerRepository = customerRepository;</span>
+<span class="fc" id="L48">        this.customerService = customerService;</span>
+<span class="fc" id="L49">        this.supplierFileService = supplierFileService;</span>
+<span class="fc" id="L50">        this.passwordEncoder = passwordEncoder;</span>
+<span class="fc" id="L51">        this.jwtUtils = jwtUtils;</span>
+<span class="fc" id="L52">        this.uniqueKeyService = uniqueKeyService;</span>
+<span class="fc" id="L53">        this.refreshTokenService = refreshTokenService;</span>
+<span class="fc" id="L54">        this.authStrategies = authStrategies;</span>
+<span class="fc" id="L55">    }</span>
+
+    public AuthResponse signup(SignupRequest signupRequest) {
+        try {
+<span class="nc bnc" id="L59" title="All 2 branches missed.">            if (!signupRequest.isAgreeToTerms()) {</span>
+<span class="nc" id="L60">                return new AuthResponse(&quot;You must agree to the terms and conditions&quot;);</span>
+            }
+
+            UserType userType;
+            try {
+<span class="nc" id="L65">                userType = UserType.valueOf(signupRequest.getUserType().toUpperCase());</span>
+<span class="nc" id="L66">            } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L67">                return new AuthResponse(&quot;Invalid user type&quot;);</span>
+            }
+
+<span class="nc bnc" id="L70" title="All 2 branches missed.">        if (userType == UserType.SUPPLIER) {</span>
+<span class="nc" id="L71">            return new AuthResponse(&quot;Supplier registration is restricted. Please contact Admin for account creation.&quot;);</span>
+        }
+
+<span class="nc" id="L74">        return signupCustomer(signupRequest, userType);</span>
+
+<span class="nc" id="L76">    } catch (Exception e) {</span>
+<span class="nc" id="L77">        logger.error(&quot;Registration failed&quot;, e);</span>
+<span class="nc" id="L78">        return new AuthResponse(&quot;Registration failed: &quot; + e.getMessage());</span>
+    }
+}
+
+    /**
+     * Handle customer signup using the customers table as the primary store.
+     */
+    private AuthResponse signupCustomer(SignupRequest signupRequest, UserType userType) {
+<span class="nc" id="L86">        String email = signupRequest.getEmail();</span>
+<span class="nc" id="L87">        String phone = signupRequest.getPhone();</span>
+<span class="nc bnc" id="L88" title="All 4 branches missed.">        boolean hasEmail = email != null &amp;&amp; !email.trim().isEmpty();</span>
+<span class="nc bnc" id="L89" title="All 4 branches missed.">        boolean hasPhone = phone != null &amp;&amp; !phone.trim().isEmpty();</span>
+
+<span class="nc bnc" id="L91" title="All 4 branches missed.">        if (!hasEmail &amp;&amp; !hasPhone) {</span>
+<span class="nc" id="L92">            return new AuthResponse(&quot;Email or phone number is required&quot;);</span>
+        }
+<span class="nc bnc" id="L94" title="All 4 branches missed.">        if (hasEmail &amp;&amp; customerRepository.existsByEmail(email.toLowerCase().trim())) {</span>
+<span class="nc" id="L95">            return new AuthResponse(&quot;Email is already registered as a customer&quot;);</span>
+        }
+<span class="nc bnc" id="L97" title="All 4 branches missed.">        if (hasPhone &amp;&amp; customerRepository.existsByMobileNo(phone.trim())) {</span>
+<span class="nc" id="L98">            return new AuthResponse(&quot;Phone number is already registered as a customer&quot;);</span>
+        }
+<span class="nc bnc" id="L100" title="All 4 branches missed.">        if (signupRequest.getAddress() == null || signupRequest.getAddress().trim().isEmpty()) {</span>
+<span class="nc" id="L101">            return new AuthResponse(&quot;Address is required for customers&quot;);</span>
+        }
+
+        // Generate unique key for row-level data isolation
+<span class="nc" id="L105">        String uniqueKey = uniqueKeyService.generateUniqueSupplierKey();</span>
+
+<span class="nc" id="L107">        Customer customer = new Customer();</span>
+<span class="nc" id="L108">        customer.setId(customerService.getNextAvailableCustomerId());</span>
+<span class="nc" id="L109">        customer.setFullName(signupRequest.getFirstName().trim() + &quot; &quot; + signupRequest.getLastName().trim());</span>
+<span class="nc bnc" id="L110" title="All 2 branches missed.">        customer.setMobileNo(hasPhone ? phone.trim() : null);</span>
+<span class="nc bnc" id="L111" title="All 2 branches missed.">        customer.setEmail(hasEmail ? email.toLowerCase().trim() : null);</span>
+<span class="nc" id="L112">        customer.setAddress(signupRequest.getAddress().trim());</span>
+<span class="nc" id="L113">        customer.setPassword(passwordEncoder.encode(signupRequest.getPassword()));</span>
+<span class="nc" id="L114">        customer.setIsActive(true);</span>
+<span class="nc" id="L115">        customer.setBranchName(com.nayaneyecare.util.Constants.DEFAULT_BRANCH);</span>
+<span class="nc" id="L116">        customer.setTitle(&quot;Mr.&quot;);</span>
+<span class="nc" id="L117">        customer.setUniqueKey(uniqueKey);</span>
+
+<span class="nc" id="L119">        Customer savedCustomer = customerService.createCustomer(customer);</span>
+<span class="nc" id="L120">        String token = jwtUtils.generateTokenForCustomer(</span>
+<span class="nc" id="L121">                savedCustomer,</span>
+<span class="nc" id="L122">                signupRequest.getFirstName().trim(),</span>
+<span class="nc" id="L123">                signupRequest.getLastName().trim());</span>
+
+<span class="nc" id="L125">        logger.info(&quot;Customer signup successful for: {} (customer ID: {})&quot;,</span>
+<span class="nc bnc" id="L126" title="All 2 branches missed.">                savedCustomer.getEmail() != null ? savedCustomer.getEmail() : savedCustomer.getMobileNo(),</span>
+<span class="nc" id="L127">                savedCustomer.getId());</span>
+
+<span class="nc" id="L129">        return buildCustomerAuthResponse(token, savedCustomer,</span>
+<span class="nc" id="L130">                signupRequest.getFirstName().trim(),</span>
+<span class="nc" id="L131">                signupRequest.getLastName().trim(),</span>
+<span class="nc" id="L132">                userType.name());</span>
+    }
+
+    public AuthResponse login(LoginRequest loginRequest) {
+        try {
+            UserType userType;
+            try {
+<span class="nc" id="L139">                userType = UserType.valueOf(loginRequest.getUserType().toUpperCase());</span>
+<span class="nc" id="L140">            } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L141">                return new AuthResponse(&quot;Invalid user type&quot;);</span>
+            }
+
+            // Delegate to the matching auth strategy
+<span class="nc" id="L145">            return authStrategies.stream()</span>
+<span class="nc" id="L146">                    .filter(strategy -&gt; strategy.supports(userType))</span>
+<span class="nc" id="L147">                    .findFirst()</span>
+<span class="nc" id="L148">                    .map(strategy -&gt; strategy.login(loginRequest))</span>
+<span class="nc" id="L149">                    .orElse(new AuthResponse(&quot;Unsupported user type: &quot; + userType));</span>
+
+<span class="nc" id="L151">        } catch (Exception e) {</span>
+<span class="nc" id="L152">            logger.error(&quot;Login failed&quot;, e);</span>
+<span class="nc" id="L153">            return new AuthResponse(&quot;Login failed: &quot; + e.getMessage());</span>
+        }
+    }
+
+    /**
+     * Handle admin login — requires dual-password authentication.
+     */
+    private AuthResponse loginAdmin(LoginRequest loginRequest) {
+<span class="nc bnc" id="L161" title="All 4 branches missed.">        if (loginRequest.getPassword() == null || loginRequest.getPassword().trim().isEmpty()) {</span>
+<span class="nc" id="L162">            return new AuthResponse(&quot;Password is required&quot;);</span>
+        }
+<span class="nc bnc" id="L164" title="All 4 branches missed.">        if (loginRequest.getSecondaryPassword() == null || loginRequest.getSecondaryPassword().trim().isEmpty()) {</span>
+<span class="nc" id="L165">            return new AuthResponse(&quot;Secondary password is required&quot;);</span>
+        }
+
+<span class="nc" id="L168">        Optional&lt;User&gt; userOptional = Optional.empty();</span>
+
+<span class="nc bnc" id="L170" title="All 4 branches missed.">        String identifier = (loginRequest.getEmail() != null &amp;&amp; !loginRequest.getEmail().trim().isEmpty())</span>
+<span class="nc" id="L171">                ? loginRequest.getEmail().toLowerCase().trim()</span>
+<span class="nc bnc" id="L172" title="All 2 branches missed.">                : (loginRequest.getPhone() != null ? loginRequest.getPhone().trim() : &quot;&quot;);</span>
+
+<span class="nc bnc" id="L174" title="All 2 branches missed.">        if (identifier.isEmpty()) {</span>
+<span class="nc" id="L175">            return new AuthResponse(&quot;Email or phone number is required&quot;);</span>
+        }
+
+        // Try email first, then phone
+<span class="nc" id="L179">        userOptional = userRepository.findByEmailAndUserType(identifier, UserType.ADMIN);</span>
+<span class="nc bnc" id="L180" title="All 2 branches missed.">        if (userOptional.isEmpty()) {</span>
+<span class="nc" id="L181">            userOptional = userRepository.findByPhoneAndUserType(identifier, UserType.ADMIN);</span>
+        }
+
+<span class="nc bnc" id="L184" title="All 2 branches missed.">        if (userOptional.isEmpty()) {</span>
+<span class="nc" id="L185">            return new AuthResponse(&quot;Invalid credentials&quot;);</span>
+        }
+
+<span class="nc" id="L188">        User user = userOptional.get();</span>
+<span class="nc bnc" id="L189" title="All 2 branches missed.">        if (!user.getIsActive()) {</span>
+<span class="nc" id="L190">            return new AuthResponse(&quot;Account is deactivated&quot;);</span>
+        }
+
+        // Verify primary password
+<span class="nc bnc" id="L194" title="All 2 branches missed.">        if (!passwordEncoder.matches(loginRequest.getPassword(), user.getPassword())) {</span>
+<span class="nc" id="L195">            return new AuthResponse(&quot;Invalid credentials&quot;);</span>
+        }
+
+        // Verify secondary password
+<span class="nc bnc" id="L199" title="All 2 branches missed.">        if (!passwordEncoder.matches(loginRequest.getSecondaryPassword(), user.getSecondaryPassword())) {</span>
+<span class="nc" id="L200">            return new AuthResponse(&quot;Invalid credentials&quot;);</span>
+        }
+
+<span class="nc" id="L203">        String token = jwtUtils.generateTokenWithAdminRole(user);</span>
+<span class="nc" id="L204">        RefreshToken refreshToken = refreshTokenService.createRefreshToken(user.getEmail(), &quot;ADMIN&quot;);</span>
+<span class="nc" id="L205">        AuthResponse resp = buildUserAuthResponse(token, user);</span>
+<span class="nc" id="L206">        resp.setRefreshToken(refreshToken.getToken());</span>
+<span class="nc" id="L207">        logger.info(&quot;Admin login successful for: {}&quot;, user.getEmail());</span>
+<span class="nc" id="L208">        return resp;</span>
+    }
+
+    /**
+     * Handle supplier login — MySQL is the only source of truth.
+     * The old JSON fallback has been removed.
+     */
+    private AuthResponse loginSupplier(LoginRequest loginRequest) {
+<span class="nc bnc" id="L216" title="All 4 branches missed.">        if (loginRequest.getPassword() == null || loginRequest.getPassword().trim().isEmpty()) {</span>
+<span class="nc" id="L217">            return new AuthResponse(&quot;Password is required&quot;);</span>
+        }
+
+<span class="nc" id="L220">        Optional&lt;User&gt; userOptional = Optional.empty();</span>
+
+<span class="nc bnc" id="L222" title="All 4 branches missed.">        String identifier = (loginRequest.getEmail() != null &amp;&amp; !loginRequest.getEmail().trim().isEmpty())</span>
+<span class="nc" id="L223">                ? loginRequest.getEmail().toLowerCase().trim()</span>
+<span class="nc bnc" id="L224" title="All 2 branches missed.">                : (loginRequest.getPhone() != null ? loginRequest.getPhone().trim() : &quot;&quot;);</span>
+
+<span class="nc bnc" id="L226" title="All 2 branches missed.">        if (identifier.isEmpty()) {</span>
+<span class="nc" id="L227">            return new AuthResponse(&quot;Email or phone number is required&quot;);</span>
+        }
+
+        // Try email first, then phone
+<span class="nc" id="L231">        userOptional = userRepository.findByEmailAndUserType(identifier, UserType.SUPPLIER);</span>
+<span class="nc bnc" id="L232" title="All 2 branches missed.">        if (userOptional.isEmpty()) {</span>
+<span class="nc" id="L233">            userOptional = userRepository.findByPhoneAndUserType(identifier, UserType.SUPPLIER);</span>
+        }
+
+<span class="nc bnc" id="L236" title="All 2 branches missed.">        if (userOptional.isEmpty()) {</span>
+<span class="nc" id="L237">            return new AuthResponse(&quot;Invalid credentials&quot;);</span>
+        }
+
+<span class="nc" id="L240">        User user = userOptional.get();</span>
+<span class="nc bnc" id="L241" title="All 2 branches missed.">        if (!user.getIsActive()) {</span>
+<span class="nc" id="L242">            return new AuthResponse(&quot;Account is deactivated&quot;);</span>
+        }
+<span class="nc bnc" id="L244" title="All 2 branches missed.">        if (!passwordEncoder.matches(loginRequest.getPassword(), user.getPassword())) {</span>
+<span class="nc" id="L245">            return new AuthResponse(&quot;Invalid credentials&quot;);</span>
+        }
+
+<span class="nc" id="L248">        String token = jwtUtils.generateTokenWithSupplierKey(user, user.getUniqueSupplierKey());</span>
+<span class="nc" id="L249">        RefreshToken refreshToken = refreshTokenService.createRefreshToken(user.getEmail(), &quot;SUPPLIER&quot;);</span>
+<span class="nc" id="L250">        AuthResponse resp = buildUserAuthResponse(token, user);</span>
+<span class="nc" id="L251">        resp.setRefreshToken(refreshToken.getToken());</span>
+<span class="nc" id="L252">        logger.info(&quot;Supplier login successful for: {}&quot;, user.getEmail());</span>
+<span class="nc" id="L253">        return resp;</span>
+    }
+
+    /**
+     * Handle customer login from the customers table.
+     */
+    private AuthResponse loginCustomer(LoginRequest loginRequest, UserType userType) {
+        Optional&lt;Customer&gt; customerOptional;
+
+<span class="nc bnc" id="L262" title="All 4 branches missed.">        String identifier = (loginRequest.getEmail() != null &amp;&amp; !loginRequest.getEmail().trim().isEmpty())</span>
+<span class="nc" id="L263">                ? loginRequest.getEmail().toLowerCase().trim()</span>
+<span class="nc bnc" id="L264" title="All 2 branches missed.">                : (loginRequest.getPhone() != null ? loginRequest.getPhone().trim() : &quot;&quot;);</span>
+
+<span class="nc bnc" id="L266" title="All 2 branches missed.">        if (identifier.isEmpty()) {</span>
+<span class="nc" id="L267">            return new AuthResponse(&quot;Email or phone number is required&quot;);</span>
+        }
+<span class="nc bnc" id="L269" title="All 4 branches missed.">        if (loginRequest.getPassword() == null || loginRequest.getPassword().trim().isEmpty()) {</span>
+<span class="nc" id="L270">            return new AuthResponse(&quot;Password is required&quot;);</span>
+        }
+
+        // Try email first, then phone
+<span class="nc" id="L274">        customerOptional = customerRepository.findByEmail(identifier);</span>
+<span class="nc bnc" id="L275" title="All 2 branches missed.">        if (customerOptional.isEmpty()) {</span>
+<span class="nc" id="L276">            customerOptional = customerRepository.findByMobileNo(identifier);</span>
+        }
+
+<span class="nc bnc" id="L279" title="All 2 branches missed.">        if (customerOptional.isEmpty()) {</span>
+<span class="nc" id="L280">            return new AuthResponse(&quot;Invalid credentials&quot;);</span>
+        }
+
+<span class="nc" id="L283">        Customer customer = customerOptional.get();</span>
+
+<span class="nc bnc" id="L285" title="All 2 branches missed.">        if (Boolean.FALSE.equals(customer.getIsActive())) {</span>
+<span class="nc" id="L286">            return new AuthResponse(&quot;Account is deactivated&quot;);</span>
+        }
+<span class="nc bnc" id="L288" title="All 2 branches missed.">        if (loginRequest.getPassword() != null &amp;&amp;</span>
+<span class="nc bnc" id="L289" title="All 2 branches missed.">                !passwordEncoder.matches(loginRequest.getPassword(), customer.getPassword())) {</span>
+<span class="nc" id="L290">            return new AuthResponse(&quot;Invalid credentials&quot;);</span>
+        }
+
+<span class="nc" id="L293">        String[] names = splitFullName(customer.getFullName());</span>
+<span class="nc" id="L294">        String token = jwtUtils.generateTokenForCustomer(customer, names[0], names[1]);</span>
+<span class="nc" id="L295">        RefreshToken refreshToken = refreshTokenService.createRefreshToken(</span>
+<span class="nc bnc" id="L296" title="All 2 branches missed.">                customer.getEmail() != null ? customer.getEmail() : customer.getMobileNo(), &quot;CUSTOMER&quot;);</span>
+<span class="nc" id="L297">        AuthResponse resp = buildCustomerAuthResponse(token, customer, names[0], names[1], userType.name());</span>
+<span class="nc" id="L298">        resp.setRefreshToken(refreshToken.getToken());</span>
+<span class="nc" id="L299">        return resp;</span>
+    }
+
+    public AuthResponse updateProfile(String email, User updates) {
+        try {
+<span class="nc" id="L304">            Optional&lt;User&gt; userOptional = userRepository.findByEmail(email);</span>
+<span class="nc bnc" id="L305" title="All 2 branches missed.">            if (userOptional.isEmpty()) {</span>
+<span class="nc" id="L306">                return new AuthResponse(&quot;User not found&quot;);</span>
+            }
+
+<span class="nc" id="L309">            User user = userOptional.get();</span>
+            
+            // Update basic info
+<span class="nc bnc" id="L312" title="All 2 branches missed.">            if (updates.getFirstName() != null) user.setFirstName(updates.getFirstName().trim());</span>
+<span class="nc bnc" id="L313" title="All 2 branches missed.">            if (updates.getLastName() != null) user.setLastName(updates.getLastName().trim());</span>
+<span class="nc bnc" id="L314" title="All 2 branches missed.">            if (updates.getPhone() != null) user.setPhone(updates.getPhone().trim());</span>
+            
+            // Update supplier info
+<span class="nc bnc" id="L317" title="All 2 branches missed.">            if (user.getUserType() == UserType.SUPPLIER) {</span>
+<span class="nc bnc" id="L318" title="All 2 branches missed.">                if (updates.getCompanyName() != null) user.setCompanyName(updates.getCompanyName().trim());</span>
+<span class="nc bnc" id="L319" title="All 2 branches missed.">                if (updates.getBusinessAddress() != null) user.setBusinessAddress(updates.getBusinessAddress().trim());</span>
+<span class="nc bnc" id="L320" title="All 2 branches missed.">                if (updates.getAddress() != null) user.setAddress(updates.getAddress().trim());</span>
+<span class="nc bnc" id="L321" title="All 2 branches missed.">                if (updates.getGstNumber() != null) {</span>
+<span class="nc" id="L322">                    String gst = updates.getGstNumber().trim().toUpperCase();</span>
+<span class="nc bnc" id="L323" title="All 2 branches missed.">                    if (!supplierFileService.isValidGstNumber(gst)) {</span>
+<span class="nc" id="L324">                        return new AuthResponse(&quot;Invalid GST number format&quot;);</span>
+                    }
+<span class="nc" id="L326">                    user.setGstNumber(gst);</span>
+                }
+            }
+
+<span class="nc" id="L330">            User savedUser = userRepository.save(user);</span>
+<span class="nc" id="L331">            logger.info(&quot;Profile updated successfully for: {}&quot;, savedUser.getEmail());</span>
+            
+<span class="nc" id="L333">            return buildUserAuthResponse(null, savedUser);</span>
+
+<span class="nc" id="L335">        } catch (Exception e) {</span>
+<span class="nc" id="L336">            logger.error(&quot;Profile update failed&quot;, e);</span>
+<span class="nc" id="L337">            return new AuthResponse(&quot;Profile update failed: &quot; + e.getMessage());</span>
+        }
+    }
+
+    public AuthResponse getUserProfile(String identifier) {
+<span class="nc" id="L342">        Optional&lt;User&gt; userOptional = userRepository.findByEmail(identifier);</span>
+<span class="nc bnc" id="L343" title="All 2 branches missed.">        if (userOptional.isPresent()) {</span>
+<span class="nc" id="L344">            return buildUserAuthResponse(null, userOptional.get());</span>
+        }
+
+<span class="nc" id="L347">        Optional&lt;Customer&gt; customerOptional = customerRepository.findByEmail(identifier);</span>
+<span class="nc bnc" id="L348" title="All 2 branches missed.">        if (customerOptional.isEmpty()) {</span>
+<span class="nc" id="L349">            customerOptional = customerRepository.findByMobileNo(identifier);</span>
+        }
+<span class="nc bnc" id="L351" title="All 2 branches missed.">        if (customerOptional.isPresent()) {</span>
+<span class="nc" id="L352">            Customer customer = customerOptional.get();</span>
+<span class="nc" id="L353">            String[] names = splitFullName(customer.getFullName());</span>
+<span class="nc" id="L354">            return buildCustomerAuthResponse(null, customer, names[0], names[1], UserType.CUSTOMER.name());</span>
+        }
+
+<span class="nc" id="L357">        return new AuthResponse(&quot;User not found&quot;);</span>
+    }
+
+    // -------------------------------------------------------------------------
+    // Helpers
+    // -------------------------------------------------------------------------
+
+    /**
+     * Re-issues an access token for a user during refresh token rotation.
+     * Returns null if the user cannot be found.
+     */
+    public String reissueAccessToken(String email, String userType) {
+<span class="nc bnc" id="L369" title="All 2 branches missed.">        if (&quot;ADMIN&quot;.equalsIgnoreCase(userType)) {</span>
+<span class="nc" id="L370">            return userRepository.findByEmailAndUserType(email, UserType.ADMIN)</span>
+<span class="nc" id="L371">                    .map(jwtUtils::generateTokenWithAdminRole)</span>
+<span class="nc" id="L372">                    .orElse(null);</span>
+        }
+<span class="nc bnc" id="L374" title="All 2 branches missed.">        if (&quot;SUPPLIER&quot;.equalsIgnoreCase(userType)) {</span>
+<span class="nc" id="L375">            return userRepository.findByEmailAndUserType(email, UserType.SUPPLIER)</span>
+<span class="nc" id="L376">                    .map(user -&gt; jwtUtils.generateTokenWithSupplierKey(user, user.getUniqueSupplierKey()))</span>
+<span class="nc" id="L377">                    .orElse(null);</span>
+        }
+        // Customer
+<span class="nc" id="L380">        java.util.Optional&lt;Customer&gt; customerOpt = customerRepository.findByEmail(email);</span>
+<span class="nc bnc" id="L381" title="All 2 branches missed.">        if (customerOpt.isEmpty()) {</span>
+<span class="nc" id="L382">            customerOpt = customerRepository.findByMobileNo(email);</span>
+        }
+<span class="nc" id="L384">        return customerOpt.map(customer -&gt; {</span>
+<span class="nc" id="L385">            String[] names = splitFullName(customer.getFullName());</span>
+<span class="nc" id="L386">            return jwtUtils.generateTokenForCustomer(customer, names[0], names[1]);</span>
+<span class="nc" id="L387">        }).orElse(null);</span>
+    }
+
+    private String[] splitFullName(String fullName) {
+<span class="nc bnc" id="L391" title="All 2 branches missed.">        String trimmed = fullName == null ? &quot;&quot; : fullName.trim();</span>
+<span class="nc bnc" id="L392" title="All 2 branches missed.">        if (trimmed.isEmpty()) return new String[]{&quot;&quot;, &quot;&quot;};</span>
+<span class="nc" id="L393">        String[] parts = trimmed.split(&quot;\\s+&quot;, 2);</span>
+<span class="nc bnc" id="L394" title="All 2 branches missed.">        return new String[]{parts[0], parts.length &gt; 1 ? parts[1] : &quot;&quot;};</span>
+    }
+
+    private AuthResponse buildUserAuthResponse(String token, User user) {
+<span class="nc" id="L398">        AuthResponse response = new AuthResponse(token, user.getId(), user.getFirstName(),</span>
+<span class="nc" id="L399">                user.getLastName(), user.getEmail(), user.getUserType().name());</span>
+<span class="nc" id="L400">        response.setPhone(user.getPhone());</span>
+<span class="nc" id="L401">        response.setAddress(user.getAddress());</span>
+        
+<span class="nc bnc" id="L403" title="All 2 branches missed.">        if (user.getUserType() == UserType.SUPPLIER) {</span>
+<span class="nc" id="L404">            response.setCompanyName(user.getCompanyName());</span>
+<span class="nc" id="L405">            response.setGstNumber(user.getGstNumber());</span>
+<span class="nc" id="L406">            response.setBusinessAddress(user.getBusinessAddress());</span>
+        }
+        
+<span class="nc" id="L409">        return response;</span>
+    }
+
+    private AuthResponse buildCustomerAuthResponse(String token, Customer customer,
+            String firstName, String lastName, String userType) {
+<span class="nc" id="L414">        AuthResponse response = new AuthResponse(token, customer.getId(), firstName,</span>
+<span class="nc" id="L415">                lastName, customer.getEmail(), userType);</span>
+<span class="nc" id="L416">        response.setPhone(customer.getMobileNo());</span>
+<span class="nc" id="L417">        return response;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

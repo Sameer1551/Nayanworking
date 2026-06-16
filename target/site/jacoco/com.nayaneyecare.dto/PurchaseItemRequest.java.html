@@ -1,0 +1,437 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PurchaseItemRequest.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.dto</a> &gt; <span class="el_source">PurchaseItemRequest.java</span></div><h1>PurchaseItemRequest.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
+
+import java.math.BigDecimal;
+
+public class PurchaseItemRequest {
+    @NotBlank(message = &quot;Material name is required&quot;)
+    private String materialName;
+    
+    @NotBlank(message = &quot;Product code is required&quot;)
+    private String productCode;
+    
+    @NotBlank(message = &quot;Product description is required&quot;)
+    private String productDescription;
+    
+    @NotBlank(message = &quot;Category is required&quot;)
+    private String category;
+    
+    @NotBlank(message = &quot;Subcategory is required&quot;)
+    private String subcategory;
+    
+    @NotBlank(message = &quot;HSN code is required&quot;)
+    private String hsn;
+    
+    @NotNull(message = &quot;Quantity is required&quot;)
+    @PositiveOrZero(message = &quot;Quantity must be zero or positive&quot;)
+    private Integer quantity;
+
+    @NotNull(message = &quot;Purchase price is required&quot;)
+    @PositiveOrZero(message = &quot;Purchase price must be zero or positive&quot;)
+    private BigDecimal purchasePrice;
+    
+    @NotNull(message = &quot;Input GST percent is required&quot;)
+    @PositiveOrZero(message = &quot;Input GST percent cannot be negative&quot;)
+    private BigDecimal inputGSTPercent;
+    
+    @NotNull(message = &quot;Input GST amount is required&quot;)
+    @PositiveOrZero(message = &quot;Input GST amount cannot be negative&quot;)
+    private BigDecimal inputGSTAmount;
+    
+    @NotNull(message = &quot;Total amount is required&quot;)
+    @PositiveOrZero(message = &quot;Total amount must be zero or positive&quot;)
+    private BigDecimal totalAmount;
+    
+    // Conditional fields for Spectacles/Frame
+    private String color;
+    private String size;
+    private String type;
+    private String gender;
+    private String shape;
+    private String material;
+    private String templeDetails;
+    private String bridgeSize;
+    
+    // Conditional fields for Lens
+    private String lensDetail;
+    private String lensCoating;
+    private String design;
+    private String lensIndex;
+    private String lensNumber;
+    private String lensAddition;
+    private String lensAxis;
+    private String lensNumberRange;
+    
+    // Conditional fields for Contact Lens
+    private String lensProductName;
+    private String ct;
+    private String baseCurve;
+    private String diameter;
+    private String modality;
+    private String validity;
+    private String waterContent;
+    private String dkt;
+    
+    // Conditional fields for Solution
+    private String solutionName;
+    private String variant;
+    private String packingType;
+    
+    // Conditional fields for Other/Non-Chargeable
+    private String name;
+    
+    // Constructors
+<span class="nc" id="L87">    public PurchaseItemRequest() {}</span>
+    
+<span class="nc" id="L89">    public PurchaseItemRequest(String materialName, String productCode, String productDescription,</span>
+                               String category, String subcategory, String hsn, Integer quantity,
+                               BigDecimal purchasePrice, BigDecimal inputGSTPercent,
+                               BigDecimal inputGSTAmount, BigDecimal totalAmount) {
+<span class="nc" id="L93">        this.materialName = materialName;</span>
+<span class="nc" id="L94">        this.productCode = productCode;</span>
+<span class="nc" id="L95">        this.productDescription = productDescription;</span>
+<span class="nc" id="L96">        this.category = category;</span>
+<span class="nc" id="L97">        this.subcategory = subcategory;</span>
+<span class="nc" id="L98">        this.hsn = hsn;</span>
+<span class="nc" id="L99">        this.quantity = quantity;</span>
+<span class="nc" id="L100">        this.purchasePrice = purchasePrice;</span>
+<span class="nc" id="L101">        this.inputGSTPercent = inputGSTPercent;</span>
+<span class="nc" id="L102">        this.inputGSTAmount = inputGSTAmount;</span>
+<span class="nc" id="L103">        this.totalAmount = totalAmount;</span>
+<span class="nc" id="L104">    }</span>
+    
+    // Getters and Setters
+    public String getMaterialName() {
+<span class="nc" id="L108">        return materialName;</span>
+    }
+    
+    public void setMaterialName(String materialName) {
+<span class="nc" id="L112">        this.materialName = materialName;</span>
+<span class="nc" id="L113">    }</span>
+    
+    public String getProductCode() {
+<span class="nc" id="L116">        return productCode;</span>
+    }
+    
+    public void setProductCode(String productCode) {
+<span class="nc" id="L120">        this.productCode = productCode;</span>
+<span class="nc" id="L121">    }</span>
+    
+    public String getProductDescription() {
+<span class="nc" id="L124">        return productDescription;</span>
+    }
+    
+    public void setProductDescription(String productDescription) {
+<span class="nc" id="L128">        this.productDescription = productDescription;</span>
+<span class="nc" id="L129">    }</span>
+    
+    public String getCategory() {
+<span class="nc" id="L132">        return category;</span>
+    }
+    
+    public void setCategory(String category) {
+<span class="nc" id="L136">        this.category = category;</span>
+<span class="nc" id="L137">    }</span>
+    
+    public String getSubcategory() {
+<span class="nc" id="L140">        return subcategory;</span>
+    }
+    
+    public void setSubcategory(String subcategory) {
+<span class="nc" id="L144">        this.subcategory = subcategory;</span>
+<span class="nc" id="L145">    }</span>
+    
+    public String getHsn() {
+<span class="nc" id="L148">        return hsn;</span>
+    }
+    
+    public void setHsn(String hsn) {
+<span class="nc" id="L152">        this.hsn = hsn;</span>
+<span class="nc" id="L153">    }</span>
+    
+    public Integer getQuantity() {
+<span class="nc" id="L156">        return quantity;</span>
+    }
+    
+    public void setQuantity(Integer quantity) {
+<span class="nc" id="L160">        this.quantity = quantity;</span>
+<span class="nc" id="L161">    }</span>
+    
+    public BigDecimal getPurchasePrice() {
+<span class="nc" id="L164">        return purchasePrice;</span>
+    }
+    
+    public void setPurchasePrice(BigDecimal purchasePrice) {
+<span class="nc" id="L168">        this.purchasePrice = purchasePrice;</span>
+<span class="nc" id="L169">    }</span>
+    
+    public BigDecimal getInputGSTPercent() {
+<span class="nc" id="L172">        return inputGSTPercent;</span>
+    }
+    
+    public void setInputGSTPercent(BigDecimal inputGSTPercent) {
+<span class="nc" id="L176">        this.inputGSTPercent = inputGSTPercent;</span>
+<span class="nc" id="L177">    }</span>
+    
+    public BigDecimal getInputGSTAmount() {
+<span class="nc" id="L180">        return inputGSTAmount;</span>
+    }
+    
+    public void setInputGSTAmount(BigDecimal inputGSTAmount) {
+<span class="nc" id="L184">        this.inputGSTAmount = inputGSTAmount;</span>
+<span class="nc" id="L185">    }</span>
+    
+    public BigDecimal getTotalAmount() {
+<span class="nc" id="L188">        return totalAmount;</span>
+    }
+    
+    public void setTotalAmount(BigDecimal totalAmount) {
+<span class="nc" id="L192">        this.totalAmount = totalAmount;</span>
+<span class="nc" id="L193">    }</span>
+    
+    // Conditional fields getters and setters
+    public String getColor() {
+<span class="nc" id="L197">        return color;</span>
+    }
+    
+    public void setColor(String color) {
+<span class="nc" id="L201">        this.color = color;</span>
+<span class="nc" id="L202">    }</span>
+    
+    public String getSize() {
+<span class="nc" id="L205">        return size;</span>
+    }
+    
+    public void setSize(String size) {
+<span class="nc" id="L209">        this.size = size;</span>
+<span class="nc" id="L210">    }</span>
+    
+    public String getType() {
+<span class="nc" id="L213">        return type;</span>
+    }
+    
+    public void setType(String type) {
+<span class="nc" id="L217">        this.type = type;</span>
+<span class="nc" id="L218">    }</span>
+    
+    public String getGender() {
+<span class="nc" id="L221">        return gender;</span>
+    }
+    
+    public void setGender(String gender) {
+<span class="nc" id="L225">        this.gender = gender;</span>
+<span class="nc" id="L226">    }</span>
+    
+    public String getShape() {
+<span class="nc" id="L229">        return shape;</span>
+    }
+    
+    public void setShape(String shape) {
+<span class="nc" id="L233">        this.shape = shape;</span>
+<span class="nc" id="L234">    }</span>
+    
+    public String getMaterial() {
+<span class="nc" id="L237">        return material;</span>
+    }
+    
+    public void setMaterial(String material) {
+<span class="nc" id="L241">        this.material = material;</span>
+<span class="nc" id="L242">    }</span>
+    
+    public String getTempleDetails() {
+<span class="nc" id="L245">        return templeDetails;</span>
+    }
+    
+    public void setTempleDetails(String templeDetails) {
+<span class="nc" id="L249">        this.templeDetails = templeDetails;</span>
+<span class="nc" id="L250">    }</span>
+    
+    public String getBridgeSize() {
+<span class="nc" id="L253">        return bridgeSize;</span>
+    }
+    
+    public void setBridgeSize(String bridgeSize) {
+<span class="nc" id="L257">        this.bridgeSize = bridgeSize;</span>
+<span class="nc" id="L258">    }</span>
+    
+    public String getLensDetail() {
+<span class="nc" id="L261">        return lensDetail;</span>
+    }
+    
+    public void setLensDetail(String lensDetail) {
+<span class="nc" id="L265">        this.lensDetail = lensDetail;</span>
+<span class="nc" id="L266">    }</span>
+    
+    public String getLensCoating() {
+<span class="nc" id="L269">        return lensCoating;</span>
+    }
+    
+    public void setLensCoating(String lensCoating) {
+<span class="nc" id="L273">        this.lensCoating = lensCoating;</span>
+<span class="nc" id="L274">    }</span>
+    
+    public String getDesign() {
+<span class="nc" id="L277">        return design;</span>
+    }
+    
+    public void setDesign(String design) {
+<span class="nc" id="L281">        this.design = design;</span>
+<span class="nc" id="L282">    }</span>
+    
+    public String getLensIndex() {
+<span class="nc" id="L285">        return lensIndex;</span>
+    }
+    
+    public void setLensIndex(String lensIndex) {
+<span class="nc" id="L289">        this.lensIndex = lensIndex;</span>
+<span class="nc" id="L290">    }</span>
+    
+    public String getLensNumber() {
+<span class="nc" id="L293">        return lensNumber;</span>
+    }
+    
+    public void setLensNumber(String lensNumber) {
+<span class="nc" id="L297">        this.lensNumber = lensNumber;</span>
+<span class="nc" id="L298">    }</span>
+    
+    public String getLensAddition() {
+<span class="nc" id="L301">        return lensAddition;</span>
+    }
+    
+    public void setLensAddition(String lensAddition) {
+<span class="nc" id="L305">        this.lensAddition = lensAddition;</span>
+<span class="nc" id="L306">    }</span>
+    
+    public String getLensAxis() {
+<span class="nc" id="L309">        return lensAxis;</span>
+    }
+    
+    public void setLensAxis(String lensAxis) {
+<span class="nc" id="L313">        this.lensAxis = lensAxis;</span>
+<span class="nc" id="L314">    }</span>
+    
+    public String getLensNumberRange() {
+<span class="nc" id="L317">        return lensNumberRange;</span>
+    }
+    
+    public void setLensNumberRange(String lensNumberRange) {
+<span class="nc" id="L321">        this.lensNumberRange = lensNumberRange;</span>
+<span class="nc" id="L322">    }</span>
+    
+    public String getLensProductName() {
+<span class="nc" id="L325">        return lensProductName;</span>
+    }
+    
+    public void setLensProductName(String lensProductName) {
+<span class="nc" id="L329">        this.lensProductName = lensProductName;</span>
+<span class="nc" id="L330">    }</span>
+    
+    public String getCt() {
+<span class="nc" id="L333">        return ct;</span>
+    }
+    
+    public void setCt(String ct) {
+<span class="nc" id="L337">        this.ct = ct;</span>
+<span class="nc" id="L338">    }</span>
+    
+    public String getBaseCurve() {
+<span class="nc" id="L341">        return baseCurve;</span>
+    }
+    
+    public void setBaseCurve(String baseCurve) {
+<span class="nc" id="L345">        this.baseCurve = baseCurve;</span>
+<span class="nc" id="L346">    }</span>
+    
+    public String getDiameter() {
+<span class="nc" id="L349">        return diameter;</span>
+    }
+    
+    public void setDiameter(String diameter) {
+<span class="nc" id="L353">        this.diameter = diameter;</span>
+<span class="nc" id="L354">    }</span>
+    
+    public String getModality() {
+<span class="nc" id="L357">        return modality;</span>
+    }
+    
+    public void setModality(String modality) {
+<span class="nc" id="L361">        this.modality = modality;</span>
+<span class="nc" id="L362">    }</span>
+    
+    public String getValidity() {
+<span class="nc" id="L365">        return validity;</span>
+    }
+    
+    public void setValidity(String validity) {
+<span class="nc" id="L369">        this.validity = validity;</span>
+<span class="nc" id="L370">    }</span>
+    
+    public String getWaterContent() {
+<span class="nc" id="L373">        return waterContent;</span>
+    }
+    
+    public void setWaterContent(String waterContent) {
+<span class="nc" id="L377">        this.waterContent = waterContent;</span>
+<span class="nc" id="L378">    }</span>
+    
+    public String getDkt() {
+<span class="nc" id="L381">        return dkt;</span>
+    }
+    
+    public void setDkt(String dkt) {
+<span class="nc" id="L385">        this.dkt = dkt;</span>
+<span class="nc" id="L386">    }</span>
+    
+    public String getSolutionName() {
+<span class="nc" id="L389">        return solutionName;</span>
+    }
+    
+    public void setSolutionName(String solutionName) {
+<span class="nc" id="L393">        this.solutionName = solutionName;</span>
+<span class="nc" id="L394">    }</span>
+    
+    public String getVariant() {
+<span class="nc" id="L397">        return variant;</span>
+    }
+    
+    public void setVariant(String variant) {
+<span class="nc" id="L401">        this.variant = variant;</span>
+<span class="nc" id="L402">    }</span>
+    
+    public String getPackingType() {
+<span class="nc" id="L405">        return packingType;</span>
+    }
+    
+    public void setPackingType(String packingType) {
+<span class="nc" id="L409">        this.packingType = packingType;</span>
+<span class="nc" id="L410">    }</span>
+    
+    public String getName() {
+<span class="nc" id="L413">        return name;</span>
+    }
+    
+    public void setName(String name) {
+<span class="nc" id="L417">        this.name = name;</span>
+<span class="nc" id="L418">    }</span>
+    
+    @Override
+    public String toString() {
+<span class="nc" id="L422">        return &quot;PurchaseItemRequest{&quot; +</span>
+<span class="nc" id="L423">                &quot;materialName='&quot; + materialName + '\'' +</span>
+<span class="nc" id="L424">                &quot;, productCode='&quot; + productCode + '\'' +</span>
+<span class="nc" id="L425">                &quot;, productDescription='&quot; + productDescription + '\'' +</span>
+<span class="nc" id="L426">                &quot;, category='&quot; + category + '\'' +</span>
+<span class="nc" id="L427">                &quot;, subcategory='&quot; + subcategory + '\'' +</span>
+<span class="nc" id="L428">                &quot;, hsn='&quot; + hsn + '\'' +</span>
+<span class="nc" id="L429">                &quot;, quantity=&quot; + quantity +</span>
+<span class="nc" id="L430">                &quot;, purchasePrice=&quot; + purchasePrice +</span>
+<span class="nc" id="L431">                &quot;, inputGSTPercent=&quot; + inputGSTPercent +</span>
+<span class="nc" id="L432">                &quot;, inputGSTAmount=&quot; + inputGSTAmount +</span>
+<span class="nc" id="L433">                &quot;, totalAmount=&quot; + totalAmount +</span>
+                '}';
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

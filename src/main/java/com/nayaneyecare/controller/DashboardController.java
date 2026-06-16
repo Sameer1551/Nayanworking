@@ -1,22 +1,25 @@
 package com.nayaneyecare.controller;
 
-import com.nayaneyecare.dto.DashboardData;
 import com.nayaneyecare.dto.ErrorResponse;
 import com.nayaneyecare.service.DashboardService;
-import org.springframework.beans.factory.annotation.Autowired;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.concurrent.CompletableFuture;
 
+@Tag(name = "Dashboard", description = "Analytics and dashboard data")
 @RestController
 @RequestMapping("/api/dashboard")
 @PreAuthorize("hasAnyRole('SUPPLIER', 'ADMIN')")
 public class DashboardController {
 
-    @Autowired
-    private DashboardService dashboardService;
+    private final DashboardService dashboardService;
+
+    public DashboardController(DashboardService dashboardService) {
+        this.dashboardService = dashboardService;
+    }
 
     @GetMapping
     public CompletableFuture<ResponseEntity<?>> getDashboardData(

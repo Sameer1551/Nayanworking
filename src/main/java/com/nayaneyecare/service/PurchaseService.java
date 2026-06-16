@@ -6,6 +6,7 @@ import com.nayaneyecare.entity.Purchase;
 import com.nayaneyecare.entity.InventoryItem;
 import com.nayaneyecare.repository.PurchaseRepository;
 import com.nayaneyecare.repository.InventoryItemRepository;
+import com.nayaneyecare.util.Constants;
 import com.nayaneyecare.util.SecurityUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -35,7 +36,7 @@ public class PurchaseService {
     public PurchaseResponse createPurchase(PurchaseRequest request) {
         System.out.println("Creating purchase with request: " + request);
 
-        String uniqueKey = SecurityUtils.isAdmin() ? "GLOBAL_ADMIN" : SecurityUtils.getCurrentSupplierKey();
+        String uniqueKey = SecurityUtils.getEffectiveWriteKey();
 
         // Check if purchase bill number already exists for this supplier
         if (!SecurityUtils.isAdmin() && purchaseRepository.existsByPurchaseBillNoAndUniqueKey(request.getPurchaseBillNo(), uniqueKey)) {
@@ -165,9 +166,9 @@ public class PurchaseService {
         try {
             System.out.println("Updating inventory from purchase: " + request.getProductCode());
 
-            String uniqueKey = SecurityUtils.isAdmin() ? "GLOBAL_ADMIN" : SecurityUtils.getCurrentSupplierKey();
+            String uniqueKey = SecurityUtils.getEffectiveWriteKey();
             Optional<InventoryItem> existingItemOpt = SecurityUtils.isAdmin() 
-                ? inventoryItemRepository.findByProductCodeAndUniqueKey(request.getProductCode(), "GLOBAL_ADMIN") // Admin creates global inventory
+                ? inventoryItemRepository.findByProductCodeAndUniqueKey(request.getProductCode(), Constants.GLOBAL_ADMIN_KEY) // Admin creates global inventory
                 : inventoryItemRepository.findByProductCodeAndUniqueKey(request.getProductCode(), uniqueKey);
 
             if (existingItemOpt.isPresent()) {
@@ -273,7 +274,7 @@ public class PurchaseService {
         System.out.println("Updating purchase with ID: " + id);
         System.out.println("Request object: " + request);
 
-        String uniqueKey = SecurityUtils.isAdmin() ? "GLOBAL_ADMIN" : SecurityUtils.getCurrentSupplierKey();
+        String uniqueKey = SecurityUtils.getEffectiveWriteKey();
 
         Optional<Purchase> existingPurchase = purchaseRepository.findById(id);
         if (existingPurchase.isEmpty()) {
@@ -444,7 +445,7 @@ public class PurchaseService {
      */
     @Transactional
     public void deletePurchase(Long id) {
-        String uniqueKey = SecurityUtils.isAdmin() ? "GLOBAL_ADMIN" : SecurityUtils.getCurrentSupplierKey();
+        String uniqueKey = SecurityUtils.getEffectiveWriteKey();
         Purchase purchase = purchaseRepository.findById(id)
             .filter(p -> SecurityUtils.isAdmin() || uniqueKey.equals(p.getUniqueKey()))
             .orElseThrow(() -> new RuntimeException("Purchase not found with ID: " + id));

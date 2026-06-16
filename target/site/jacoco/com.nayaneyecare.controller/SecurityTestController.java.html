@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SecurityTestController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.controller</a> &gt; <span class="el_source">SecurityTestController.java</span></div><h1>SecurityTestController.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.controller;
+
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.context.annotation.Profile;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Enumeration;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * PHASE 7: Security Test Endpoint.
+ * Only available in dev profile. Publicly accessible endpoint to demonstrate
+ * rate limits, IP extraction, and security headers.
+ * and security headers.
+ */
+@Profile(&quot;dev&quot;)
+@RestController
+@RequestMapping(&quot;/api/security&quot;)
+<span class="nc" id="L23">public class SecurityTestController {</span>
+
+    @GetMapping(&quot;/test&quot;)
+    public ResponseEntity&lt;Map&lt;String, Object&gt;&gt; testSecurityFeatures(HttpServletRequest request) {
+<span class="nc" id="L27">        Map&lt;String, Object&gt; response = new HashMap&lt;&gt;();</span>
+        
+<span class="nc" id="L29">        response.put(&quot;status&quot;, &quot;SUCCESS&quot;);</span>
+<span class="nc" id="L30">        response.put(&quot;message&quot;, &quot;Security monitoring is active. Try hitting this endpoint 100 times in a minute to trigger the Rate Limiter (429 Too Many Requests), which will be logged to the structured JSON audit log.&quot;);</span>
+        
+        // Extract IP
+<span class="nc" id="L33">        String xfHeader = request.getHeader(&quot;X-Forwarded-For&quot;);</span>
+<span class="nc bnc" id="L34" title="All 4 branches missed.">        String clientIp = (xfHeader == null || xfHeader.isEmpty()) ? request.getRemoteAddr() : xfHeader.split(&quot;,&quot;)[0].trim();</span>
+<span class="nc" id="L35">        response.put(&quot;clientIp&quot;, clientIp);</span>
+        
+        // Extract User-Agent
+<span class="nc" id="L38">        response.put(&quot;userAgent&quot;, request.getHeader(&quot;User-Agent&quot;));</span>
+        
+        // Extract headers
+<span class="nc" id="L41">        Map&lt;String, String&gt; headers = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L42">        Enumeration&lt;String&gt; headerNames = request.getHeaderNames();</span>
+<span class="nc bnc" id="L43" title="All 4 branches missed.">        while (headerNames != null &amp;&amp; headerNames.hasMoreElements()) {</span>
+<span class="nc" id="L44">            String headerName = headerNames.nextElement();</span>
+<span class="nc" id="L45">            headers.put(headerName, request.getHeader(headerName));</span>
+        }
+<span class="nc" id="L47">        response.put(&quot;headers&quot;, headers);</span>
+        
+<span class="nc" id="L49">        return ResponseEntity.ok(response);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

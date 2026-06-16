@@ -6,7 +6,6 @@ import com.nayaneyecare.entity.BulkPurchase;
 import com.nayaneyecare.entity.PurchaseItem;
 import com.nayaneyecare.repository.PurchaseRepository;
 import com.nayaneyecare.repository.BulkPurchaseRepository;
-import com.nayaneyecare.util.SecurityUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 

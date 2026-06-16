@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RefreshToken.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.entity</a> &gt; <span class="el_source">RefreshToken.java</span></div><h1>RefreshToken.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.entity;
+
+import jakarta.persistence.*;
+import java.time.Instant;
+
+/**
+ * PHASE 2: Refresh Token entity for token rotation and revocation.
+ * Stored in MySQL so tokens can be explicitly invalidated on logout
+ * or compromised-token scenarios — unlike stateless JWTs which cannot
+ * be revoked before expiry.
+ */
+@Entity
+@Table(name = &quot;refresh_tokens&quot;)
+public class RefreshToken {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    /** The opaque token string sent to the client. */
+    @Column(nullable = false, unique = true, length = 512)
+    private String token;
+
+    /** The subject (email) this token belongs to. */
+    @Column(nullable = false)
+    private String userEmail;
+
+    /** The user type (SUPPLIER / ADMIN / CUSTOMER) for re-issuing the right JWT. */
+    @Column(nullable = false)
+    private String userType;
+
+    /** Absolute expiry — tokens older than this are invalid regardless of revoked flag. */
+    @Column(nullable = false)
+    private Instant expiryDate;
+
+    /** Explicit revocation flag — set to true on logout or token rotation. */
+    @Column(nullable = false)
+<span class="fc" id="L38">    private boolean revoked = false;</span>
+
+    /** Timestamp of creation for audit purposes. */
+    @Column(nullable = false, updatable = false)
+<span class="fc" id="L42">    private Instant createdAt = Instant.now();</span>
+
+<span class="fc" id="L44">    public RefreshToken() {}</span>
+
+<span class="fc" id="L46">    public RefreshToken(String token, String userEmail, String userType, Instant expiryDate) {</span>
+<span class="fc" id="L47">        this.token = token;</span>
+<span class="fc" id="L48">        this.userEmail = userEmail;</span>
+<span class="fc" id="L49">        this.userType = userType;</span>
+<span class="fc" id="L50">        this.expiryDate = expiryDate;</span>
+<span class="fc" id="L51">    }</span>
+
+    // ---- Getters &amp; Setters ----
+
+<span class="nc" id="L55">    public Long getId() { return id; }</span>
+
+<span class="fc" id="L57">    public String getToken() { return token; }</span>
+<span class="nc" id="L58">    public void setToken(String token) { this.token = token; }</span>
+
+<span class="fc" id="L60">    public String getUserEmail() { return userEmail; }</span>
+<span class="nc" id="L61">    public void setUserEmail(String userEmail) { this.userEmail = userEmail; }</span>
+
+<span class="fc" id="L63">    public String getUserType() { return userType; }</span>
+<span class="nc" id="L64">    public void setUserType(String userType) { this.userType = userType; }</span>
+
+<span class="fc" id="L66">    public Instant getExpiryDate() { return expiryDate; }</span>
+<span class="nc" id="L67">    public void setExpiryDate(Instant expiryDate) { this.expiryDate = expiryDate; }</span>
+
+<span class="fc" id="L69">    public boolean isRevoked() { return revoked; }</span>
+<span class="fc" id="L70">    public void setRevoked(boolean revoked) { this.revoked = revoked; }</span>
+
+<span class="nc" id="L72">    public Instant getCreatedAt() { return createdAt; }</span>
+
+    public boolean isExpired() {
+<span class="fc" id="L75">        return Instant.now().isAfter(this.expiryDate);</span>
+    }
+
+    public boolean isValid() {
+<span class="nc bnc" id="L79" title="All 4 branches missed.">        return !isRevoked() &amp;&amp; !isExpired();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

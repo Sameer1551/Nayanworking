@@ -45,4 +45,13 @@ public interface InventoryItemRepository extends JpaRepository<InventoryItem, Lo
 
     // Check existence with unique key
     boolean existsByProductCodeAndUniqueKey(String productCode, String uniqueKey);
+
+    // Paginated queries
+    org.springframework.data.domain.Page<InventoryItem> findAllByUniqueKey(String uniqueKey, org.springframework.data.domain.Pageable pageable);
+
+    // Restore soft-deleted item (bypasses @SQLRestriction)
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.transaction.annotation.Transactional
+    @Query(value = "UPDATE inventory_items SET deleted = false, deleted_at = NULL WHERE id = :id", nativeQuery = true)
+    int restoreById(@Param("id") Long id);
 }

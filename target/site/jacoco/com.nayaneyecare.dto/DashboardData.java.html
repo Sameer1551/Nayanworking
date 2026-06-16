@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DashboardData.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.dto</a> &gt; <span class="el_source">DashboardData.java</span></div><h1>DashboardData.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.dto;
+
+import java.util.List;
+
+<span class="nc" id="L5">public class DashboardData {</span>
+
+    private List&lt;PurchaseData&gt; purchases;
+    private List&lt;SalesData&gt; sales;
+    private SummaryStats summary;
+    private List&lt;CategoryData&gt; categoryBreakdown;
+    private List&lt;BranchData&gt; branchPerformance;
+    private List&lt;RecentActivity&gt; recentActivity;
+
+    // Getters and Setters
+<span class="nc" id="L15">    public List&lt;PurchaseData&gt; getPurchases() { return purchases; }</span>
+<span class="nc" id="L16">    public void setPurchases(List&lt;PurchaseData&gt; purchases) { this.purchases = purchases; }</span>
+
+<span class="nc" id="L18">    public List&lt;SalesData&gt; getSales() { return sales; }</span>
+<span class="nc" id="L19">    public void setSales(List&lt;SalesData&gt; sales) { this.sales = sales; }</span>
+
+<span class="nc" id="L21">    public SummaryStats getSummary() { return summary; }</span>
+<span class="nc" id="L22">    public void setSummary(SummaryStats summary) { this.summary = summary; }</span>
+
+<span class="nc" id="L24">    public List&lt;CategoryData&gt; getCategoryBreakdown() { return categoryBreakdown; }</span>
+<span class="nc" id="L25">    public void setCategoryBreakdown(List&lt;CategoryData&gt; categoryBreakdown) { this.categoryBreakdown = categoryBreakdown; }</span>
+
+<span class="nc" id="L27">    public List&lt;BranchData&gt; getBranchPerformance() { return branchPerformance; }</span>
+<span class="nc" id="L28">    public void setBranchPerformance(List&lt;BranchData&gt; branchPerformance) { this.branchPerformance = branchPerformance; }</span>
+
+<span class="nc" id="L30">    public List&lt;RecentActivity&gt; getRecentActivity() { return recentActivity; }</span>
+<span class="nc" id="L31">    public void setRecentActivity(List&lt;RecentActivity&gt; recentActivity) { this.recentActivity = recentActivity; }</span>
+
+    // Inner classes
+<span class="nc" id="L34">    public static class PurchaseData {</span>
+        private String date;
+        private double amount;
+        private String category;
+        private String branch;
+
+<span class="nc" id="L40">        public String getDate() { return date; }</span>
+<span class="nc" id="L41">        public void setDate(String date) { this.date = date; }</span>
+<span class="nc" id="L42">        public double getAmount() { return amount; }</span>
+<span class="nc" id="L43">        public void setAmount(double amount) { this.amount = amount; }</span>
+<span class="nc" id="L44">        public String getCategory() { return category; }</span>
+<span class="nc" id="L45">        public void setCategory(String category) { this.category = category; }</span>
+<span class="nc" id="L46">        public String getBranch() { return branch; }</span>
+<span class="nc" id="L47">        public void setBranch(String branch) { this.branch = branch; }</span>
+    }
+
+<span class="nc" id="L50">    public static class SalesData {</span>
+        private String date;
+        private double amount;
+        private double cost;
+        private String category;
+        private String branch;
+
+<span class="nc" id="L57">        public String getDate() { return date; }</span>
+<span class="nc" id="L58">        public void setDate(String date) { this.date = date; }</span>
+<span class="nc" id="L59">        public double getAmount() { return amount; }</span>
+<span class="nc" id="L60">        public void setAmount(double amount) { this.amount = amount; }</span>
+<span class="nc" id="L61">        public double getCost() { return cost; }</span>
+<span class="nc" id="L62">        public void setCost(double cost) { this.cost = cost; }</span>
+<span class="nc" id="L63">        public String getCategory() { return category; }</span>
+<span class="nc" id="L64">        public void setCategory(String category) { this.category = category; }</span>
+<span class="nc" id="L65">        public String getBranch() { return branch; }</span>
+<span class="nc" id="L66">        public void setBranch(String branch) { this.branch = branch; }</span>
+    }
+
+<span class="nc" id="L69">    public static class SummaryStats {</span>
+        private double totalPurchases;
+        private double totalSales;
+        private double netProfit;
+        private double profitMargin;
+        private int activeCustomers;
+        private double monthlyGrowth;
+
+<span class="nc" id="L77">        public double getTotalPurchases() { return totalPurchases; }</span>
+<span class="nc" id="L78">        public void setTotalPurchases(double totalPurchases) { this.totalPurchases = totalPurchases; }</span>
+<span class="nc" id="L79">        public double getTotalSales() { return totalSales; }</span>
+<span class="nc" id="L80">        public void setTotalSales(double totalSales) { this.totalSales = totalSales; }</span>
+<span class="nc" id="L81">        public double getNetProfit() { return netProfit; }</span>
+<span class="nc" id="L82">        public void setNetProfit(double netProfit) { this.netProfit = netProfit; }</span>
+<span class="nc" id="L83">        public double getProfitMargin() { return profitMargin; }</span>
+<span class="nc" id="L84">        public void setProfitMargin(double profitMargin) { this.profitMargin = profitMargin; }</span>
+<span class="nc" id="L85">        public int getActiveCustomers() { return activeCustomers; }</span>
+<span class="nc" id="L86">        public void setActiveCustomers(int activeCustomers) { this.activeCustomers = activeCustomers; }</span>
+<span class="nc" id="L87">        public double getMonthlyGrowth() { return monthlyGrowth; }</span>
+<span class="nc" id="L88">        public void setMonthlyGrowth(double monthlyGrowth) { this.monthlyGrowth = monthlyGrowth; }</span>
+    }
+
+<span class="nc" id="L91">    public static class CategoryData {</span>
+        private String category;
+        private double sales;
+        private double purchases;
+        private double percentage;
+
+<span class="nc" id="L97">        public String getCategory() { return category; }</span>
+<span class="nc" id="L98">        public void setCategory(String category) { this.category = category; }</span>
+<span class="nc" id="L99">        public double getSales() { return sales; }</span>
+<span class="nc" id="L100">        public void setSales(double sales) { this.sales = sales; }</span>
+<span class="nc" id="L101">        public double getPurchases() { return purchases; }</span>
+<span class="nc" id="L102">        public void setPurchases(double purchases) { this.purchases = purchases; }</span>
+<span class="nc" id="L103">        public double getPercentage() { return percentage; }</span>
+<span class="nc" id="L104">        public void setPercentage(double percentage) { this.percentage = percentage; }</span>
+    }
+
+<span class="nc" id="L107">    public static class BranchData {</span>
+        private String name;
+        private String code;
+        private double sales;
+        private double purchases;
+        private double profit;
+
+<span class="nc" id="L114">        public String getName() { return name; }</span>
+<span class="nc" id="L115">        public void setName(String name) { this.name = name; }</span>
+<span class="nc" id="L116">        public String getCode() { return code; }</span>
+<span class="nc" id="L117">        public void setCode(String code) { this.code = code; }</span>
+<span class="nc" id="L118">        public double getSales() { return sales; }</span>
+<span class="nc" id="L119">        public void setSales(double sales) { this.sales = sales; }</span>
+<span class="nc" id="L120">        public double getPurchases() { return purchases; }</span>
+<span class="nc" id="L121">        public void setPurchases(double purchases) { this.purchases = purchases; }</span>
+<span class="nc" id="L122">        public double getProfit() { return profit; }</span>
+<span class="nc" id="L123">        public void setProfit(double profit) { this.profit = profit; }</span>
+    }
+
+<span class="nc" id="L126">    public static class RecentActivity {</span>
+        private String type;
+        private int count;
+        private String title;
+        private String description;
+        private String icon;
+        private String color;
+        private String lastActivity;
+
+<span class="nc" id="L135">        public String getType() { return type; }</span>
+<span class="nc" id="L136">        public void setType(String type) { this.type = type; }</span>
+<span class="nc" id="L137">        public int getCount() { return count; }</span>
+<span class="nc" id="L138">        public void setCount(int count) { this.count = count; }</span>
+<span class="nc" id="L139">        public String getTitle() { return title; }</span>
+<span class="nc" id="L140">        public void setTitle(String title) { this.title = title; }</span>
+<span class="nc" id="L141">        public String getDescription() { return description; }</span>
+<span class="nc" id="L142">        public void setDescription(String description) { this.description = description; }</span>
+<span class="nc" id="L143">        public String getIcon() { return icon; }</span>
+<span class="nc" id="L144">        public void setIcon(String icon) { this.icon = icon; }</span>
+<span class="nc" id="L145">        public String getColor() { return color; }</span>
+<span class="nc" id="L146">        public void setColor(String color) { this.color = color; }</span>
+<span class="nc" id="L147">        public String getLastActivity() { return lastActivity; }</span>
+<span class="nc" id="L148">        public void setLastActivity(String lastActivity) { this.lastActivity = lastActivity; }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

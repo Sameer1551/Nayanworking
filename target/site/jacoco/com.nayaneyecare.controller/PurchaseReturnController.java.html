@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PurchaseReturnController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.controller</a> &gt; <span class="el_source">PurchaseReturnController.java</span></div><h1>PurchaseReturnController.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.controller;
+
+import com.nayaneyecare.dto.ErrorResponse;
+import com.nayaneyecare.entity.PurchaseReturn;
+import com.nayaneyecare.service.PurchaseReturnService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping(&quot;/api/purchase-returns&quot;)
+@PreAuthorize(&quot;hasRole('SUPPLIER')&quot;)
+<span class="fc" id="L18">public class PurchaseReturnController {</span>
+
+    @Autowired
+    private PurchaseReturnService purchaseReturnService;
+
+    @GetMapping
+    public ResponseEntity&lt;List&lt;PurchaseReturn&gt;&gt; getAllReturns() {
+<span class="nc" id="L25">        return ResponseEntity.ok(purchaseReturnService.loadAllReturns());</span>
+    }
+
+    @GetMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;PurchaseReturn&gt; getReturnById(@PathVariable Long id) {
+<span class="nc" id="L30">        return purchaseReturnService.findById(id)</span>
+<span class="nc" id="L31">            .map(ResponseEntity::ok)</span>
+<span class="nc" id="L32">            .orElse(ResponseEntity.notFound().build());</span>
+    }
+
+    @GetMapping(&quot;/returnNumber/{returnNumber}&quot;)
+    public ResponseEntity&lt;PurchaseReturn&gt; getReturnByReturnNumber(@PathVariable String returnNumber) {
+<span class="nc" id="L37">        return purchaseReturnService.findByReturnNumber(returnNumber)</span>
+<span class="nc" id="L38">            .map(ResponseEntity::ok)</span>
+<span class="nc" id="L39">            .orElse(ResponseEntity.notFound().build());</span>
+    }
+
+    @GetMapping(&quot;/bill/{billNumber}&quot;)
+    public ResponseEntity&lt;List&lt;PurchaseReturn&gt;&gt; getReturnsByBillNumber(@PathVariable String billNumber) {
+<span class="nc" id="L44">        return ResponseEntity.ok(purchaseReturnService.findByBillNumber(billNumber));</span>
+    }
+
+    @GetMapping(&quot;/product/{productCode}&quot;)
+    public ResponseEntity&lt;List&lt;PurchaseReturn&gt;&gt; getReturnsByProductCode(@PathVariable String productCode) {
+<span class="nc" id="L49">        return ResponseEntity.ok(purchaseReturnService.findByProductCode(productCode));</span>
+    }
+
+    @GetMapping(&quot;/search&quot;)
+    public ResponseEntity&lt;List&lt;PurchaseReturn&gt;&gt; searchReturns(
+            @RequestParam(required = false) String dateFrom,
+            @RequestParam(required = false) String dateTo,
+            @RequestParam(required = false) String branch) {
+
+<span class="nc bnc" id="L58" title="All 4 branches missed.">        LocalDate from = (dateFrom != null &amp;&amp; !dateFrom.isEmpty()) ? LocalDate.parse(dateFrom) : null;</span>
+<span class="nc bnc" id="L59" title="All 4 branches missed.">        LocalDate to = (dateTo != null &amp;&amp; !dateTo.isEmpty()) ? LocalDate.parse(dateTo) : null;</span>
+
+        List&lt;PurchaseReturn&gt; returns;
+<span class="nc bnc" id="L62" title="All 4 branches missed.">        if (from != null &amp;&amp; to != null) {</span>
+<span class="nc" id="L63">            returns = purchaseReturnService.findByDateRange(from, to);</span>
+<span class="nc" id="L64">        } else {</span>
+<span class="nc" id="L65">            returns = purchaseReturnService.loadAllReturns();</span>
+        }
+
+        // Filter by branch
+<span class="nc bnc" id="L69" title="All 4 branches missed.">        if (branch != null &amp;&amp; !branch.isEmpty()) {</span>
+<span class="nc" id="L70">            returns = returns.stream()</span>
+<span class="nc" id="L71">                .filter(r -&gt; branch.equals(r.getBranchName()))</span>
+<span class="nc" id="L72">                .toList();</span>
+        }
+
+<span class="nc" id="L75">        return ResponseEntity.ok(returns);</span>
+    }
+
+    @PostMapping
+    public ResponseEntity&lt;?&gt; createReturn(@RequestBody PurchaseReturn purchaseReturn) {
+        try {
+<span class="nc" id="L81">            PurchaseReturn created = purchaseReturnService.createReturn(purchaseReturn);</span>
+<span class="nc" id="L82">            return ResponseEntity.ok(Map.of(</span>
+<span class="nc" id="L83">                &quot;success&quot;, true,</span>
+<span class="nc" id="L84">                &quot;message&quot;, &quot;Purchase return created successfully&quot;,</span>
+<span class="nc" id="L85">                &quot;data&quot;, created</span>
+            ));
+<span class="nc" id="L87">        } catch (Exception e) {</span>
+<span class="nc" id="L88">            return ResponseEntity.badRequest()</span>
+<span class="nc" id="L89">                .body(new ErrorResponse(&quot;BAD_REQUEST&quot;, &quot;Failed to create purchase return: &quot; + e.getMessage()));</span>
+        }
+    }
+
+    @PutMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;?&gt; updateReturn(
+            @PathVariable Long id,
+            @RequestBody PurchaseReturn purchaseReturn) {
+        try {
+<span class="nc" id="L98">            return purchaseReturnService.updateReturn(id, purchaseReturn)</span>
+<span class="nc" id="L99">                .&lt;ResponseEntity&lt;?&gt;&gt;map(updated -&gt; ResponseEntity.ok(Map.of(</span>
+<span class="nc" id="L100">                    &quot;success&quot;, true,</span>
+<span class="nc" id="L101">                    &quot;message&quot;, &quot;Purchase return updated successfully&quot;,</span>
+<span class="nc" id="L102">                    &quot;data&quot;, updated</span>
+<span class="nc" id="L103">                )))</span>
+<span class="nc" id="L104">                .orElse(ResponseEntity.status(404)</span>
+<span class="nc" id="L105">                    .body(new ErrorResponse(&quot;NOT_FOUND&quot;, &quot;Purchase return not found with ID: &quot; + id)));</span>
+<span class="nc" id="L106">        } catch (Exception e) {</span>
+<span class="nc" id="L107">            return ResponseEntity.badRequest()</span>
+<span class="nc" id="L108">                .body(new ErrorResponse(&quot;BAD_REQUEST&quot;, &quot;Failed to update purchase return: &quot; + e.getMessage()));</span>
+        }
+    }
+
+    @DeleteMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;?&gt; deleteReturn(@PathVariable Long id) {
+        try {
+<span class="nc" id="L115">            boolean deleted = purchaseReturnService.deleteReturn(id);</span>
+<span class="nc bnc" id="L116" title="All 2 branches missed.">            if (deleted) {</span>
+<span class="nc" id="L117">                return ResponseEntity.ok(Map.of(</span>
+<span class="nc" id="L118">                    &quot;success&quot;, true,</span>
+<span class="nc" id="L119">                    &quot;message&quot;, &quot;Purchase return deleted successfully&quot;</span>
+                ));
+            } else {
+<span class="nc" id="L122">                return ResponseEntity.status(404)</span>
+<span class="nc" id="L123">                    .body(new ErrorResponse(&quot;NOT_FOUND&quot;, &quot;Purchase return not found with ID: &quot; + id));</span>
+            }
+<span class="nc" id="L125">        } catch (Exception e) {</span>
+<span class="nc" id="L126">            return ResponseEntity.badRequest()</span>
+<span class="nc" id="L127">                .body(new ErrorResponse(&quot;BAD_REQUEST&quot;, &quot;Failed to delete purchase return: &quot; + e.getMessage()));</span>
+        }
+    }
+
+    @GetMapping(&quot;/stats&quot;)
+    public ResponseEntity&lt;Map&lt;String, Object&gt;&gt; getStats() {
+<span class="nc" id="L133">        return ResponseEntity.ok(Map.of(</span>
+<span class="nc" id="L134">            &quot;totalCount&quot;, purchaseReturnService.getTotalCount(),</span>
+<span class="nc" id="L135">            &quot;totalValue&quot;, purchaseReturnService.getTotalValue()</span>
+        ));
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,741 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BulkPurchaseService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.service</a> &gt; <span class="el_source">BulkPurchaseService.java</span></div><h1>BulkPurchaseService.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.service;
+
+import com.nayaneyecare.dto.BulkPurchaseRequest;
+import com.nayaneyecare.dto.BulkPurchaseResponse;
+import com.nayaneyecare.dto.PurchaseItemRequest;
+import com.nayaneyecare.entity.BulkPurchase;
+import com.nayaneyecare.entity.PurchaseItem;
+import com.nayaneyecare.entity.InventoryItem;
+import com.nayaneyecare.repository.BulkPurchaseRepository;
+import com.nayaneyecare.repository.InventoryItemRepository;
+import com.nayaneyecare.util.Constants;
+import com.nayaneyecare.util.SecurityUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+
+@Service
+<span class="fc" id="L25">public class BulkPurchaseService {</span>
+
+    @Autowired
+    private BulkPurchaseRepository bulkPurchaseRepository;
+
+    @Autowired
+    private InventoryItemRepository inventoryItemRepository;
+
+    /**
+     * Create a new bulk purchase with multiple items.
+     * Automatically assigns the current supplier's unique key.
+     */
+    @Transactional
+    public BulkPurchaseResponse createBulkPurchase(BulkPurchaseRequest request) {
+<span class="nc" id="L39">        System.out.println(&quot;Creating bulk purchase with request: &quot; + request);</span>
+
+<span class="nc" id="L41">        String uniqueKey = SecurityUtils.getEffectiveWriteKey();</span>
+
+        // Check if purchase bill number already exists for this supplier
+<span class="nc bnc" id="L44" title="All 4 branches missed.">        if (!SecurityUtils.isAdmin() &amp;&amp; bulkPurchaseRepository.existsByPurchaseBillNoAndUniqueKey(request.getPurchaseBillNo(), uniqueKey)) {</span>
+<span class="nc" id="L45">            throw new RuntimeException(&quot;Purchase bill number already exists: &quot; + request.getPurchaseBillNo());</span>
+        }
+
+        // Validate that there's at least one purchase item
+<span class="nc bnc" id="L49" title="All 4 branches missed.">        if (request.getPurchaseItems() == null || request.getPurchaseItems().isEmpty()) {</span>
+<span class="nc" id="L50">            throw new RuntimeException(&quot;At least one purchase item is required&quot;);</span>
+        }
+
+        // Validate item values
+<span class="nc bnc" id="L54" title="All 2 branches missed.">        for (PurchaseItemRequest item : request.getPurchaseItems()) {</span>
+<span class="nc bnc" id="L55" title="All 4 branches missed.">            boolean isNonChargeable = &quot;NON_CHARGEABLE&quot;.equals(item.getCategory()) || &quot;Non-Chargeable&quot;.equals(item.getCategory());</span>
+
+<span class="nc bnc" id="L57" title="All 2 branches missed.">            if (!isNonChargeable) {</span>
+<span class="nc bnc" id="L58" title="All 4 branches missed.">                if (item.getQuantity() == null || item.getQuantity() &lt;= 0) {</span>
+<span class="nc" id="L59">                    throw new RuntimeException(&quot;Quantity must be greater than 0 for category: &quot; + item.getCategory());</span>
+                }
+<span class="nc bnc" id="L61" title="All 4 branches missed.">                if (item.getPurchasePrice() == null || item.getPurchasePrice().compareTo(BigDecimal.ZERO) &lt;= 0) {</span>
+<span class="nc" id="L62">                    throw new RuntimeException(&quot;Purchase price must be greater than 0 for category: &quot; + item.getCategory());</span>
+                }
+<span class="nc bnc" id="L64" title="All 4 branches missed.">                if (item.getTotalAmount() == null || item.getTotalAmount().compareTo(BigDecimal.ZERO) &lt;= 0) {</span>
+<span class="nc" id="L65">                    throw new RuntimeException(&quot;Total amount must be greater than 0 for category: &quot; + item.getCategory());</span>
+                }
+            }
+        }
+
+        // Calculate total amounts
+<span class="nc" id="L71">        BigDecimal totalBillAmount = BigDecimal.ZERO;</span>
+<span class="nc" id="L72">        BigDecimal totalGstAmount = BigDecimal.ZERO;</span>
+
+<span class="nc bnc" id="L74" title="All 2 branches missed.">        for (PurchaseItemRequest item : request.getPurchaseItems()) {</span>
+<span class="nc" id="L75">            BigDecimal itemTotal = item.getTotalAmount();</span>
+<span class="nc" id="L76">            BigDecimal itemGst = item.getInputGSTAmount();</span>
+
+<span class="nc bnc" id="L78" title="All 2 branches missed.">            if (itemTotal != null) {</span>
+<span class="nc" id="L79">                totalBillAmount = totalBillAmount.add(itemTotal);</span>
+            }
+<span class="nc bnc" id="L81" title="All 2 branches missed.">            if (itemGst != null) {</span>
+<span class="nc" id="L82">                totalGstAmount = totalGstAmount.add(itemGst);</span>
+            }
+        }
+
+        // Create bulk purchase entity
+<span class="nc" id="L87">        BulkPurchase bulkPurchase = new BulkPurchase(</span>
+<span class="nc" id="L88">            request.getPurchaseBillNo(),</span>
+<span class="nc" id="L89">            request.getPurchaseDate(),</span>
+<span class="nc" id="L90">            request.getBranch(),</span>
+<span class="nc" id="L91">            request.getSupplierName(),</span>
+<span class="nc" id="L92">            request.getSupplierAddress(),</span>
+<span class="nc" id="L93">            request.getSupplierGstin(),</span>
+<span class="nc" id="L94">            request.getRemarks(),</span>
+<span class="nc" id="L95">            totalBillAmount,</span>
+<span class="nc" id="L96">            totalGstAmount</span>
+        );
+
+        // Set unique key for row-level isolation
+<span class="nc" id="L100">        bulkPurchase.setUniqueKey(uniqueKey);</span>
+
+        // Create purchase items
+<span class="nc" id="L103">        List&lt;PurchaseItem&gt; purchaseItems = request.getPurchaseItems().stream()</span>
+<span class="nc" id="L104">                .map(item -&gt; createPurchaseItem(item, bulkPurchase, uniqueKey))</span>
+<span class="nc" id="L105">                .collect(Collectors.toList());</span>
+
+<span class="nc" id="L107">        bulkPurchase.setPurchaseItems(purchaseItems);</span>
+
+        // Save the bulk purchase (cascade will save the items)
+<span class="nc" id="L110">        BulkPurchase savedBulkPurchase = bulkPurchaseRepository.save(bulkPurchase);</span>
+<span class="nc" id="L111">        System.out.println(&quot;Bulk purchase saved successfully with ID: &quot; + savedBulkPurchase.getId());</span>
+
+        // Update inventory for all purchase items
+<span class="nc" id="L114">        updateInventoryFromBulkPurchase(request, uniqueKey);</span>
+
+<span class="nc" id="L116">        return new BulkPurchaseResponse(savedBulkPurchase);</span>
+    }
+
+    /**
+     * Update inventory from bulk purchase items.
+     */
+    private void updateInventoryFromBulkPurchase(BulkPurchaseRequest request, String uniqueKey) {
+<span class="nc" id="L123">        System.out.println(&quot;Updating inventory from bulk purchase items...&quot;);</span>
+
+<span class="nc bnc" id="L125" title="All 2 branches missed.">        for (PurchaseItemRequest itemRequest : request.getPurchaseItems()) {</span>
+<span class="nc" id="L126">            updateInventoryFromPurchaseItem(itemRequest, request, uniqueKey);</span>
+        }
+
+<span class="nc" id="L129">        System.out.println(&quot;Inventory updated successfully for bulk purchase&quot;);</span>
+<span class="nc" id="L130">    }</span>
+
+    /**
+     * Update inventory from a single purchase item.
+     */
+    private void updateInventoryFromPurchaseItem(PurchaseItemRequest itemRequest, BulkPurchaseRequest bulkRequest, String uniqueKey) {
+        try {
+<span class="nc" id="L137">            String productCode = itemRequest.getProductCode();</span>
+<span class="nc" id="L138">            System.out.println(&quot;Updating inventory for product: &quot; + productCode);</span>
+
+<span class="nc bnc" id="L140" title="All 2 branches missed.">            Optional&lt;InventoryItem&gt; existingItemOpt = SecurityUtils.isAdmin()</span>
+<span class="nc" id="L141">                ? inventoryItemRepository.findByProductCodeAndUniqueKey(productCode, Constants.GLOBAL_ADMIN_KEY)</span>
+<span class="nc" id="L142">                : inventoryItemRepository.findByProductCodeAndUniqueKey(productCode, uniqueKey);</span>
+
+<span class="nc bnc" id="L144" title="All 2 branches missed.">            if (existingItemOpt.isPresent()) {</span>
+                // Update existing inventory item
+<span class="nc" id="L146">                InventoryItem existingItem = existingItemOpt.get();</span>
+<span class="nc bnc" id="L147" title="All 2 branches missed.">                Integer currentQuantity = existingItem.getQuantity() != null ? existingItem.getQuantity() : 0;</span>
+<span class="nc" id="L148">                Integer newQuantity = currentQuantity + itemRequest.getQuantity();</span>
+<span class="nc" id="L149">                existingItem.setQuantity(newQuantity);</span>
+
+                // Update purchase date if this is a newer purchase
+<span class="nc bnc" id="L152" title="All 2 branches missed.">                if (bulkRequest.getPurchaseDate() != null &amp;&amp;</span>
+<span class="nc bnc" id="L153" title="All 2 branches missed.">                    (existingItem.getPurchaseDate() == null ||</span>
+<span class="nc bnc" id="L154" title="All 2 branches missed.">                     bulkRequest.getPurchaseDate().isAfter(existingItem.getPurchaseDate()))) {</span>
+<span class="nc" id="L155">                    existingItem.setPurchaseDate(bulkRequest.getPurchaseDate());</span>
+                }
+
+<span class="nc" id="L158">                inventoryItemRepository.save(existingItem);</span>
+<span class="nc" id="L159">                System.out.println(&quot;Updated existing inventory item. New quantity: &quot; + newQuantity);</span>
+<span class="nc" id="L160">            } else {</span>
+                // Create new inventory item
+<span class="nc" id="L162">                InventoryItem newItem = new InventoryItem();</span>
+<span class="nc" id="L163">                newItem.setProductCode(productCode);</span>
+<span class="nc" id="L164">                newItem.setProductName(itemRequest.getMaterialName());</span>
+
+<span class="nc" id="L166">                String categoryStr = mapCategoryToString(itemRequest.getCategory());</span>
+<span class="nc" id="L167">                newItem.setCategory(categoryStr);</span>
+<span class="nc" id="L168">                newItem.setSubcategory(itemRequest.getSubcategory());</span>
+<span class="nc" id="L169">                newItem.setDescription(itemRequest.getProductDescription());</span>
+<span class="nc" id="L170">                newItem.setHsnCode(itemRequest.getHsn());</span>
+<span class="nc" id="L171">                newItem.setQuantity(itemRequest.getQuantity());</span>
+<span class="nc" id="L172">                newItem.setPurchasePrice(itemRequest.getPurchasePrice());</span>
+
+<span class="nc" id="L174">                BigDecimal markup = new BigDecimal(&quot;1.30&quot;);</span>
+<span class="nc" id="L175">                BigDecimal sellingPrice = itemRequest.getPurchasePrice().multiply(markup);</span>
+<span class="nc" id="L176">                newItem.setSellingPrice(sellingPrice);</span>
+
+<span class="nc" id="L178">                newItem.setGstPercentage(itemRequest.getInputGSTPercent());</span>
+<span class="nc" id="L179">                newItem.setSupplierName(bulkRequest.getSupplierName());</span>
+<span class="nc" id="L180">                newItem.setSupplierAddress(bulkRequest.getSupplierAddress());</span>
+<span class="nc" id="L181">                newItem.setSupplierGstin(bulkRequest.getSupplierGstin());</span>
+<span class="nc" id="L182">                newItem.setPurchaseDate(bulkRequest.getPurchaseDate());</span>
+
+<span class="nc" id="L184">                newItem.setMinimumStock(5);</span>
+<span class="nc" id="L185">                newItem.setMaximumStock(itemRequest.getQuantity() * 2);</span>
+<span class="nc" id="L186">                newItem.setReorderPoint(10);</span>
+
+                // Set unique key for row-level isolation
+<span class="nc" id="L189">                newItem.setUniqueKey(uniqueKey);</span>
+
+<span class="nc" id="L191">                inventoryItemRepository.save(newItem);</span>
+<span class="nc" id="L192">                System.out.println(&quot;Created new inventory item with quantity: &quot; + itemRequest.getQuantity());</span>
+            }
+<span class="nc" id="L194">        } catch (Exception e) {</span>
+<span class="nc" id="L195">            System.err.println(&quot;Error updating inventory for product &quot; + itemRequest.getProductCode() + &quot;: &quot; + e.getMessage());</span>
+<span class="nc" id="L196">            e.printStackTrace();</span>
+<span class="nc" id="L197">            throw new RuntimeException(&quot;Inventory sync failed for product &quot; + itemRequest.getProductCode() + &quot;: &quot; + e.getMessage(), e);</span>
+        }
+<span class="nc" id="L199">    }</span>
+
+    /**
+     * Map category enum to string for inventory.
+     */
+    private String mapCategoryToString(String category) {
+<span class="nc bnc" id="L205" title="All 2 branches missed.">        if (category == null) return &quot;Other&quot;;</span>
+
+<span class="nc bnc" id="L207" title="All 9 branches missed.">        switch (category.toUpperCase()) {</span>
+            case &quot;SPECTACLES&quot;:
+<span class="nc" id="L209">                return &quot;Spectacles&quot;;</span>
+            case &quot;FRAMES&quot;:
+<span class="nc" id="L211">                return &quot;Frame&quot;;</span>
+            case &quot;CONTACT_LENSES&quot;:
+<span class="nc" id="L213">                return &quot;Contact Lens&quot;;</span>
+            case &quot;SUNGLASSES&quot;:
+<span class="nc" id="L215">                return &quot;Sunglasses&quot;;</span>
+            case &quot;LENS&quot;:
+<span class="nc" id="L217">                return &quot;Lens&quot;;</span>
+            case &quot;SOLUTIONS&quot;:
+<span class="nc" id="L219">                return &quot;Solution&quot;;</span>
+            case &quot;OTHER&quot;:
+<span class="nc" id="L221">                return &quot;Other&quot;;</span>
+            case &quot;NON_CHARGEABLE&quot;:
+<span class="nc" id="L223">                return &quot;Non-Chargeable&quot;;</span>
+            default:
+<span class="nc" id="L225">                return category;</span>
+        }
+    }
+
+    /**
+     * Create a purchase item entity from request.
+     */
+    private PurchaseItem createPurchaseItem(PurchaseItemRequest itemRequest, BulkPurchase bulkPurchase, String uniqueKey) {
+        PurchaseItem.ProductCategory category;
+        try {
+<span class="nc" id="L235">            String categoryStr = itemRequest.getCategory();</span>
+            String mappedCategory;
+
+<span class="nc bnc" id="L238" title="All 9 branches missed.">            switch (categoryStr) {</span>
+                case &quot;Spectacles&quot;:
+<span class="nc" id="L240">                    mappedCategory = &quot;SPECTACLES&quot;;</span>
+<span class="nc" id="L241">                    break;</span>
+                case &quot;Frame&quot;:
+<span class="nc" id="L243">                    mappedCategory = &quot;FRAMES&quot;;</span>
+<span class="nc" id="L244">                    break;</span>
+                case &quot;Contact Lens&quot;:
+<span class="nc" id="L246">                    mappedCategory = &quot;CONTACT_LENSES&quot;;</span>
+<span class="nc" id="L247">                    break;</span>
+                case &quot;Sunglasses&quot;:
+<span class="nc" id="L249">                    mappedCategory = &quot;SUNGLASSES&quot;;</span>
+<span class="nc" id="L250">                    break;</span>
+                case &quot;Lens&quot;:
+<span class="nc" id="L252">                    mappedCategory = &quot;LENS&quot;;</span>
+<span class="nc" id="L253">                    break;</span>
+                case &quot;Solution&quot;:
+<span class="nc" id="L255">                    mappedCategory = &quot;SOLUTIONS&quot;;</span>
+<span class="nc" id="L256">                    break;</span>
+                case &quot;Other&quot;:
+<span class="nc" id="L258">                    mappedCategory = &quot;OTHER&quot;;</span>
+<span class="nc" id="L259">                    break;</span>
+                case &quot;Non-Chargeable&quot;:
+<span class="nc" id="L261">                    mappedCategory = &quot;NON_CHARGEABLE&quot;;</span>
+<span class="nc" id="L262">                    break;</span>
+                default:
+                    try {
+<span class="nc" id="L265">                        mappedCategory = categoryStr.toUpperCase();</span>
+<span class="nc" id="L266">                        PurchaseItem.ProductCategory.valueOf(mappedCategory);</span>
+<span class="nc" id="L267">                    } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L268">                        mappedCategory = &quot;SPECTACLES&quot;;</span>
+                    }
+                    break;
+            }
+
+<span class="nc" id="L273">            category = PurchaseItem.ProductCategory.valueOf(mappedCategory);</span>
+<span class="nc" id="L274">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L275">            throw new RuntimeException(&quot;Invalid category: &quot; + itemRequest.getCategory());</span>
+        }
+
+<span class="nc" id="L278">        PurchaseItem purchaseItem = new PurchaseItem(</span>
+<span class="nc" id="L279">            bulkPurchase,</span>
+<span class="nc" id="L280">            itemRequest.getMaterialName(),</span>
+<span class="nc" id="L281">            itemRequest.getProductCode(),</span>
+<span class="nc" id="L282">            itemRequest.getProductDescription(),</span>
+<span class="nc" id="L283">            category,</span>
+<span class="nc" id="L284">            itemRequest.getSubcategory(),</span>
+<span class="nc" id="L285">            itemRequest.getHsn(),</span>
+<span class="nc" id="L286">            itemRequest.getQuantity(),</span>
+<span class="nc" id="L287">            itemRequest.getPurchasePrice(),</span>
+<span class="nc" id="L288">            itemRequest.getInputGSTPercent(),</span>
+<span class="nc" id="L289">            itemRequest.getInputGSTAmount(),</span>
+<span class="nc" id="L290">            itemRequest.getTotalAmount()</span>
+        );
+
+        // Set unique key for row-level isolation
+<span class="nc" id="L294">        purchaseItem.setUniqueKey(uniqueKey);</span>
+
+        // Set conditional fields based on category
+<span class="nc bnc" id="L297" title="All 6 branches missed.">        switch (category) {</span>
+            case SPECTACLES:
+            case FRAMES:
+            case SUNGLASSES:
+<span class="nc" id="L301">                purchaseItem.setColor(itemRequest.getColor());</span>
+<span class="nc" id="L302">                purchaseItem.setSize(itemRequest.getSize());</span>
+<span class="nc" id="L303">                purchaseItem.setType(itemRequest.getType());</span>
+<span class="nc" id="L304">                purchaseItem.setGender(itemRequest.getGender());</span>
+<span class="nc" id="L305">                purchaseItem.setShape(itemRequest.getShape());</span>
+<span class="nc" id="L306">                purchaseItem.setMaterial(itemRequest.getMaterial());</span>
+<span class="nc" id="L307">                purchaseItem.setTempleDetails(itemRequest.getTempleDetails());</span>
+<span class="nc" id="L308">                purchaseItem.setBridgeSize(itemRequest.getBridgeSize());</span>
+<span class="nc" id="L309">                break;</span>
+            case LENS:
+<span class="nc" id="L311">                purchaseItem.setLensDetail(itemRequest.getLensDetail());</span>
+<span class="nc" id="L312">                purchaseItem.setLensCoating(itemRequest.getLensCoating());</span>
+<span class="nc" id="L313">                purchaseItem.setDesign(itemRequest.getDesign());</span>
+<span class="nc" id="L314">                purchaseItem.setLensIndex(itemRequest.getLensIndex());</span>
+<span class="nc" id="L315">                purchaseItem.setLensNumber(itemRequest.getLensNumber());</span>
+<span class="nc" id="L316">                purchaseItem.setLensAddition(itemRequest.getLensAddition());</span>
+<span class="nc" id="L317">                purchaseItem.setLensAxis(itemRequest.getLensAxis());</span>
+<span class="nc" id="L318">                purchaseItem.setLensNumberRange(itemRequest.getLensNumberRange());</span>
+<span class="nc" id="L319">                break;</span>
+            case CONTACT_LENSES:
+<span class="nc" id="L321">                purchaseItem.setLensProductName(itemRequest.getLensProductName());</span>
+<span class="nc" id="L322">                purchaseItem.setCt(itemRequest.getCt());</span>
+<span class="nc" id="L323">                purchaseItem.setBaseCurve(itemRequest.getBaseCurve());</span>
+<span class="nc" id="L324">                purchaseItem.setDiameter(itemRequest.getDiameter());</span>
+<span class="nc" id="L325">                purchaseItem.setModality(itemRequest.getModality());</span>
+<span class="nc" id="L326">                purchaseItem.setValidity(itemRequest.getValidity());</span>
+<span class="nc" id="L327">                purchaseItem.setWaterContent(itemRequest.getWaterContent());</span>
+<span class="nc" id="L328">                purchaseItem.setDkt(itemRequest.getDkt());</span>
+<span class="nc" id="L329">                break;</span>
+            case SOLUTIONS:
+<span class="nc" id="L331">                purchaseItem.setSolutionName(itemRequest.getSolutionName());</span>
+<span class="nc" id="L332">                purchaseItem.setVariant(itemRequest.getVariant());</span>
+<span class="nc" id="L333">                purchaseItem.setPackingType(itemRequest.getPackingType());</span>
+<span class="nc" id="L334">                break;</span>
+            case OTHER:
+            case NON_CHARGEABLE:
+<span class="nc" id="L337">                purchaseItem.setName(itemRequest.getName());</span>
+                break;
+        }
+
+<span class="nc" id="L341">        return purchaseItem;</span>
+    }
+
+    /**
+     * Get all bulk purchases for the current supplier.
+     * Automatically filtered by unique key from security context.
+     */
+    public List&lt;BulkPurchaseResponse&gt; getAllBulkPurchases() {
+<span class="nc bnc" id="L349" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L350">            return bulkPurchaseRepository.findAll().stream().map(BulkPurchaseResponse::new).collect(Collectors.toList());</span>
+        }
+<span class="nc" id="L352">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L353">        List&lt;BulkPurchase&gt; bulkPurchases = bulkPurchaseRepository.findAllByUniqueKey(uniqueKey);</span>
+<span class="nc" id="L354">        return bulkPurchases.stream()</span>
+<span class="nc" id="L355">                .map(BulkPurchaseResponse::new)</span>
+<span class="nc" id="L356">                .collect(Collectors.toList());</span>
+    }
+
+    /**
+     * Get bulk purchase by ID for the current supplier.
+     */
+    public Optional&lt;BulkPurchaseResponse&gt; getBulkPurchaseById(@org.springframework.lang.NonNull Long id) {
+<span class="nc bnc" id="L363" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) return bulkPurchaseRepository.findById(id).map(BulkPurchaseResponse::new);</span>
+<span class="nc" id="L364">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L365">        Optional&lt;BulkPurchase&gt; bulkPurchase = bulkPurchaseRepository.findById(id)</span>
+<span class="nc" id="L366">                .filter(bp -&gt; uniqueKey.equals(bp.getUniqueKey()));</span>
+<span class="nc" id="L367">        return bulkPurchase.map(BulkPurchaseResponse::new);</span>
+    }
+
+    /**
+     * Get bulk purchase by purchase bill number for the current supplier.
+     */
+    public Optional&lt;BulkPurchaseResponse&gt; getBulkPurchaseByBillNo(String purchaseBillNo) {
+<span class="nc bnc" id="L374" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) return bulkPurchaseRepository.findByPurchaseBillNo(purchaseBillNo).map(BulkPurchaseResponse::new);</span>
+<span class="nc" id="L375">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L376">        Optional&lt;BulkPurchase&gt; bulkPurchase = bulkPurchaseRepository.findByPurchaseBillNoAndUniqueKey(purchaseBillNo, uniqueKey);</span>
+<span class="nc" id="L377">        return bulkPurchase.map(BulkPurchaseResponse::new);</span>
+    }
+
+    /**
+     * Update bulk purchase record and reconcile inventory.
+     * Enforces data isolation by ensuring the purchase belongs to the current supplier.
+     */
+    @Transactional
+    public BulkPurchaseResponse updateBulkPurchase(@org.springframework.lang.NonNull Long id, @org.springframework.lang.NonNull BulkPurchaseRequest request) {
+<span class="nc" id="L386">        System.out.println(&quot;Updating bulk purchase with ID: &quot; + id);</span>
+
+<span class="nc" id="L388">        String uniqueKey = SecurityUtils.getEffectiveWriteKey();</span>
+
+<span class="nc" id="L390">        Optional&lt;BulkPurchase&gt; existingBulkPurchase = bulkPurchaseRepository.findById(id);</span>
+<span class="nc bnc" id="L391" title="All 2 branches missed.">        if (existingBulkPurchase.isEmpty()) {</span>
+<span class="nc" id="L392">            throw new RuntimeException(&quot;Bulk purchase not found with ID: &quot; + id);</span>
+        }
+
+<span class="nc" id="L395">        BulkPurchase bulkPurchase = existingBulkPurchase.get();</span>
+
+        // Enforce data isolation
+<span class="nc bnc" id="L398" title="All 4 branches missed.">        if (!SecurityUtils.isAdmin() &amp;&amp; !uniqueKey.equals(bulkPurchase.getUniqueKey())) {</span>
+<span class="nc" id="L399">            throw new RuntimeException(&quot;Bulk purchase not found with ID: &quot; + id);</span>
+        }
+
+        // Reconcile inventory
+<span class="nc" id="L403">        reconcileInventoryForBulkPurchaseUpdate(bulkPurchase);</span>
+
+        // Check if purchase bill number is being changed
+<span class="nc bnc" id="L406" title="All 4 branches missed.">        if (!SecurityUtils.isAdmin() &amp;&amp; !bulkPurchase.getPurchaseBillNo().equals(request.getPurchaseBillNo()) &amp;&amp;</span>
+<span class="nc bnc" id="L407" title="All 2 branches missed.">            bulkPurchaseRepository.existsByPurchaseBillNoAndUniqueKey(request.getPurchaseBillNo(), uniqueKey)) {</span>
+<span class="nc" id="L408">            throw new RuntimeException(&quot;Purchase bill number already exists: &quot; + request.getPurchaseBillNo());</span>
+        }
+
+        // Validate
+<span class="nc bnc" id="L412" title="All 4 branches missed.">        if (request.getPurchaseItems() == null || request.getPurchaseItems().isEmpty()) {</span>
+<span class="nc" id="L413">            throw new RuntimeException(&quot;At least one purchase item is required&quot;);</span>
+        }
+
+<span class="nc bnc" id="L416" title="All 2 branches missed.">        for (PurchaseItemRequest item : request.getPurchaseItems()) {</span>
+<span class="nc bnc" id="L417" title="All 4 branches missed.">            boolean isNonChargeable = &quot;NON_CHARGEABLE&quot;.equals(item.getCategory()) || &quot;Non-Chargeable&quot;.equals(item.getCategory());</span>
+
+<span class="nc bnc" id="L419" title="All 2 branches missed.">            if (!isNonChargeable) {</span>
+<span class="nc bnc" id="L420" title="All 4 branches missed.">                if (item.getQuantity() == null || item.getQuantity() &lt;= 0) {</span>
+<span class="nc" id="L421">                    throw new RuntimeException(&quot;Quantity must be greater than 0 for category: &quot; + item.getCategory());</span>
+                }
+<span class="nc bnc" id="L423" title="All 4 branches missed.">                if (item.getPurchasePrice() == null || item.getPurchasePrice().compareTo(BigDecimal.ZERO) &lt;= 0) {</span>
+<span class="nc" id="L424">                    throw new RuntimeException(&quot;Purchase price must be greater than 0 for category: &quot; + item.getCategory());</span>
+                }
+            }
+        }
+
+        // Calculate totals
+<span class="nc" id="L430">        BigDecimal totalBillAmount = BigDecimal.ZERO;</span>
+<span class="nc" id="L431">        BigDecimal totalGstAmount = BigDecimal.ZERO;</span>
+
+<span class="nc bnc" id="L433" title="All 2 branches missed.">        for (PurchaseItemRequest item : request.getPurchaseItems()) {</span>
+<span class="nc" id="L434">            BigDecimal itemTotal = item.getTotalAmount();</span>
+<span class="nc" id="L435">            BigDecimal itemGst = item.getInputGSTAmount();</span>
+
+<span class="nc bnc" id="L437" title="All 2 branches missed.">            if (itemTotal != null) {</span>
+<span class="nc" id="L438">                totalBillAmount = totalBillAmount.add(itemTotal);</span>
+            }
+<span class="nc bnc" id="L440" title="All 2 branches missed.">            if (itemGst != null) {</span>
+<span class="nc" id="L441">                totalGstAmount = totalGstAmount.add(itemGst);</span>
+            }
+        }
+
+        // Update fields
+<span class="nc" id="L446">        bulkPurchase.setPurchaseBillNo(request.getPurchaseBillNo());</span>
+<span class="nc" id="L447">        bulkPurchase.setPurchaseDate(request.getPurchaseDate());</span>
+<span class="nc" id="L448">        bulkPurchase.setBranch(request.getBranch());</span>
+<span class="nc" id="L449">        bulkPurchase.setSupplierName(request.getSupplierName());</span>
+<span class="nc" id="L450">        bulkPurchase.setSupplierAddress(request.getSupplierAddress());</span>
+<span class="nc" id="L451">        bulkPurchase.setSupplierGstin(request.getSupplierGstin());</span>
+<span class="nc" id="L452">        bulkPurchase.setRemarks(request.getRemarks());</span>
+<span class="nc" id="L453">        bulkPurchase.setTotalBillAmount(totalBillAmount);</span>
+<span class="nc" id="L454">        bulkPurchase.setTotalGstAmount(totalGstAmount);</span>
+
+        // Handle items update
+<span class="nc bnc" id="L457" title="All 2 branches missed.">        if (bulkPurchase.getPurchaseItems().size() != request.getPurchaseItems().size()) {</span>
+<span class="nc" id="L458">            bulkPurchase.getPurchaseItems().clear();</span>
+<span class="nc" id="L459">            List&lt;PurchaseItem&gt; newPurchaseItems = request.getPurchaseItems().stream()</span>
+<span class="nc" id="L460">                    .map(item -&gt; createPurchaseItem(item, bulkPurchase, uniqueKey))</span>
+<span class="nc" id="L461">                    .collect(Collectors.toList());</span>
+<span class="nc" id="L462">            bulkPurchase.setPurchaseItems(newPurchaseItems);</span>
+<span class="nc" id="L463">        } else {</span>
+<span class="nc bnc" id="L464" title="All 2 branches missed.">            for (int i = 0; i &lt; bulkPurchase.getPurchaseItems().size(); i++) {</span>
+<span class="nc" id="L465">                PurchaseItem existingItem = bulkPurchase.getPurchaseItems().get(i);</span>
+<span class="nc" id="L466">                PurchaseItemRequest requestItem = request.getPurchaseItems().get(i);</span>
+<span class="nc" id="L467">                updatePurchaseItem(existingItem, requestItem, uniqueKey);</span>
+            }
+        }
+
+<span class="nc" id="L471">        BulkPurchase updatedBulkPurchase = bulkPurchaseRepository.save(bulkPurchase);</span>
+
+        // Apply new inventory values
+<span class="nc" id="L474">        updateInventoryFromBulkPurchase(request, uniqueKey);</span>
+
+<span class="nc" id="L476">        return new BulkPurchaseResponse(updatedBulkPurchase);</span>
+    }
+
+    /**
+     * Reconcile inventory when a bulk purchase is updated.
+     */
+    private void reconcileInventoryForBulkPurchaseUpdate(BulkPurchase bulkPurchase) {
+        try {
+<span class="nc" id="L484">            String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc bnc" id="L485" title="All 2 branches missed.">            if (bulkPurchase.getPurchaseItems() != null) {</span>
+<span class="nc bnc" id="L486" title="All 2 branches missed.">                for (PurchaseItem item : bulkPurchase.getPurchaseItems()) {</span>
+<span class="nc bnc" id="L487" title="All 4 branches missed.">                    if (item.getQuantity() != null &amp;&amp; item.getQuantity() &gt; 0) {</span>
+<span class="nc" id="L488">                        inventoryItemRepository.findByProductCodeAndUniqueKey(item.getProductCode(), uniqueKey)</span>
+<span class="nc" id="L489">                            .ifPresent(inventoryItem -&gt; {</span>
+<span class="nc bnc" id="L490" title="All 2 branches missed.">                                Integer currentQty = inventoryItem.getQuantity() != null ? inventoryItem.getQuantity() : 0;</span>
+<span class="nc" id="L491">                                inventoryItem.setQuantity(Math.max(0, currentQty - item.getQuantity()));</span>
+<span class="nc" id="L492">                                inventoryItemRepository.save(inventoryItem);</span>
+<span class="nc" id="L493">                            });</span>
+                    }
+                }
+            }
+<span class="nc" id="L497">        } catch (Exception e) {</span>
+<span class="nc" id="L498">            System.err.println(&quot;Error reconciling inventory for bulk purchase update: &quot; + e.getMessage());</span>
+        }
+<span class="nc" id="L500">    }</span>
+
+    /**
+     * Update an existing purchase item.
+     */
+    private void updatePurchaseItem(PurchaseItem existingItem, PurchaseItemRequest requestItem, String uniqueKey) {
+        PurchaseItem.ProductCategory category;
+        try {
+<span class="nc" id="L508">            String categoryStr = requestItem.getCategory();</span>
+            String mappedCategory;
+
+<span class="nc bnc" id="L511" title="All 9 branches missed.">            switch (categoryStr) {</span>
+                case &quot;Spectacles&quot;:
+<span class="nc" id="L513">                    mappedCategory = &quot;SPECTACLES&quot;;</span>
+<span class="nc" id="L514">                    break;</span>
+                case &quot;Frame&quot;:
+<span class="nc" id="L516">                    mappedCategory = &quot;FRAMES&quot;;</span>
+<span class="nc" id="L517">                    break;</span>
+                case &quot;Contact Lens&quot;:
+<span class="nc" id="L519">                    mappedCategory = &quot;CONTACT_LENSES&quot;;</span>
+<span class="nc" id="L520">                    break;</span>
+                case &quot;Sunglasses&quot;:
+<span class="nc" id="L522">                    mappedCategory = &quot;SUNGLASSES&quot;;</span>
+<span class="nc" id="L523">                    break;</span>
+                case &quot;Lens&quot;:
+<span class="nc" id="L525">                    mappedCategory = &quot;LENS&quot;;</span>
+<span class="nc" id="L526">                    break;</span>
+                case &quot;Solution&quot;:
+<span class="nc" id="L528">                    mappedCategory = &quot;SOLUTIONS&quot;;</span>
+<span class="nc" id="L529">                    break;</span>
+                case &quot;Other&quot;:
+<span class="nc" id="L531">                    mappedCategory = &quot;OTHER&quot;;</span>
+<span class="nc" id="L532">                    break;</span>
+                case &quot;Non-Chargeable&quot;:
+<span class="nc" id="L534">                    mappedCategory = &quot;NON_CHARGEABLE&quot;;</span>
+<span class="nc" id="L535">                    break;</span>
+                default:
+                    try {
+<span class="nc" id="L538">                        mappedCategory = categoryStr.toUpperCase();</span>
+<span class="nc" id="L539">                        PurchaseItem.ProductCategory.valueOf(mappedCategory);</span>
+<span class="nc" id="L540">                    } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L541">                        mappedCategory = &quot;SPECTACLES&quot;;</span>
+                    }
+                    break;
+            }
+
+<span class="nc" id="L546">            category = PurchaseItem.ProductCategory.valueOf(mappedCategory);</span>
+<span class="nc" id="L547">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L548">            throw new RuntimeException(&quot;Invalid category: &quot; + requestItem.getCategory());</span>
+        }
+
+        // Update basic fields
+<span class="nc" id="L552">        existingItem.setMaterialName(requestItem.getMaterialName());</span>
+<span class="nc" id="L553">        existingItem.setProductCode(requestItem.getProductCode());</span>
+<span class="nc" id="L554">        existingItem.setProductDescription(requestItem.getProductDescription());</span>
+<span class="nc" id="L555">        existingItem.setCategory(category);</span>
+<span class="nc" id="L556">        existingItem.setSubcategory(requestItem.getSubcategory());</span>
+<span class="nc" id="L557">        existingItem.setHsn(requestItem.getHsn());</span>
+<span class="nc" id="L558">        existingItem.setQuantity(requestItem.getQuantity());</span>
+<span class="nc" id="L559">        existingItem.setPurchasePrice(requestItem.getPurchasePrice());</span>
+<span class="nc" id="L560">        existingItem.setInputGSTPercent(requestItem.getInputGSTPercent());</span>
+<span class="nc" id="L561">        existingItem.setInputGSTAmount(requestItem.getInputGSTAmount());</span>
+<span class="nc" id="L562">        existingItem.setTotalAmount(requestItem.getTotalAmount());</span>
+<span class="nc" id="L563">        existingItem.setUniqueKey(uniqueKey);</span>
+
+        // Clear conditional fields
+<span class="nc" id="L566">        clearConditionalFields(existingItem);</span>
+
+        // Set conditional fields based on category
+<span class="nc bnc" id="L569" title="All 6 branches missed.">        switch (category) {</span>
+            case SPECTACLES:
+            case FRAMES:
+            case SUNGLASSES:
+<span class="nc" id="L573">                existingItem.setColor(requestItem.getColor());</span>
+<span class="nc" id="L574">                existingItem.setSize(requestItem.getSize());</span>
+<span class="nc" id="L575">                existingItem.setType(requestItem.getType());</span>
+<span class="nc" id="L576">                existingItem.setGender(requestItem.getGender());</span>
+<span class="nc" id="L577">                existingItem.setShape(requestItem.getShape());</span>
+<span class="nc" id="L578">                existingItem.setMaterial(requestItem.getMaterial());</span>
+<span class="nc" id="L579">                existingItem.setTempleDetails(requestItem.getTempleDetails());</span>
+<span class="nc" id="L580">                existingItem.setBridgeSize(requestItem.getBridgeSize());</span>
+<span class="nc" id="L581">                break;</span>
+            case LENS:
+<span class="nc" id="L583">                existingItem.setLensDetail(requestItem.getLensDetail());</span>
+<span class="nc" id="L584">                existingItem.setLensCoating(requestItem.getLensCoating());</span>
+<span class="nc" id="L585">                existingItem.setDesign(requestItem.getDesign());</span>
+<span class="nc" id="L586">                existingItem.setLensIndex(requestItem.getLensIndex());</span>
+<span class="nc" id="L587">                existingItem.setLensNumber(requestItem.getLensNumber());</span>
+<span class="nc" id="L588">                existingItem.setLensAddition(requestItem.getLensAddition());</span>
+<span class="nc" id="L589">                existingItem.setLensAxis(requestItem.getLensAxis());</span>
+<span class="nc" id="L590">                existingItem.setLensNumberRange(requestItem.getLensNumberRange());</span>
+<span class="nc" id="L591">                break;</span>
+            case CONTACT_LENSES:
+<span class="nc" id="L593">                existingItem.setLensProductName(requestItem.getLensProductName());</span>
+<span class="nc" id="L594">                existingItem.setCt(requestItem.getCt());</span>
+<span class="nc" id="L595">                existingItem.setBaseCurve(requestItem.getBaseCurve());</span>
+<span class="nc" id="L596">                existingItem.setDiameter(requestItem.getDiameter());</span>
+<span class="nc" id="L597">                existingItem.setModality(requestItem.getModality());</span>
+<span class="nc" id="L598">                existingItem.setValidity(requestItem.getValidity());</span>
+<span class="nc" id="L599">                existingItem.setWaterContent(requestItem.getWaterContent());</span>
+<span class="nc" id="L600">                existingItem.setDkt(requestItem.getDkt());</span>
+<span class="nc" id="L601">                break;</span>
+            case SOLUTIONS:
+<span class="nc" id="L603">                existingItem.setSolutionName(requestItem.getSolutionName());</span>
+<span class="nc" id="L604">                existingItem.setVariant(requestItem.getVariant());</span>
+<span class="nc" id="L605">                existingItem.setPackingType(requestItem.getPackingType());</span>
+<span class="nc" id="L606">                break;</span>
+            case OTHER:
+            case NON_CHARGEABLE:
+<span class="nc" id="L609">                existingItem.setName(requestItem.getName());</span>
+                break;
+        }
+<span class="nc" id="L612">    }</span>
+
+    /**
+     * Clear all conditional fields.
+     */
+    private void clearConditionalFields(PurchaseItem item) {
+<span class="nc" id="L618">        item.setColor(null);</span>
+<span class="nc" id="L619">        item.setSize(null);</span>
+<span class="nc" id="L620">        item.setType(null);</span>
+<span class="nc" id="L621">        item.setGender(null);</span>
+<span class="nc" id="L622">        item.setShape(null);</span>
+<span class="nc" id="L623">        item.setMaterial(null);</span>
+<span class="nc" id="L624">        item.setTempleDetails(null);</span>
+<span class="nc" id="L625">        item.setBridgeSize(null);</span>
+<span class="nc" id="L626">        item.setLensDetail(null);</span>
+<span class="nc" id="L627">        item.setLensCoating(null);</span>
+<span class="nc" id="L628">        item.setDesign(null);</span>
+<span class="nc" id="L629">        item.setLensIndex(null);</span>
+<span class="nc" id="L630">        item.setLensNumber(null);</span>
+<span class="nc" id="L631">        item.setLensAddition(null);</span>
+<span class="nc" id="L632">        item.setLensAxis(null);</span>
+<span class="nc" id="L633">        item.setLensNumberRange(null);</span>
+<span class="nc" id="L634">        item.setLensProductName(null);</span>
+<span class="nc" id="L635">        item.setCt(null);</span>
+<span class="nc" id="L636">        item.setBaseCurve(null);</span>
+<span class="nc" id="L637">        item.setDiameter(null);</span>
+<span class="nc" id="L638">        item.setModality(null);</span>
+<span class="nc" id="L639">        item.setValidity(null);</span>
+<span class="nc" id="L640">        item.setWaterContent(null);</span>
+<span class="nc" id="L641">        item.setDkt(null);</span>
+<span class="nc" id="L642">        item.setSolutionName(null);</span>
+<span class="nc" id="L643">        item.setVariant(null);</span>
+<span class="nc" id="L644">        item.setPackingType(null);</span>
+<span class="nc" id="L645">        item.setName(null);</span>
+<span class="nc" id="L646">    }</span>
+
+    /**
+     * Delete bulk purchase record and reverse inventory.
+     * Enforces data isolation.
+     */
+    @Transactional
+    public void deleteBulkPurchase(@org.springframework.lang.NonNull Long id) {
+<span class="nc" id="L654">        String uniqueKey = SecurityUtils.getEffectiveWriteKey();</span>
+<span class="nc" id="L655">        BulkPurchase bulkPurchase = bulkPurchaseRepository.findById(id)</span>
+<span class="nc bnc" id="L656" title="All 4 branches missed.">            .filter(bp -&gt; SecurityUtils.isAdmin() || uniqueKey.equals(bp.getUniqueKey()))</span>
+<span class="nc" id="L657">            .orElseThrow(() -&gt; new RuntimeException(&quot;Bulk purchase not found with ID: &quot; + id));</span>
+
+        // Reverse inventory
+<span class="nc bnc" id="L660" title="All 2 branches missed.">        if (bulkPurchase.getPurchaseItems() != null) {</span>
+<span class="nc bnc" id="L661" title="All 2 branches missed.">            for (PurchaseItem item : bulkPurchase.getPurchaseItems()) {</span>
+<span class="nc bnc" id="L662" title="All 4 branches missed.">                if (item.getQuantity() != null &amp;&amp; item.getQuantity() &gt; 0) {</span>
+<span class="nc" id="L663">                    inventoryItemRepository.findByProductCodeAndUniqueKey(item.getProductCode(), uniqueKey)</span>
+<span class="nc" id="L664">                        .ifPresent(inventoryItem -&gt; {</span>
+<span class="nc bnc" id="L665" title="All 2 branches missed.">                            Integer currentQty = inventoryItem.getQuantity() != null ? inventoryItem.getQuantity() : 0;</span>
+<span class="nc" id="L666">                            inventoryItem.setQuantity(Math.max(0, currentQty - item.getQuantity()));</span>
+<span class="nc" id="L667">                            inventoryItemRepository.save(inventoryItem);</span>
+<span class="nc" id="L668">                        });</span>
+                }
+            }
+        }
+
+<span class="nc" id="L673">        bulkPurchaseRepository.deleteById(id);</span>
+<span class="nc" id="L674">    }</span>
+
+    /**
+     * Search bulk purchases with filters for the current supplier.
+     */
+    public List&lt;BulkPurchaseResponse&gt; searchBulkPurchases(
+            LocalDate dateFrom, LocalDate dateTo, String supplierName,
+            String purchaseBillNo, String branchName) {
+
+<span class="nc bnc" id="L683" title="All 2 branches missed.">        String uniqueKey = SecurityUtils.isAdmin() ? null : SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L684">        List&lt;BulkPurchase&gt; bulkPurchases = bulkPurchaseRepository.findWithFilters(</span>
+<span class="nc" id="L685">            dateFrom, dateTo, supplierName, purchaseBillNo, branchName, uniqueKey</span>
+        );
+
+<span class="nc" id="L688">        return bulkPurchases.stream()</span>
+<span class="nc" id="L689">                .map(BulkPurchaseResponse::new)</span>
+<span class="nc" id="L690">                .collect(Collectors.toList());</span>
+    }
+
+    /**
+     * Get bulk purchases by date range for the current supplier.
+     */
+    public List&lt;BulkPurchaseResponse&gt; getBulkPurchasesByDateRange(LocalDate startDate, LocalDate endDate) {
+<span class="nc bnc" id="L697" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L698">            return bulkPurchaseRepository.findAll().stream()</span>
+<span class="nc bnc" id="L699" title="All 6 branches missed.">                .filter(bp -&gt; bp.getPurchaseDate() != null &amp;&amp; !bp.getPurchaseDate().isBefore(startDate) &amp;&amp; !bp.getPurchaseDate().isAfter(endDate))</span>
+<span class="nc" id="L700">                .map(BulkPurchaseResponse::new).collect(Collectors.toList());</span>
+        }
+<span class="nc" id="L702">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L703">        List&lt;BulkPurchase&gt; bulkPurchases = bulkPurchaseRepository.findByPurchaseDateBetweenAndUniqueKey(startDate, endDate, uniqueKey);</span>
+<span class="nc" id="L704">        return bulkPurchases.stream()</span>
+<span class="nc" id="L705">                .map(BulkPurchaseResponse::new)</span>
+<span class="nc" id="L706">                .collect(Collectors.toList());</span>
+    }
+
+    /**
+     * Get bulk purchases by branch for the current supplier.
+     */
+    public List&lt;BulkPurchaseResponse&gt; getBulkPurchasesByBranch(String branch) {
+<span class="nc bnc" id="L713" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L714">            return bulkPurchaseRepository.findAll().stream()</span>
+<span class="nc" id="L715">                .filter(bp -&gt; branch.equals(bp.getBranch()))</span>
+<span class="nc" id="L716">                .map(BulkPurchaseResponse::new).collect(Collectors.toList());</span>
+        }
+<span class="nc" id="L718">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L719">        List&lt;BulkPurchase&gt; bulkPurchases = bulkPurchaseRepository.findByBranchAndUniqueKey(branch, uniqueKey);</span>
+<span class="nc" id="L720">        return bulkPurchases.stream()</span>
+<span class="nc" id="L721">                .map(BulkPurchaseResponse::new)</span>
+<span class="nc" id="L722">                .collect(Collectors.toList());</span>
+    }
+
+    /**
+     * Get bulk purchases by supplier for the current supplier.
+     */
+    public List&lt;BulkPurchaseResponse&gt; getBulkPurchasesBySupplier(String supplierName) {
+<span class="nc bnc" id="L729" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L730">            return bulkPurchaseRepository.findAll().stream()</span>
+<span class="nc bnc" id="L731" title="All 4 branches missed.">                .filter(bp -&gt; bp.getSupplierName() != null &amp;&amp; bp.getSupplierName().toLowerCase().contains(supplierName.toLowerCase()))</span>
+<span class="nc" id="L732">                .map(BulkPurchaseResponse::new).collect(Collectors.toList());</span>
+        }
+<span class="nc" id="L734">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L735">        List&lt;BulkPurchase&gt; bulkPurchases = bulkPurchaseRepository.findBySupplierNameContainingIgnoreCaseAndUniqueKey(supplierName, uniqueKey);</span>
+<span class="nc" id="L736">        return bulkPurchases.stream()</span>
+<span class="nc" id="L737">                .map(BulkPurchaseResponse::new)</span>
+<span class="nc" id="L738">                .collect(Collectors.toList());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

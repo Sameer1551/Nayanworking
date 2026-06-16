@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SalesReturnController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.controller</a> &gt; <span class="el_source">SalesReturnController.java</span></div><h1>SalesReturnController.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.controller;
+
+import com.nayaneyecare.dto.ErrorResponse;
+import com.nayaneyecare.dto.SalesReturnRequest;
+import com.nayaneyecare.dto.SalesReturnResponse;
+import com.nayaneyecare.service.SalesReturnService;
+import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping(&quot;/api/sales-returns&quot;)
+@PreAuthorize(&quot;hasRole('SUPPLIER')&quot;)
+<span class="fc" id="L20">public class SalesReturnController {</span>
+
+    @Autowired
+    private SalesReturnService salesReturnService;
+
+    @Autowired
+    private com.nayaneyecare.repository.SalesReturnItemRepository salesReturnItemRepository;
+
+    @GetMapping
+    public ResponseEntity&lt;List&lt;SalesReturnResponse&gt;&gt; getAllReturns() {
+<span class="nc" id="L30">        return ResponseEntity.ok(salesReturnService.loadAllReturns());</span>
+    }
+
+    @GetMapping(&quot;/items&quot;)
+    public ResponseEntity&lt;List&lt;com.nayaneyecare.entity.SalesReturnItem&gt;&gt; getAllReturnItems() {
+<span class="nc" id="L35">        return ResponseEntity.ok(salesReturnItemRepository.findAll());</span>
+    }
+
+    @GetMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;SalesReturnResponse&gt; getReturnById(@PathVariable Long id) {
+<span class="nc" id="L40">        return salesReturnService.findById(id)</span>
+<span class="nc" id="L41">            .map(ResponseEntity::ok)</span>
+<span class="nc" id="L42">            .orElse(ResponseEntity.notFound().build());</span>
+    }
+
+    @GetMapping(&quot;/bill/{billNumber}&quot;)
+    public ResponseEntity&lt;List&lt;SalesReturnResponse&gt;&gt; getReturnsByBillNumber(@PathVariable String billNumber) {
+<span class="nc" id="L47">        return ResponseEntity.ok(salesReturnService.findByBillNumber(billNumber));</span>
+    }
+
+    @GetMapping(&quot;/product/{productCode}&quot;)
+    public ResponseEntity&lt;List&lt;SalesReturnResponse&gt;&gt; getReturnsByProductCode(@PathVariable String productCode) {
+<span class="nc" id="L52">        return ResponseEntity.ok(salesReturnService.findByProductCode(productCode));</span>
+    }
+
+    @GetMapping(&quot;/search&quot;)
+    public ResponseEntity&lt;List&lt;SalesReturnResponse&gt;&gt; searchReturns(
+            @RequestParam(required = false) String dateFrom,
+            @RequestParam(required = false) String dateTo,
+            @RequestParam(required = false) String branch) {
+
+<span class="nc bnc" id="L61" title="All 4 branches missed.">        LocalDate from = (dateFrom != null &amp;&amp; !dateFrom.isEmpty()) ? LocalDate.parse(dateFrom) : null;</span>
+<span class="nc bnc" id="L62" title="All 4 branches missed.">        LocalDate to = (dateTo != null &amp;&amp; !dateTo.isEmpty()) ? LocalDate.parse(dateTo) : null;</span>
+<span class="nc bnc" id="L63" title="All 4 branches missed.">        String branchName = (branch != null &amp;&amp; !branch.isEmpty()) ? branch : null;</span>
+
+        List&lt;SalesReturnResponse&gt; results;
+
+<span class="nc bnc" id="L67" title="All 4 branches missed.">        if (from != null &amp;&amp; to != null) {</span>
+<span class="nc" id="L68">            results = salesReturnService.findByDateRange(from, to);</span>
+<span class="nc bnc" id="L69" title="All 2 branches missed.">        } else if (branchName != null) {</span>
+<span class="nc" id="L70">            results = salesReturnService.findByBranch(branchName);</span>
+<span class="nc" id="L71">        } else {</span>
+<span class="nc" id="L72">            results = salesReturnService.loadAllReturns();</span>
+        }
+
+<span class="nc" id="L75">        return ResponseEntity.ok(results);</span>
+    }
+
+    @PostMapping
+    public ResponseEntity&lt;?&gt; createReturn(@Valid @RequestBody SalesReturnRequest request) {
+        try {
+<span class="nc" id="L81">            SalesReturnResponse created = salesReturnService.createReturn(request);</span>
+<span class="nc" id="L82">            return ResponseEntity.ok(Map.of(</span>
+<span class="nc" id="L83">                &quot;success&quot;, true,</span>
+<span class="nc" id="L84">                &quot;message&quot;, &quot;Sales return created successfully&quot;,</span>
+<span class="nc" id="L85">                &quot;data&quot;, created</span>
+            ));
+<span class="nc" id="L87">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L88">            return ResponseEntity.badRequest().body(new ErrorResponse(&quot;BAD_REQUEST&quot;, e.getMessage()));</span>
+<span class="nc" id="L89">        } catch (Exception e) {</span>
+<span class="nc" id="L90">            return ResponseEntity.badRequest()</span>
+<span class="nc" id="L91">                .body(new ErrorResponse(&quot;BAD_REQUEST&quot;, &quot;Failed to create sales return: &quot; + e.getMessage()));</span>
+        }
+    }
+
+    @PutMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;?&gt; updateReturn(
+            @PathVariable Long id,
+            @Valid @RequestBody SalesReturnRequest request) {
+        try {
+<span class="nc" id="L100">            return salesReturnService.updateReturn(id, request)</span>
+<span class="nc" id="L101">                .&lt;ResponseEntity&lt;?&gt;&gt;map(updated -&gt; ResponseEntity.ok(Map.of(</span>
+<span class="nc" id="L102">                    &quot;success&quot;, true,</span>
+<span class="nc" id="L103">                    &quot;message&quot;, &quot;Sales return updated successfully&quot;,</span>
+<span class="nc" id="L104">                    &quot;data&quot;, updated</span>
+<span class="nc" id="L105">                )))</span>
+<span class="nc" id="L106">                .orElse(ResponseEntity.status(404)</span>
+<span class="nc" id="L107">                    .body(new ErrorResponse(&quot;NOT_FOUND&quot;, &quot;Sales return not found with ID: &quot; + id)));</span>
+<span class="nc" id="L108">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L109">            return ResponseEntity.badRequest().body(new ErrorResponse(&quot;BAD_REQUEST&quot;, e.getMessage()));</span>
+<span class="nc" id="L110">        } catch (Exception e) {</span>
+<span class="nc" id="L111">            return ResponseEntity.badRequest()</span>
+<span class="nc" id="L112">                .body(new ErrorResponse(&quot;BAD_REQUEST&quot;, &quot;Failed to update sales return: &quot; + e.getMessage()));</span>
+        }
+    }
+
+    @DeleteMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;?&gt; deleteReturn(@PathVariable Long id) {
+        try {
+<span class="nc" id="L119">            boolean deleted = salesReturnService.deleteReturn(id);</span>
+<span class="nc bnc" id="L120" title="All 2 branches missed.">            if (deleted) {</span>
+<span class="nc" id="L121">                return ResponseEntity.ok(Map.of(</span>
+<span class="nc" id="L122">                    &quot;success&quot;, true,</span>
+<span class="nc" id="L123">                    &quot;message&quot;, &quot;Sales return deleted successfully&quot;</span>
+                ));
+            } else {
+<span class="nc" id="L126">                return ResponseEntity.status(404)</span>
+<span class="nc" id="L127">                    .body(new ErrorResponse(&quot;NOT_FOUND&quot;, &quot;Sales return not found with ID: &quot; + id));</span>
+            }
+<span class="nc" id="L129">        } catch (Exception e) {</span>
+<span class="nc" id="L130">            return ResponseEntity.badRequest()</span>
+<span class="nc" id="L131">                .body(new ErrorResponse(&quot;BAD_REQUEST&quot;, &quot;Failed to delete sales return: &quot; + e.getMessage()));</span>
+        }
+    }
+
+    @GetMapping(&quot;/stats&quot;)
+    public ResponseEntity&lt;Map&lt;String, Object&gt;&gt; getStats() {
+<span class="nc" id="L137">        return ResponseEntity.ok(Map.of(</span>
+<span class="nc" id="L138">            &quot;totalCount&quot;, salesReturnService.getTotalCount(),</span>
+<span class="nc" id="L139">            &quot;totalValue&quot;, salesReturnService.getTotalValue()</span>
+        ));
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

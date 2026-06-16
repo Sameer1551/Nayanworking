@@ -1,0 +1,422 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Customer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.entity</a> &gt; <span class="el_source">Customer.java</span></div><h1>Customer.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.entity;
+
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Locale;
+
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
+
+@Entity
+@Table(name = &quot;customers&quot;)
+@SQLDelete(sql = &quot;UPDATE customers SET deleted = true, deleted_at = NOW() WHERE id = ?&quot;)
+@SQLRestriction(&quot;deleted = false&quot;)
+public class Customer {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotBlank
+    @Column(name = &quot;branch_name&quot;)
+    private String branchName;
+
+    @NotBlank
+    @Size(max = 10)
+    private String title;
+
+    @NotBlank
+    @Size(max = 100)
+    @Column(name = &quot;full_name&quot;)
+    private String fullName;
+
+    @Size(max = 15)
+    @Column(name = &quot;mobile_no&quot;, unique = true, nullable = true)
+    private String mobileNo;
+
+    @Size(max = 15)
+    @Column(name = &quot;mobile_no2&quot;)
+    private String mobileNo2;
+
+    @Enumerated(EnumType.STRING)
+    private Gender gender;
+
+    @Size(max = 15)
+    @Column(name = &quot;gstin_no&quot;)
+    private String gstinNo;
+
+    @Column(name = &quot;date_of_birth&quot;)
+    private LocalDate dateOfBirth;
+
+    @Column(name = &quot;age&quot;)
+    private Integer age;
+
+    @Column(columnDefinition = &quot;TEXT&quot;)
+    private String notes;
+
+    @Email
+    @Size(max = 255)
+    @Column(unique = true, nullable = true)
+    private String email;
+
+    @Column(columnDefinition = &quot;TEXT&quot;)
+    private String address;
+
+    @Size(max = 255)
+    @Column(name = &quot;password&quot;)
+    private String password;
+
+    @Column(name = &quot;is_active&quot;)
+<span class="pc" id="L77">    private Boolean isActive = true;</span>
+
+    @Size(max = 100)
+    private String city;
+
+    @Column(name = &quot;anniversary&quot;)
+    private LocalDate anniversary;
+
+    @Column(name = &quot;date_of_visit&quot;)
+    private LocalDate dateOfVisit;
+
+    @Column(name = &quot;created_at&quot;)
+    private LocalDateTime createdAt;
+
+    @Column(name = &quot;updated_at&quot;)
+    private LocalDateTime updatedAt;
+
+    // Billing-related fields
+    @Size(max = 10)
+    @Column(name = &quot;branch_code&quot;)
+    private String branchCode;
+
+    @Column(name = &quot;last_visit_date&quot;)
+    private LocalDate lastVisitDate;
+
+    @Column(name = &quot;visit_count&quot;)
+<span class="pc" id="L103">    private Integer visitCount = 0;</span>
+
+    @Column(name = &quot;total_spent&quot;)
+<span class="pc" id="L106">    private Double totalSpent = 0.0;</span>
+
+    @Column(name = &quot;average_bill_amount&quot;)
+<span class="pc" id="L109">    private Double averageBillAmount = 0.0;</span>
+
+    @Size(max = 50)
+    @Column(name = &quot;last_bill_number&quot;)
+    private String lastBillNumber;
+
+    @Column(name = &quot;last_bill_date&quot;)
+    private LocalDate lastBillDate;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = &quot;source&quot;)
+<span class="pc" id="L120">    private CustomerSource source = CustomerSource.CUSTOMER_RECORD;</span>
+
+    // Link to User for authentication
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = &quot;user_id&quot;)
+    private User user;
+
+    // Unique Supplier Key for row-level data isolation
+    @Column(name = &quot;unique_key&quot;, nullable = false, length = 10)
+    private String uniqueKey;
+
+    // Soft delete
+    @Column(name = &quot;deleted&quot;, nullable = false)
+<span class="pc" id="L133">    private Boolean deleted = false;</span>
+
+    @Column(name = &quot;deleted_at&quot;)
+    private LocalDateTime deletedAt;
+
+<span class="fc" id="L138">    public enum Gender {</span>
+<span class="fc" id="L139">        MALE, FEMALE, OTHER;</span>
+
+        @JsonCreator
+        public static Gender fromValue(String value) {
+<span class="nc bnc" id="L143" title="All 4 branches missed.">            if (value == null || value.isBlank()) {</span>
+<span class="nc" id="L144">                return null;</span>
+            }
+<span class="nc" id="L146">            return Gender.valueOf(value.trim().toUpperCase(Locale.ROOT));</span>
+        }
+
+        @JsonValue
+        public String toValue() {
+<span class="nc" id="L151">            return name();</span>
+        }
+    }
+    
+<span class="fc" id="L155">    public enum CustomerSource {</span>
+<span class="fc" id="L156">        CUSTOMER_RECORD, BILLING_RECORD, COMBINED</span>
+    }
+    
+    // Constructors
+<span class="fc" id="L160">    public Customer() {}</span>
+    
+<span class="nc" id="L162">    public Customer(String branchName, String title, String fullName, String mobileNo, Gender gender) {</span>
+<span class="nc" id="L163">        this.branchName = branchName;</span>
+<span class="nc" id="L164">        this.title = title;</span>
+<span class="nc" id="L165">        this.fullName = fullName;</span>
+<span class="nc" id="L166">        this.mobileNo = mobileNo;</span>
+<span class="nc" id="L167">        this.gender = gender;</span>
+<span class="nc" id="L168">    }</span>
+    
+    @PrePersist
+    protected void onCreate() {
+<span class="nc" id="L172">        createdAt = LocalDateTime.now();</span>
+<span class="nc" id="L173">        updatedAt = LocalDateTime.now();</span>
+<span class="nc" id="L174">    }</span>
+    
+    @PreUpdate
+    protected void onUpdate() {
+<span class="nc" id="L178">        updatedAt = LocalDateTime.now();</span>
+<span class="nc" id="L179">    }</span>
+    
+    // Getters and Setters
+    public Long getId() {
+<span class="nc" id="L183">        return id;</span>
+    }
+    
+    public void setId(Long id) {
+<span class="nc" id="L187">        this.id = id;</span>
+<span class="nc" id="L188">    }</span>
+    
+    public String getBranchName() {
+<span class="nc" id="L191">        return branchName;</span>
+    }
+    
+    public void setBranchName(String branchName) {
+<span class="nc" id="L195">        this.branchName = branchName;</span>
+<span class="nc" id="L196">    }</span>
+    
+    public String getTitle() {
+<span class="nc" id="L199">        return title;</span>
+    }
+    
+    public void setTitle(String title) {
+<span class="nc" id="L203">        this.title = title;</span>
+<span class="nc" id="L204">    }</span>
+    
+    public String getFullName() {
+<span class="nc" id="L207">        return fullName;</span>
+    }
+    
+    public void setFullName(String fullName) {
+<span class="nc" id="L211">        this.fullName = fullName;</span>
+<span class="nc" id="L212">    }</span>
+    
+    public String getMobileNo() {
+<span class="nc" id="L215">        return mobileNo;</span>
+    }
+    
+    public void setMobileNo(String mobileNo) {
+<span class="nc" id="L219">        this.mobileNo = mobileNo;</span>
+<span class="nc" id="L220">    }</span>
+    
+    public String getMobileNo2() {
+<span class="nc" id="L223">        return mobileNo2;</span>
+    }
+    
+    public void setMobileNo2(String mobileNo2) {
+<span class="nc" id="L227">        this.mobileNo2 = mobileNo2;</span>
+<span class="nc" id="L228">    }</span>
+    
+    public Gender getGender() {
+<span class="nc" id="L231">        return gender;</span>
+    }
+    
+    public void setGender(Gender gender) {
+<span class="nc" id="L235">        this.gender = gender;</span>
+<span class="nc" id="L236">    }</span>
+    
+    public String getGstinNo() {
+<span class="nc" id="L239">        return gstinNo;</span>
+    }
+    
+    public void setGstinNo(String gstinNo) {
+<span class="nc" id="L243">        this.gstinNo = gstinNo;</span>
+<span class="nc" id="L244">    }</span>
+    
+    public LocalDate getDateOfBirth() {
+<span class="nc" id="L247">        return dateOfBirth;</span>
+    }
+    
+    public void setDateOfBirth(LocalDate dateOfBirth) {
+<span class="nc" id="L251">        this.dateOfBirth = dateOfBirth;</span>
+<span class="nc" id="L252">    }</span>
+    
+    public Integer getAge() {
+<span class="nc" id="L255">        return age;</span>
+    }
+    
+    public void setAge(Integer age) {
+<span class="nc" id="L259">        this.age = age;</span>
+<span class="nc" id="L260">    }</span>
+    
+    public String getNotes() {
+<span class="nc" id="L263">        return notes;</span>
+    }
+    
+    public void setNotes(String notes) {
+<span class="nc" id="L267">        this.notes = notes;</span>
+<span class="nc" id="L268">    }</span>
+    
+    public String getEmail() {
+<span class="nc" id="L271">        return email;</span>
+    }
+    
+    public void setEmail(String email) {
+<span class="nc" id="L275">        this.email = email;</span>
+<span class="nc" id="L276">    }</span>
+
+    public String getAddress() {
+<span class="nc" id="L279">        return address;</span>
+    }
+
+    public void setAddress(String address) {
+<span class="nc" id="L283">        this.address = address;</span>
+<span class="nc" id="L284">    }</span>
+
+    public String getPassword() {
+<span class="nc" id="L287">        return password;</span>
+    }
+
+    public void setPassword(String password) {
+<span class="nc" id="L291">        this.password = password;</span>
+<span class="nc" id="L292">    }</span>
+
+    public Boolean getIsActive() {
+<span class="nc" id="L295">        return isActive;</span>
+    }
+
+    public void setIsActive(Boolean isActive) {
+<span class="nc" id="L299">        this.isActive = isActive;</span>
+<span class="nc" id="L300">    }</span>
+
+    public String getCity() {
+<span class="nc" id="L303">        return city;</span>
+    }
+    
+    public void setCity(String city) {
+<span class="nc" id="L307">        this.city = city;</span>
+<span class="nc" id="L308">    }</span>
+    
+    public LocalDate getAnniversary() {
+<span class="nc" id="L311">        return anniversary;</span>
+    }
+    
+    public void setAnniversary(LocalDate anniversary) {
+<span class="nc" id="L315">        this.anniversary = anniversary;</span>
+<span class="nc" id="L316">    }</span>
+    
+    public LocalDate getDateOfVisit() {
+<span class="nc" id="L319">        return dateOfVisit;</span>
+    }
+    
+    public void setDateOfVisit(LocalDate dateOfVisit) {
+<span class="nc" id="L323">        this.dateOfVisit = dateOfVisit;</span>
+<span class="nc" id="L324">    }</span>
+    
+    public LocalDateTime getCreatedAt() {
+<span class="nc" id="L327">        return createdAt;</span>
+    }
+    
+    public void setCreatedAt(LocalDateTime createdAt) {
+<span class="nc" id="L331">        this.createdAt = createdAt;</span>
+<span class="nc" id="L332">    }</span>
+    
+    public LocalDateTime getUpdatedAt() {
+<span class="nc" id="L335">        return updatedAt;</span>
+    }
+    
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+<span class="nc" id="L339">        this.updatedAt = updatedAt;</span>
+<span class="nc" id="L340">    }</span>
+    
+    public String getBranchCode() {
+<span class="nc" id="L343">        return branchCode;</span>
+    }
+    
+    public void setBranchCode(String branchCode) {
+<span class="nc" id="L347">        this.branchCode = branchCode;</span>
+<span class="nc" id="L348">    }</span>
+    
+    public LocalDate getLastVisitDate() {
+<span class="nc" id="L351">        return lastVisitDate;</span>
+    }
+    
+    public void setLastVisitDate(LocalDate lastVisitDate) {
+<span class="nc" id="L355">        this.lastVisitDate = lastVisitDate;</span>
+<span class="nc" id="L356">    }</span>
+    
+    public Integer getVisitCount() {
+<span class="nc" id="L359">        return visitCount;</span>
+    }
+    
+    public void setVisitCount(Integer visitCount) {
+<span class="nc" id="L363">        this.visitCount = visitCount;</span>
+<span class="nc" id="L364">    }</span>
+    
+    public Double getTotalSpent() {
+<span class="nc" id="L367">        return totalSpent;</span>
+    }
+    
+    public void setTotalSpent(Double totalSpent) {
+<span class="nc" id="L371">        this.totalSpent = totalSpent;</span>
+<span class="nc" id="L372">    }</span>
+    
+    public Double getAverageBillAmount() {
+<span class="nc" id="L375">        return averageBillAmount;</span>
+    }
+    
+    public void setAverageBillAmount(Double averageBillAmount) {
+<span class="nc" id="L379">        this.averageBillAmount = averageBillAmount;</span>
+<span class="nc" id="L380">    }</span>
+    
+    public String getLastBillNumber() {
+<span class="nc" id="L383">        return lastBillNumber;</span>
+    }
+    
+    public void setLastBillNumber(String lastBillNumber) {
+<span class="nc" id="L387">        this.lastBillNumber = lastBillNumber;</span>
+<span class="nc" id="L388">    }</span>
+    
+    public LocalDate getLastBillDate() {
+<span class="nc" id="L391">        return lastBillDate;</span>
+    }
+    
+    public void setLastBillDate(LocalDate lastBillDate) {
+<span class="nc" id="L395">        this.lastBillDate = lastBillDate;</span>
+<span class="nc" id="L396">    }</span>
+    
+    public CustomerSource getSource() {
+<span class="nc" id="L399">        return source;</span>
+    }
+
+    public void setSource(CustomerSource source) {
+<span class="nc" id="L403">        this.source = source;</span>
+<span class="nc" id="L404">    }</span>
+
+    public User getUser() {
+<span class="nc" id="L407">        return user;</span>
+    }
+
+    public void setUser(User user) {
+<span class="nc" id="L411">        this.user = user;</span>
+<span class="nc" id="L412">    }</span>
+
+    public String getUniqueKey() {
+<span class="nc" id="L415">        return uniqueKey;</span>
+    }
+
+    public void setUniqueKey(String uniqueKey) {
+<span class="nc" id="L419">        this.uniqueKey = uniqueKey;</span>
+<span class="nc" id="L420">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

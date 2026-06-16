@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PurchaseHistoryController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.controller</a> &gt; <span class="el_source">PurchaseHistoryController.java</span></div><h1>PurchaseHistoryController.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.controller;
+
+import com.nayaneyecare.dto.PurchaseHistoryDTO;
+import com.nayaneyecare.service.PurchaseHistoryService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping(&quot;/api/purchase-history&quot;)
+<span class="fc" id="L13">public class PurchaseHistoryController {</span>
+
+    @Autowired
+    private PurchaseHistoryService purchaseHistoryService;
+
+    /**
+     * Get combined purchase history from both single purchases and bulk purchases.
+     * Returns all records sorted by date (latest first).
+     */
+    @GetMapping
+    public ResponseEntity&lt;List&lt;PurchaseHistoryDTO&gt;&gt; getPurchaseHistory() {
+<span class="nc bnc" id="L24" title="All 2 branches missed.">        if (com.nayaneyecare.util.SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L25">            return ResponseEntity.ok(purchaseHistoryService.getGlobalPurchaseHistory());</span>
+        }
+<span class="nc" id="L27">        String uniqueKey = com.nayaneyecare.util.SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L28">        List&lt;PurchaseHistoryDTO&gt; history = purchaseHistoryService.getPurchaseHistory(uniqueKey);</span>
+<span class="nc" id="L29">        return ResponseEntity.ok(history);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

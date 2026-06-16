@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BillingRecordController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.controller</a> &gt; <span class="el_source">BillingRecordController.java</span></div><h1>BillingRecordController.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.controller;
+
+import com.nayaneyecare.dto.BillingRecordSaveResult;
+import com.nayaneyecare.entity.BillingRecord;
+import com.nayaneyecare.repository.BillingProductRepository;
+import com.nayaneyecare.service.BillingRecordService;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+@Tag(name = &quot;Billing&quot;, description = &quot;Billing record management&quot;)
+@RestController
+@RequestMapping(&quot;/api/billing-records&quot;)
+public class BillingRecordController {
+
+    private final BillingRecordService billingRecordService;
+    private final BillingProductRepository billingProductRepository;
+
+<span class="fc" id="L27">    public BillingRecordController(BillingRecordService billingRecordService,</span>
+                                   BillingProductRepository billingProductRepository) {
+<span class="fc" id="L29">        this.billingRecordService = billingRecordService;</span>
+<span class="fc" id="L30">        this.billingProductRepository = billingProductRepository;</span>
+<span class="fc" id="L31">    }</span>
+
+    @GetMapping
+    public ResponseEntity&lt;?&gt; getAllBillingRecords(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size) {
+<span class="nc" id="L37">        List&lt;BillingRecord&gt; billingRecords = billingRecordService.getAllBillingRecords();</span>
+<span class="nc bnc" id="L38" title="All 4 branches missed.">        if (page != null || size != null) {</span>
+<span class="nc bnc" id="L39" title="All 2 branches missed.">            int pageNum = page != null ? page : 0;</span>
+<span class="nc bnc" id="L40" title="All 2 branches missed.">            int pageSize = size != null ? Math.min(size, 100) : 20;</span>
+<span class="nc" id="L41">            int start = Math.min(pageNum * pageSize, billingRecords.size());</span>
+<span class="nc" id="L42">            int end = Math.min(start + pageSize, billingRecords.size());</span>
+<span class="nc" id="L43">            return ResponseEntity.ok(new com.nayaneyecare.dto.PaginatedResponse&lt;&gt;(</span>
+<span class="nc" id="L44">                    billingRecords.subList(start, end), pageNum, pageSize, billingRecords.size()));</span>
+        }
+<span class="nc" id="L46">        return ResponseEntity.ok(billingRecords);</span>
+    }
+
+    @GetMapping(&quot;/products&quot;)
+    public ResponseEntity&lt;List&lt;com.nayaneyecare.entity.BillingProduct&gt;&gt; getAllBillingProducts() {
+<span class="nc" id="L51">        return ResponseEntity.ok(billingProductRepository.findAll());</span>
+    }
+    
+    @GetMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;BillingRecord&gt; getBillingRecordById(@PathVariable Long id) {
+<span class="nc" id="L56">        Optional&lt;BillingRecord&gt; billingRecord = billingRecordService.getBillingRecordById(id);</span>
+<span class="nc" id="L57">        return billingRecord.map(ResponseEntity::ok)</span>
+<span class="nc" id="L58">                .orElse(ResponseEntity.notFound().build());</span>
+    }
+    
+    @GetMapping(&quot;/bill-number/{billNumber}&quot;)
+    public ResponseEntity&lt;BillingRecord&gt; getBillingRecordByBillNumber(@PathVariable String billNumber) {
+<span class="nc" id="L63">        Optional&lt;BillingRecord&gt; billingRecord = billingRecordService.getBillingRecordByBillNumber(billNumber);</span>
+<span class="nc" id="L64">        return billingRecord.map(ResponseEntity::ok)</span>
+<span class="nc" id="L65">                .orElse(ResponseEntity.notFound().build());</span>
+    }
+    
+    @GetMapping(&quot;/branch/{branchCode}&quot;)
+    public ResponseEntity&lt;List&lt;BillingRecord&gt;&gt; getBillingRecordsByBranch(@PathVariable String branchCode) {
+<span class="nc" id="L70">        List&lt;BillingRecord&gt; billingRecords = billingRecordService.getBillingRecordsByBranch(branchCode);</span>
+<span class="nc" id="L71">        return ResponseEntity.ok(billingRecords);</span>
+    }
+    
+    @GetMapping(&quot;/branch-name/{branchName}&quot;)
+    public ResponseEntity&lt;List&lt;BillingRecord&gt;&gt; getBillingRecordsByBranchName(@PathVariable String branchName) {
+<span class="nc" id="L76">        List&lt;BillingRecord&gt; billingRecords = billingRecordService.getBillingRecordsByBranchName(branchName);</span>
+<span class="nc" id="L77">        return ResponseEntity.ok(billingRecords);</span>
+    }
+    
+    @GetMapping(&quot;/customer-contact/{customerContact}&quot;)
+    public ResponseEntity&lt;List&lt;BillingRecord&gt;&gt; getBillingRecordsByCustomerContact(@PathVariable String customerContact) {
+<span class="nc" id="L82">        List&lt;BillingRecord&gt; billingRecords = billingRecordService.getBillingRecordsByCustomerContact(customerContact);</span>
+<span class="nc" id="L83">        return ResponseEntity.ok(billingRecords);</span>
+    }
+    
+    @GetMapping(&quot;/customer-name/{customerName}&quot;)
+    public ResponseEntity&lt;List&lt;BillingRecord&gt;&gt; getBillingRecordsByCustomerName(@PathVariable String customerName) {
+<span class="nc" id="L88">        List&lt;BillingRecord&gt; billingRecords = billingRecordService.getBillingRecordsByCustomerName(customerName);</span>
+<span class="nc" id="L89">        return ResponseEntity.ok(billingRecords);</span>
+    }
+    
+    @GetMapping(&quot;/date-range&quot;)
+    public ResponseEntity&lt;List&lt;BillingRecord&gt;&gt; getBillingRecordsByDateRange(
+            @RequestParam LocalDate startDate,
+            @RequestParam LocalDate endDate) {
+<span class="nc" id="L96">        List&lt;BillingRecord&gt; billingRecords = billingRecordService.getBillingRecordsByDateRange(startDate, endDate);</span>
+<span class="nc" id="L97">        return ResponseEntity.ok(billingRecords);</span>
+    }
+    
+    @GetMapping(&quot;/amount-range&quot;)
+    public ResponseEntity&lt;List&lt;BillingRecord&gt;&gt; getBillingRecordsByAmountRange(
+            @RequestParam BigDecimal minAmount,
+            @RequestParam BigDecimal maxAmount) {
+<span class="nc" id="L104">        List&lt;BillingRecord&gt; billingRecords = billingRecordService.getBillingRecordsByAmountRange(minAmount, maxAmount);</span>
+<span class="nc" id="L105">        return ResponseEntity.ok(billingRecords);</span>
+    }
+    
+    @GetMapping(&quot;/payment-status/{status}&quot;)
+    public ResponseEntity&lt;List&lt;BillingRecord&gt;&gt; getBillingRecordsByPaymentStatus(@PathVariable String status) {
+<span class="nc" id="L110">        List&lt;BillingRecord&gt; billingRecords = billingRecordService.getBillingRecordsByPaymentStatus(status);</span>
+<span class="nc" id="L111">        return ResponseEntity.ok(billingRecords);</span>
+    }
+    
+    @GetMapping(&quot;/customer-history/{mobileNo}&quot;)
+    public ResponseEntity&lt;List&lt;BillingRecord&gt;&gt; getCustomerBillingHistory(@PathVariable String mobileNo) {
+<span class="nc" id="L116">        List&lt;BillingRecord&gt; billingRecords = billingRecordService.getCustomerBillingHistory(mobileNo);</span>
+<span class="nc" id="L117">        return ResponseEntity.ok(billingRecords);</span>
+    }
+    
+    @GetMapping(&quot;/revenue&quot;)
+    public ResponseEntity&lt;String&gt; getTotalRevenueForPeriod(
+            @RequestParam LocalDate startDate,
+            @RequestParam LocalDate endDate) {
+<span class="nc" id="L124">        String revenue = billingRecordService.getTotalRevenueForPeriod(startDate, endDate);</span>
+<span class="nc" id="L125">        return ResponseEntity.ok(revenue);</span>
+    }
+    
+    @GetMapping(&quot;/bill-count&quot;)
+    public ResponseEntity&lt;Long&gt; getTotalBillsForPeriod(
+            @RequestParam LocalDate startDate,
+            @RequestParam LocalDate endDate) {
+<span class="nc" id="L132">        Long billCount = billingRecordService.getTotalBillsForPeriod(startDate, endDate);</span>
+<span class="nc" id="L133">        return ResponseEntity.ok(billCount);</span>
+    }
+
+    @GetMapping(&quot;/year/{year}&quot;)
+    public ResponseEntity&lt;List&lt;BillingRecord&gt;&gt; getBillingRecordsByYear(@PathVariable int year) {
+<span class="nc" id="L138">        List&lt;BillingRecord&gt; billingRecords = billingRecordService.getBillingRecordsByYear(year);</span>
+<span class="nc" id="L139">        return ResponseEntity.ok(billingRecords);</span>
+    }
+
+    @GetMapping(&quot;/all-with-products&quot;)
+    public ResponseEntity&lt;List&lt;BillingRecord&gt;&gt; getAllBillingRecordsWithProducts() {
+<span class="nc" id="L144">        List&lt;BillingRecord&gt; billingRecords = billingRecordService.getAllBillingRecordsWithProducts();</span>
+<span class="nc" id="L145">        return ResponseEntity.ok(billingRecords);</span>
+    }
+
+    @PostMapping
+    public ResponseEntity&lt;Map&lt;String, Object&gt;&gt; createBillingRecord(@Valid @RequestBody BillingRecord billingRecord) {
+<span class="nc" id="L150">        BillingRecordSaveResult saveResult = billingRecordService.createBillingRecord(billingRecord);</span>
+
+<span class="nc" id="L152">        Map&lt;String, Object&gt; response = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L153">        response.put(&quot;success&quot;, true);</span>
+<span class="nc" id="L154">        response.put(&quot;duplicate&quot;, saveResult.isDuplicate());</span>
+<span class="nc bnc" id="L155" title="All 2 branches missed.">        response.put(&quot;message&quot;, saveResult.isDuplicate()</span>
+<span class="nc" id="L156">                ? &quot;Billing record already exists for this bill number&quot;</span>
+<span class="nc" id="L157">                : &quot;Billing record saved successfully&quot;);</span>
+<span class="nc" id="L158">        response.put(&quot;record&quot;, saveResult.getBillingRecord());</span>
+<span class="nc" id="L159">        response.put(&quot;id&quot;, saveResult.getBillingRecord().getId());</span>
+
+<span class="nc" id="L161">        return ResponseEntity.ok(response);</span>
+    }
+    
+    @PutMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;BillingRecord&gt; updateBillingRecord(@PathVariable Long id, @RequestBody BillingRecord billingRecordDetails) {
+<span class="nc" id="L166">        Optional&lt;BillingRecord&gt; updatedBillingRecord = billingRecordService.updateBillingRecord(id, billingRecordDetails);</span>
+<span class="nc bnc" id="L167" title="All 2 branches missed.">        if (updatedBillingRecord.isPresent()) {</span>
+<span class="nc" id="L168">            return ResponseEntity.ok(updatedBillingRecord.get());</span>
+        }
+<span class="nc" id="L170">        return ResponseEntity.notFound().build();</span>
+    }
+    
+    @DeleteMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;Void&gt; deleteBillingRecord(@PathVariable Long id) {
+<span class="nc" id="L175">        boolean deleted = billingRecordService.deleteBillingRecord(id);</span>
+<span class="nc bnc" id="L176" title="All 2 branches missed.">        if (deleted) {</span>
+<span class="nc" id="L177">            return ResponseEntity.noContent().build();</span>
+        }
+<span class="nc" id="L179">        return ResponseEntity.notFound().build();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

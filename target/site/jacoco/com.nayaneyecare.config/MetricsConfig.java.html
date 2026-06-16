@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MetricsConfig.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.config</a> &gt; <span class="el_source">MetricsConfig.java</span></div><h1>MetricsConfig.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.config;
+
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * Custom business metrics for monitoring application health and usage patterns.
+ * Metrics are exposed via /actuator/prometheus for Grafana/Prometheus scraping.
+ */
+@Configuration
+<span class="fc" id="L13">public class MetricsConfig {</span>
+
+    @Bean
+    public Counter loginSuccessCounter(MeterRegistry registry) {
+<span class="fc" id="L17">        return Counter.builder(&quot;auth.login.success&quot;)</span>
+<span class="fc" id="L18">                .description(&quot;Number of successful login attempts&quot;)</span>
+<span class="fc" id="L19">                .register(registry);</span>
+    }
+
+    @Bean
+    public Counter loginFailureCounter(MeterRegistry registry) {
+<span class="fc" id="L24">        return Counter.builder(&quot;auth.login.failure&quot;)</span>
+<span class="fc" id="L25">                .description(&quot;Number of failed login attempts&quot;)</span>
+<span class="fc" id="L26">                .register(registry);</span>
+    }
+
+    @Bean
+    public Counter rateLimitTriggeredCounter(MeterRegistry registry) {
+<span class="fc" id="L31">        return Counter.builder(&quot;rate_limit.triggered&quot;)</span>
+<span class="fc" id="L32">                .description(&quot;Number of rate limit violations&quot;)</span>
+<span class="fc" id="L33">                .register(registry);</span>
+    }
+
+    @Bean
+    public Counter signupCounter(MeterRegistry registry) {
+<span class="fc" id="L38">        return Counter.builder(&quot;auth.signup.total&quot;)</span>
+<span class="fc" id="L39">                .description(&quot;Number of signup attempts&quot;)</span>
+<span class="fc" id="L40">                .register(registry);</span>
+    }
+
+    @Bean
+    public io.micrometer.core.instrument.Timer dashboardTimer(MeterRegistry registry) {
+<span class="fc" id="L45">        return io.micrometer.core.instrument.Timer.builder(&quot;dashboard.computation.time&quot;)</span>
+<span class="fc" id="L46">                .description(&quot;Time taken to compute dashboard data&quot;)</span>
+<span class="fc" id="L47">                .register(registry);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

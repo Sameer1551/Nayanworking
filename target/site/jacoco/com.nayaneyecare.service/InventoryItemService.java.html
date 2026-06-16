@@ -1,0 +1,971 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InventoryItemService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.service</a> &gt; <span class="el_source">InventoryItemService.java</span></div><h1>InventoryItemService.java</h1><pre class="source lang-java linenums"><span class="nc" id="L1">package com.nayaneyecare.service;</span>
+
+import com.nayaneyecare.dto.InventoryItemViewDto;
+import com.nayaneyecare.dto.InventoryMovementDto;
+import com.nayaneyecare.entity.BillingProduct;
+import com.nayaneyecare.entity.BillingRecord;
+import com.nayaneyecare.entity.InventoryItem;
+import com.nayaneyecare.entity.Purchase;
+import com.nayaneyecare.entity.PurchaseItem;
+import com.nayaneyecare.entity.PurchaseReturn;
+import com.nayaneyecare.entity.SalesReturn;
+import com.nayaneyecare.entity.SalesReturnItem;
+import com.nayaneyecare.repository.BillingRecordRepository;
+import com.nayaneyecare.repository.InventoryItemRepository;
+import com.nayaneyecare.repository.PurchaseItemRepository;
+import com.nayaneyecare.repository.PurchaseRepository;
+import com.nayaneyecare.repository.PurchaseReturnRepository;
+import com.nayaneyecare.repository.SalesReturnRepository;
+import com.nayaneyecare.util.Constants;
+import com.nayaneyecare.util.SecurityUtils;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Service for managing inventory items with row-level data isolation.
+ * All methods automatically filter by the current supplier's unique key.
+ */
+@Service
+public class InventoryItemService {
+
+    private final InventoryItemRepository inventoryItemRepository;
+    private final PurchaseRepository purchaseRepository;
+    private final PurchaseItemRepository purchaseItemRepository;
+    private final BillingRecordRepository billingRecordRepository;
+    private final PurchaseReturnRepository purchaseReturnRepository;
+    private final SalesReturnRepository salesReturnRepository;
+
+<span class="fc" id="L51">    public InventoryItemService(InventoryItemRepository inventoryItemRepository,</span>
+                                PurchaseRepository purchaseRepository,
+                                PurchaseItemRepository purchaseItemRepository,
+                                BillingRecordRepository billingRecordRepository,
+                                PurchaseReturnRepository purchaseReturnRepository,
+                                SalesReturnRepository salesReturnRepository) {
+<span class="fc" id="L57">        this.inventoryItemRepository = inventoryItemRepository;</span>
+<span class="fc" id="L58">        this.purchaseRepository = purchaseRepository;</span>
+<span class="fc" id="L59">        this.purchaseItemRepository = purchaseItemRepository;</span>
+<span class="fc" id="L60">        this.billingRecordRepository = billingRecordRepository;</span>
+<span class="fc" id="L61">        this.purchaseReturnRepository = purchaseReturnRepository;</span>
+<span class="fc" id="L62">        this.salesReturnRepository = salesReturnRepository;</span>
+<span class="fc" id="L63">    }</span>
+
+    /**
+     * Gets all inventory items for the current supplier.
+     * Automatically filtered by unique key from security context.
+     */
+    @Transactional(readOnly = true)
+    public List&lt;InventoryItem&gt; getAllInventoryItems() {
+<span class="nc bnc" id="L71" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) return inventoryItemRepository.findAll();</span>
+<span class="nc" id="L72">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L73">        return inventoryItemRepository.findAllByUniqueKey(uniqueKey);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;InventoryItemViewDto&gt; getAllInventoryItemViews() {
+<span class="nc bnc" id="L78" title="All 2 branches missed.">        String uniqueKey = SecurityUtils.isAdmin() ? null : SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L79">        InventoryContext context = buildInventoryContext(uniqueKey);</span>
+<span class="nc bnc" id="L80" title="All 2 branches missed.">        List&lt;InventoryItem&gt; items = SecurityUtils.isAdmin() </span>
+<span class="nc" id="L81">                ? inventoryItemRepository.findAll()</span>
+<span class="nc" id="L82">                : inventoryItemRepository.findAllByUniqueKey(uniqueKey);</span>
+<span class="nc" id="L83">        return items.stream()</span>
+<span class="nc" id="L84">                .map(item -&gt; toInventoryView(item, context))</span>
+<span class="nc" id="L85">                .toList();</span>
+    }
+
+    @Transactional(readOnly = true)
+    public Optional&lt;InventoryItemViewDto&gt; getInventoryItemViewById(Long id) {
+<span class="nc bnc" id="L90" title="All 2 branches missed.">        String uniqueKey = SecurityUtils.isAdmin() ? null : SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L91">        InventoryContext context = buildInventoryContext(uniqueKey);</span>
+<span class="nc" id="L92">        return inventoryItemRepository.findById(id)</span>
+<span class="nc bnc" id="L93" title="All 4 branches missed.">                .filter(item -&gt; SecurityUtils.isAdmin() || uniqueKey.equals(item.getUniqueKey()))</span>
+<span class="nc" id="L94">                .map(item -&gt; toInventoryView(item, context));</span>
+    }
+
+    public Optional&lt;InventoryItemViewDto&gt; getInventoryItemViewByProductCode(String productCode) {
+<span class="nc bnc" id="L98" title="All 2 branches missed.">        String uniqueKey = SecurityUtils.isAdmin() ? null : SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L99">        InventoryContext context = buildInventoryContext(uniqueKey);</span>
+<span class="nc bnc" id="L100" title="All 2 branches missed.">        Optional&lt;InventoryItem&gt; itemOpt = SecurityUtils.isAdmin()</span>
+<span class="nc" id="L101">                ? inventoryItemRepository.findByProductCode(productCode)</span>
+<span class="nc" id="L102">                : inventoryItemRepository.findByProductCodeAndUniqueKey(productCode, uniqueKey);</span>
+<span class="nc" id="L103">        return itemOpt.map(item -&gt; toInventoryView(item, context));</span>
+    }
+
+    public List&lt;InventoryItemViewDto&gt; getInventoryItemViewsByCategory(String category) {
+<span class="nc bnc" id="L107" title="All 2 branches missed.">        String uniqueKey = SecurityUtils.isAdmin() ? null : SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L108">        InventoryContext context = buildInventoryContext(uniqueKey);</span>
+<span class="nc bnc" id="L109" title="All 2 branches missed.">        List&lt;InventoryItem&gt; items = SecurityUtils.isAdmin() </span>
+<span class="nc" id="L110">                ? inventoryItemRepository.findAll().stream().filter(i -&gt; category.equals(i.getCategory())).toList()</span>
+<span class="nc" id="L111">                : inventoryItemRepository.findByCategoryAndUniqueKey(category, uniqueKey);</span>
+<span class="nc" id="L112">        return items.stream()</span>
+<span class="nc" id="L113">                .map(item -&gt; toInventoryView(item, context))</span>
+<span class="nc" id="L114">                .toList();</span>
+    }
+
+    public List&lt;InventoryItemViewDto&gt; getInventoryItemViewsBySubcategory(String subcategory) {
+<span class="nc bnc" id="L118" title="All 2 branches missed.">        String uniqueKey = SecurityUtils.isAdmin() ? null : SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L119">        InventoryContext context = buildInventoryContext(uniqueKey);</span>
+<span class="nc bnc" id="L120" title="All 2 branches missed.">        List&lt;InventoryItem&gt; items = SecurityUtils.isAdmin()</span>
+<span class="nc" id="L121">                ? inventoryItemRepository.findAll().stream().filter(i -&gt; subcategory.equals(i.getSubcategory())).toList()</span>
+<span class="nc" id="L122">                : inventoryItemRepository.findBySubcategoryAndUniqueKey(subcategory, uniqueKey);</span>
+<span class="nc" id="L123">        return items.stream()</span>
+<span class="nc" id="L124">                .map(item -&gt; toInventoryView(item, context))</span>
+<span class="nc" id="L125">                .toList();</span>
+    }
+
+    public List&lt;InventoryItemViewDto&gt; getInventoryItemViewsBySupplier(String supplierName) {
+<span class="nc bnc" id="L129" title="All 2 branches missed.">        String uniqueKey = SecurityUtils.isAdmin() ? null : SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L130">        InventoryContext context = buildInventoryContext(uniqueKey);</span>
+<span class="nc bnc" id="L131" title="All 2 branches missed.">        List&lt;InventoryItem&gt; items = SecurityUtils.isAdmin()</span>
+<span class="nc" id="L132">                ? inventoryItemRepository.findAll().stream().filter(i -&gt; supplierName.equals(i.getSupplierName())).toList()</span>
+<span class="nc" id="L133">                : inventoryItemRepository.findBySupplierNameAndUniqueKey(supplierName, uniqueKey);</span>
+<span class="nc" id="L134">        return items.stream()</span>
+<span class="nc" id="L135">                .map(item -&gt; toInventoryView(item, context))</span>
+<span class="nc" id="L136">                .toList();</span>
+    }
+
+    public List&lt;InventoryItemViewDto&gt; searchInventoryItemViews(String searchTerm) {
+<span class="nc bnc" id="L140" title="All 2 branches missed.">        String uniqueKey = SecurityUtils.isAdmin() ? null : SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L141">        InventoryContext context = buildInventoryContext(uniqueKey);</span>
+<span class="nc" id="L142">        return inventoryItemRepository.findBySearchTerm(searchTerm, uniqueKey).stream()</span>
+<span class="nc" id="L143">                .map(item -&gt; toInventoryView(item, context))</span>
+<span class="nc" id="L144">                .toList();</span>
+    }
+
+    public List&lt;InventoryItemViewDto&gt; getLowStockItemViews() {
+<span class="nc bnc" id="L148" title="All 2 branches missed.">        String uniqueKey = SecurityUtils.isAdmin() ? null : SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L149">        InventoryContext context = buildInventoryContext(uniqueKey);</span>
+<span class="nc" id="L150">        return inventoryItemRepository.findLowStockItems(uniqueKey).stream()</span>
+<span class="nc" id="L151">                .map(item -&gt; toInventoryView(item, context))</span>
+<span class="nc" id="L152">                .toList();</span>
+    }
+
+    public List&lt;InventoryItemViewDto&gt; getOutOfStockItemViews() {
+<span class="nc bnc" id="L156" title="All 2 branches missed.">        String uniqueKey = SecurityUtils.isAdmin() ? null : SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L157">        InventoryContext context = buildInventoryContext(uniqueKey);</span>
+<span class="nc" id="L158">        return inventoryItemRepository.findOutOfStockItems(uniqueKey).stream()</span>
+<span class="nc" id="L159">                .map(item -&gt; toInventoryView(item, context))</span>
+<span class="nc" id="L160">                .toList();</span>
+    }
+
+    public List&lt;InventoryItemViewDto&gt; getInventoryItemViewsByStockLevel() {
+<span class="nc bnc" id="L164" title="All 2 branches missed.">        String uniqueKey = SecurityUtils.isAdmin() ? null : SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L165">        InventoryContext context = buildInventoryContext(uniqueKey);</span>
+<span class="nc" id="L166">        return inventoryItemRepository.findItemsByStockLevel(uniqueKey).stream()</span>
+<span class="nc" id="L167">                .map(item -&gt; toInventoryView(item, context))</span>
+<span class="nc" id="L168">                .toList();</span>
+    }
+
+    public List&lt;InventoryItemViewDto&gt; getExpiringItemViews(String expiryDate) {
+<span class="nc bnc" id="L172" title="All 2 branches missed.">        String uniqueKey = SecurityUtils.isAdmin() ? null : SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L173">        InventoryContext context = buildInventoryContext(uniqueKey);</span>
+<span class="nc" id="L174">        return inventoryItemRepository.findExpiringItems(expiryDate, uniqueKey).stream()</span>
+<span class="nc" id="L175">                .map(item -&gt; toInventoryView(item, context))</span>
+<span class="nc" id="L176">                .toList();</span>
+    }
+
+    public List&lt;InventoryItemViewDto&gt; getItemsNeedingReorderViews() {
+<span class="nc bnc" id="L180" title="All 2 branches missed.">        String uniqueKey = SecurityUtils.isAdmin() ? null : SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L181">        InventoryContext context = buildInventoryContext(uniqueKey);</span>
+<span class="nc" id="L182">        return inventoryItemRepository.findItemsNeedingReorder(uniqueKey).stream()</span>
+<span class="nc" id="L183">                .map(item -&gt; toInventoryView(item, context))</span>
+<span class="nc" id="L184">                .toList();</span>
+    }
+
+    /**
+     * Gets an inventory item by ID with data isolation check.
+     */
+    public Optional&lt;InventoryItem&gt; getInventoryItemById(Long id) {
+<span class="nc bnc" id="L191" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) return inventoryItemRepository.findById(id);</span>
+<span class="nc" id="L192">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L193">        return inventoryItemRepository.findById(id)</span>
+<span class="nc" id="L194">                .filter(item -&gt; uniqueKey.equals(item.getUniqueKey()));</span>
+    }
+
+    /**
+     * Gets an inventory item by product code with data isolation check.
+     */
+    public Optional&lt;InventoryItem&gt; getInventoryItemByProductCode(String productCode) {
+<span class="nc bnc" id="L201" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) return inventoryItemRepository.findByProductCode(productCode);</span>
+<span class="nc" id="L202">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L203">        return inventoryItemRepository.findByProductCodeAndUniqueKey(productCode, uniqueKey);</span>
+    }
+
+    public List&lt;InventoryItem&gt; getInventoryItemsByCategory(String category) {
+<span class="nc bnc" id="L207" title="All 2 branches missed.">        String uniqueKey = SecurityUtils.isAdmin() ? null : SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc bnc" id="L208" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L209">            return inventoryItemRepository.findAll().stream().filter(i -&gt; category.equals(i.getCategory())).toList();</span>
+        }
+<span class="nc" id="L211">        return inventoryItemRepository.findByCategoryAndUniqueKey(category, uniqueKey);</span>
+    }
+
+    public List&lt;InventoryItem&gt; getInventoryItemsBySubcategory(String subcategory) {
+<span class="nc bnc" id="L215" title="All 2 branches missed.">        String uniqueKey = SecurityUtils.isAdmin() ? null : SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc bnc" id="L216" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L217">            return inventoryItemRepository.findAll().stream().filter(i -&gt; subcategory.equals(i.getSubcategory())).toList();</span>
+        }
+<span class="nc" id="L219">        return inventoryItemRepository.findBySubcategoryAndUniqueKey(subcategory, uniqueKey);</span>
+    }
+
+    public List&lt;InventoryItem&gt; getInventoryItemsBySupplier(String supplierName) {
+<span class="nc bnc" id="L223" title="All 2 branches missed.">        String uniqueKey = SecurityUtils.isAdmin() ? null : SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc bnc" id="L224" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L225">            return inventoryItemRepository.findAll().stream().filter(i -&gt; supplierName.equals(i.getSupplierName())).toList();</span>
+        }
+<span class="nc" id="L227">        return inventoryItemRepository.findBySupplierNameAndUniqueKey(supplierName, uniqueKey);</span>
+    }
+
+    public List&lt;InventoryItem&gt; searchInventoryItems(String searchTerm) {
+<span class="nc bnc" id="L231" title="All 2 branches missed.">        String uniqueKey = SecurityUtils.isAdmin() ? null : SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L232">        return inventoryItemRepository.findBySearchTerm(searchTerm, uniqueKey);</span>
+    }
+
+    public List&lt;InventoryItem&gt; getLowStockItems() {
+<span class="nc bnc" id="L236" title="All 2 branches missed.">        String uniqueKey = SecurityUtils.isAdmin() ? null : SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L237">        return inventoryItemRepository.findLowStockItems(uniqueKey);</span>
+    }
+
+    public List&lt;InventoryItem&gt; getOutOfStockItems() {
+<span class="nc bnc" id="L241" title="All 2 branches missed.">        String uniqueKey = SecurityUtils.isAdmin() ? null : SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L242">        return inventoryItemRepository.findOutOfStockItems(uniqueKey);</span>
+    }
+
+    public List&lt;InventoryItem&gt; getItemsByStockLevel() {
+<span class="nc bnc" id="L246" title="All 2 branches missed.">        String uniqueKey = SecurityUtils.isAdmin() ? null : SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L247">        return inventoryItemRepository.findItemsByStockLevel(uniqueKey);</span>
+    }
+
+    public List&lt;InventoryItem&gt; getExpiringItems(String expiryDate) {
+<span class="nc bnc" id="L251" title="All 2 branches missed.">        String uniqueKey = SecurityUtils.isAdmin() ? null : SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L252">        return inventoryItemRepository.findExpiringItems(expiryDate, uniqueKey);</span>
+    }
+
+    public List&lt;InventoryItem&gt; getItemsNeedingReorder() {
+<span class="nc bnc" id="L256" title="All 2 branches missed.">        String uniqueKey = SecurityUtils.isAdmin() ? null : SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L257">        return inventoryItemRepository.findItemsNeedingReorder(uniqueKey);</span>
+    }
+
+    /**
+     * Creates a new inventory item with automatic unique key assignment.
+     * Data isolation is enforced by stamping the unique key from the security context.
+     */
+    public InventoryItem createInventoryItem(InventoryItem inventoryItem) {
+<span class="nc" id="L265">        String uniqueKey = SecurityUtils.getEffectiveWriteKey();</span>
+<span class="nc" id="L266">        inventoryItem.setUniqueKey(uniqueKey);</span>
+<span class="nc" id="L267">        return inventoryItemRepository.save(inventoryItem);</span>
+    }
+
+    /**
+     * Updates an inventory item with data isolation check.
+     */
+    public InventoryItem updateInventoryItem(Long id, InventoryItem inventoryItemDetails) {
+<span class="nc" id="L274">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L275">        Optional&lt;InventoryItem&gt; inventoryItemOpt = inventoryItemRepository.findById(id);</span>
+
+<span class="nc bnc" id="L277" title="All 2 branches missed.">        if (inventoryItemOpt.isPresent()) {</span>
+<span class="nc" id="L278">            InventoryItem inventoryItem = inventoryItemOpt.orElseThrow();</span>
+
+            // Enforce data isolation
+<span class="nc bnc" id="L281" title="All 4 branches missed.">            if (!SecurityUtils.isAdmin() &amp;&amp; !uniqueKey.equals(inventoryItem.getUniqueKey())) {</span>
+<span class="nc" id="L282">                return null;</span>
+            }
+
+<span class="nc bnc" id="L285" title="All 2 branches missed.">            if (inventoryItemDetails.getProductName() != null) {</span>
+<span class="nc" id="L286">                inventoryItem.setProductName(inventoryItemDetails.getProductName());</span>
+            }
+<span class="nc bnc" id="L288" title="All 2 branches missed.">            if (inventoryItemDetails.getProductCode() != null) {</span>
+<span class="nc" id="L289">                inventoryItem.setProductCode(inventoryItemDetails.getProductCode());</span>
+            }
+<span class="nc bnc" id="L291" title="All 2 branches missed.">            if (inventoryItemDetails.getCategory() != null) {</span>
+<span class="nc" id="L292">                inventoryItem.setCategory(inventoryItemDetails.getCategory());</span>
+            }
+<span class="nc bnc" id="L294" title="All 2 branches missed.">            if (inventoryItemDetails.getSubcategory() != null) {</span>
+<span class="nc" id="L295">                inventoryItem.setSubcategory(inventoryItemDetails.getSubcategory());</span>
+            }
+<span class="nc bnc" id="L297" title="All 2 branches missed.">            if (inventoryItemDetails.getDescription() != null) {</span>
+<span class="nc" id="L298">                inventoryItem.setDescription(inventoryItemDetails.getDescription());</span>
+            }
+<span class="nc bnc" id="L300" title="All 2 branches missed.">            if (inventoryItemDetails.getHsnCode() != null) {</span>
+<span class="nc" id="L301">                inventoryItem.setHsnCode(inventoryItemDetails.getHsnCode());</span>
+            }
+<span class="nc bnc" id="L303" title="All 2 branches missed.">            if (inventoryItemDetails.getQuantity() != null) {</span>
+<span class="nc" id="L304">                inventoryItem.setQuantity(inventoryItemDetails.getQuantity());</span>
+            }
+<span class="nc bnc" id="L306" title="All 2 branches missed.">            if (inventoryItemDetails.getPurchasePrice() != null) {</span>
+<span class="nc" id="L307">                inventoryItem.setPurchasePrice(inventoryItemDetails.getPurchasePrice());</span>
+            }
+<span class="nc bnc" id="L309" title="All 2 branches missed.">            if (inventoryItemDetails.getSellingPrice() != null) {</span>
+<span class="nc" id="L310">                inventoryItem.setSellingPrice(inventoryItemDetails.getSellingPrice());</span>
+            }
+<span class="nc bnc" id="L312" title="All 2 branches missed.">            if (inventoryItemDetails.getGstPercentage() != null) {</span>
+<span class="nc" id="L313">                inventoryItem.setGstPercentage(inventoryItemDetails.getGstPercentage());</span>
+            }
+<span class="nc bnc" id="L315" title="All 2 branches missed.">            if (inventoryItemDetails.getSupplierName() != null) {</span>
+<span class="nc" id="L316">                inventoryItem.setSupplierName(inventoryItemDetails.getSupplierName());</span>
+            }
+<span class="nc bnc" id="L318" title="All 2 branches missed.">            if (inventoryItemDetails.getSupplierAddress() != null) {</span>
+<span class="nc" id="L319">                inventoryItem.setSupplierAddress(inventoryItemDetails.getSupplierAddress());</span>
+            }
+<span class="nc bnc" id="L321" title="All 2 branches missed.">            if (inventoryItemDetails.getSupplierGstin() != null) {</span>
+<span class="nc" id="L322">                inventoryItem.setSupplierGstin(inventoryItemDetails.getSupplierGstin());</span>
+            }
+<span class="nc bnc" id="L324" title="All 2 branches missed.">            if (inventoryItemDetails.getPurchaseDate() != null) {</span>
+<span class="nc" id="L325">                inventoryItem.setPurchaseDate(inventoryItemDetails.getPurchaseDate());</span>
+            }
+<span class="nc bnc" id="L327" title="All 2 branches missed.">            if (inventoryItemDetails.getExpiryDate() != null) {</span>
+<span class="nc" id="L328">                inventoryItem.setExpiryDate(inventoryItemDetails.getExpiryDate());</span>
+            }
+<span class="nc bnc" id="L330" title="All 2 branches missed.">            if (inventoryItemDetails.getMinimumStock() != null) {</span>
+<span class="nc" id="L331">                inventoryItem.setMinimumStock(inventoryItemDetails.getMinimumStock());</span>
+            }
+<span class="nc bnc" id="L333" title="All 2 branches missed.">            if (inventoryItemDetails.getMaximumStock() != null) {</span>
+<span class="nc" id="L334">                inventoryItem.setMaximumStock(inventoryItemDetails.getMaximumStock());</span>
+            }
+<span class="nc bnc" id="L336" title="All 2 branches missed.">            if (inventoryItemDetails.getReorderPoint() != null) {</span>
+<span class="nc" id="L337">                inventoryItem.setReorderPoint(inventoryItemDetails.getReorderPoint());</span>
+            }
+<span class="nc bnc" id="L339" title="All 2 branches missed.">            if (inventoryItemDetails.getRemarks() != null) {</span>
+<span class="nc" id="L340">                inventoryItem.setRemarks(inventoryItemDetails.getRemarks());</span>
+            }
+
+<span class="nc" id="L343">            return inventoryItemRepository.save(inventoryItem);</span>
+        }
+<span class="nc" id="L345">        return null;</span>
+    }
+
+    /**
+     * Deletes an inventory item with data isolation check.
+     */
+    public boolean deleteInventoryItem(Long id) {
+<span class="nc" id="L352">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L353">        Optional&lt;InventoryItem&gt; inventoryItemOpt = inventoryItemRepository.findById(id);</span>
+
+<span class="nc bnc" id="L355" title="All 2 branches missed.">        if (inventoryItemOpt.isPresent()) {</span>
+<span class="nc" id="L356">            InventoryItem inventoryItem = inventoryItemOpt.get();</span>
+            // Enforce data isolation
+<span class="nc bnc" id="L358" title="All 4 branches missed.">            if (!SecurityUtils.isAdmin() &amp;&amp; !uniqueKey.equals(inventoryItem.getUniqueKey())) {</span>
+<span class="nc" id="L359">                return false;</span>
+            }
+<span class="nc" id="L361">            inventoryItemRepository.deleteById(id);</span>
+<span class="nc" id="L362">            return true;</span>
+        }
+<span class="nc" id="L364">        return false;</span>
+    }
+
+    /**
+     * Updates stock quantity with data isolation check.
+     */
+    public InventoryItem updateStockQuantity(Long id, Integer newQuantity) {
+<span class="nc" id="L371">        String uniqueKey = SecurityUtils.getEffectiveWriteKey();</span>
+<span class="nc" id="L372">        Optional&lt;InventoryItem&gt; inventoryItemOpt = inventoryItemRepository.findById(id)</span>
+<span class="nc bnc" id="L373" title="All 4 branches missed.">                .filter(item -&gt; SecurityUtils.isAdmin() || uniqueKey.equals(item.getUniqueKey()));</span>
+
+<span class="nc bnc" id="L375" title="All 2 branches missed.">        if (inventoryItemOpt.isPresent()) {</span>
+<span class="nc" id="L376">            InventoryItem inventoryItem = inventoryItemOpt.orElseThrow();</span>
+<span class="nc" id="L377">            inventoryItem.setQuantity(newQuantity);</span>
+<span class="nc" id="L378">            return inventoryItemRepository.save(inventoryItem);</span>
+        }
+<span class="nc" id="L380">        return null;</span>
+    }
+
+    /**
+     * Adds stock with data isolation check.
+     */
+    public InventoryItem addStock(Long id, Integer quantityToAdd) {
+<span class="nc" id="L387">        String uniqueKey = SecurityUtils.getEffectiveWriteKey();</span>
+<span class="nc" id="L388">        Optional&lt;InventoryItem&gt; inventoryItemOpt = inventoryItemRepository.findById(id)</span>
+<span class="nc bnc" id="L389" title="All 4 branches missed.">                .filter(item -&gt; SecurityUtils.isAdmin() || uniqueKey.equals(item.getUniqueKey()));</span>
+
+<span class="nc bnc" id="L391" title="All 2 branches missed.">        if (inventoryItemOpt.isPresent()) {</span>
+<span class="nc" id="L392">            InventoryItem inventoryItem = inventoryItemOpt.orElseThrow();</span>
+<span class="nc bnc" id="L393" title="All 2 branches missed.">            Integer currentQuantity = inventoryItem.getQuantity() != null ? inventoryItem.getQuantity() : 0;</span>
+<span class="nc" id="L394">            inventoryItem.setQuantity(currentQuantity + quantityToAdd);</span>
+<span class="nc" id="L395">            return inventoryItemRepository.save(inventoryItem);</span>
+        }
+<span class="nc" id="L397">        return null;</span>
+    }
+
+    /**
+     * Removes stock with data isolation check.
+     */
+    public InventoryItem removeStock(Long id, Integer quantityToRemove) {
+<span class="nc" id="L404">        String uniqueKey = SecurityUtils.getEffectiveWriteKey();</span>
+<span class="nc" id="L405">        Optional&lt;InventoryItem&gt; inventoryItemOpt = inventoryItemRepository.findById(id)</span>
+<span class="nc bnc" id="L406" title="All 4 branches missed.">                .filter(item -&gt; SecurityUtils.isAdmin() || uniqueKey.equals(item.getUniqueKey()));</span>
+
+<span class="nc bnc" id="L408" title="All 2 branches missed.">        if (inventoryItemOpt.isPresent()) {</span>
+<span class="nc" id="L409">            InventoryItem inventoryItem = inventoryItemOpt.orElseThrow();</span>
+<span class="nc bnc" id="L410" title="All 2 branches missed.">            Integer currentQuantity = inventoryItem.getQuantity() != null ? inventoryItem.getQuantity() : 0;</span>
+<span class="nc" id="L411">            Integer newQuantity = Math.max(0, currentQuantity - quantityToRemove);</span>
+<span class="nc" id="L412">            inventoryItem.setQuantity(newQuantity);</span>
+<span class="nc" id="L413">            return inventoryItemRepository.save(inventoryItem);</span>
+        }
+<span class="nc" id="L415">        return null;</span>
+    }
+
+    /**
+     * Add stock by product code with data isolation check.
+     */
+    public boolean addStockByProductCode(String productCode, Integer quantityToAdd) {
+<span class="nc bnc" id="L422" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L423">            return inventoryItemRepository.findByProductCode(productCode).map(item -&gt; {</span>
+<span class="nc bnc" id="L424" title="All 2 branches missed.">                item.setQuantity((item.getQuantity() != null ? item.getQuantity() : 0) + quantityToAdd);</span>
+<span class="nc" id="L425">                inventoryItemRepository.save(item);</span>
+<span class="nc" id="L426">                return true;</span>
+<span class="nc" id="L427">            }).orElse(false);</span>
+        }
+<span class="nc" id="L429">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L430">        Optional&lt;InventoryItem&gt; inventoryItemOpt = inventoryItemRepository.findByProductCodeAndUniqueKey(productCode, uniqueKey);</span>
+
+<span class="nc bnc" id="L432" title="All 2 branches missed.">        if (inventoryItemOpt.isPresent()) {</span>
+<span class="nc" id="L433">            InventoryItem inventoryItem = inventoryItemOpt.orElseThrow();</span>
+<span class="nc bnc" id="L434" title="All 2 branches missed.">            Integer currentQuantity = inventoryItem.getQuantity() != null ? inventoryItem.getQuantity() : 0;</span>
+<span class="nc" id="L435">            inventoryItem.setQuantity(currentQuantity + quantityToAdd);</span>
+<span class="nc" id="L436">            inventoryItemRepository.save(inventoryItem);</span>
+<span class="nc" id="L437">            return true;</span>
+        }
+<span class="nc" id="L439">        return false;</span>
+    }
+
+    /**
+     * Remove stock by product code with data isolation check.
+     */
+    public boolean removeStockByProductCode(String productCode, Integer quantityToRemove) {
+<span class="nc bnc" id="L446" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L447">            return inventoryItemRepository.findByProductCode(productCode).map(item -&gt; {</span>
+<span class="nc bnc" id="L448" title="All 2 branches missed.">                Integer currentQuantity = item.getQuantity() != null ? item.getQuantity() : 0;</span>
+<span class="nc" id="L449">                item.setQuantity(Math.max(0, currentQuantity - quantityToRemove));</span>
+<span class="nc" id="L450">                inventoryItemRepository.save(item);</span>
+<span class="nc" id="L451">                return true;</span>
+<span class="nc" id="L452">            }).orElse(false);</span>
+        }
+<span class="nc" id="L454">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L455">        Optional&lt;InventoryItem&gt; inventoryItemOpt = inventoryItemRepository.findByProductCodeAndUniqueKey(productCode, uniqueKey);</span>
+
+<span class="nc bnc" id="L457" title="All 2 branches missed.">        if (inventoryItemOpt.isPresent()) {</span>
+<span class="nc" id="L458">            InventoryItem inventoryItem = inventoryItemOpt.orElseThrow();</span>
+<span class="nc bnc" id="L459" title="All 2 branches missed.">            Integer currentQuantity = inventoryItem.getQuantity() != null ? inventoryItem.getQuantity() : 0;</span>
+<span class="nc" id="L460">            Integer newQuantity = Math.max(0, currentQuantity - quantityToRemove);</span>
+<span class="nc" id="L461">            inventoryItem.setQuantity(newQuantity);</span>
+<span class="nc" id="L462">            inventoryItemRepository.save(inventoryItem);</span>
+<span class="nc" id="L463">            return true;</span>
+        }
+<span class="nc" id="L465">        return false;</span>
+    }
+
+    /**
+     * Create or update inventory item from purchase with data isolation.
+     */
+    public InventoryItem createOrUpdateFromPurchase(String productCode, String productName, String category,
+            String subcategory, String hsnCode, Integer quantity, BigDecimal purchasePrice) {
+<span class="nc" id="L473">        String uniqueKey = SecurityUtils.getEffectiveWriteKey();</span>
+<span class="nc bnc" id="L474" title="All 2 branches missed.">        Optional&lt;InventoryItem&gt; existingItem = SecurityUtils.isAdmin() </span>
+<span class="nc" id="L475">                ? inventoryItemRepository.findByProductCodeAndUniqueKey(productCode, Constants.GLOBAL_ADMIN_KEY) </span>
+<span class="nc" id="L476">                : inventoryItemRepository.findByProductCodeAndUniqueKey(productCode, uniqueKey);</span>
+
+<span class="nc bnc" id="L478" title="All 2 branches missed.">        if (existingItem.isPresent()) {</span>
+<span class="nc" id="L479">            InventoryItem item = existingItem.orElseThrow();</span>
+<span class="nc bnc" id="L480" title="All 2 branches missed.">            Integer currentQuantity = item.getQuantity() != null ? item.getQuantity() : 0;</span>
+<span class="nc" id="L481">            item.setQuantity(currentQuantity + quantity);</span>
+<span class="nc" id="L482">            return inventoryItemRepository.save(item);</span>
+        } else {
+<span class="nc" id="L484">            InventoryItem newItem = new InventoryItem();</span>
+<span class="nc" id="L485">            newItem.setProductCode(productCode);</span>
+<span class="nc" id="L486">            newItem.setProductName(productName);</span>
+<span class="nc" id="L487">            newItem.setCategory(category);</span>
+<span class="nc" id="L488">            newItem.setSubcategory(subcategory);</span>
+<span class="nc" id="L489">            newItem.setHsnCode(hsnCode);</span>
+<span class="nc" id="L490">            newItem.setQuantity(quantity);</span>
+<span class="nc" id="L491">            newItem.setPurchasePrice(purchasePrice);</span>
+<span class="nc" id="L492">            newItem.setUniqueKey(uniqueKey);</span>
+<span class="nc" id="L493">            return inventoryItemRepository.save(newItem);</span>
+        }
+    }
+
+    /**
+     * Cleanup orphaned inventory items for current supplier.
+     */
+    public CleanupResult cleanupOrphanedItemsWithResult() {
+<span class="nc bnc" id="L501" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L502">            return new CleanupResult(new ArrayList&lt;&gt;(), &quot;Cleanup not allowed globally for Admin.&quot;);</span>
+        }
+<span class="nc" id="L504">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L505">        Set&lt;String&gt; knownProductCodes = new HashSet&lt;&gt;();</span>
+<span class="nc" id="L506">        purchaseRepository.findAllByUniqueKey(uniqueKey)</span>
+<span class="nc" id="L507">                .forEach(purchase -&gt; knownProductCodes.add(normalizeCode(purchase.getProductCode())));</span>
+<span class="nc" id="L508">        purchaseItemRepository.findAllByUniqueKey(uniqueKey)</span>
+<span class="nc" id="L509">                .forEach(item -&gt; knownProductCodes.add(normalizeCode(item.getProductCode())));</span>
+
+<span class="nc" id="L511">        List&lt;String&gt; removed = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L512" title="All 2 branches missed.">        for (InventoryItem item : inventoryItemRepository.findAllByUniqueKey(uniqueKey)) {</span>
+<span class="nc" id="L513">            String productCode = normalizeCode(item.getProductCode());</span>
+<span class="nc" id="L514">            int quantity = safeInt(item.getQuantity());</span>
+<span class="nc bnc" id="L515" title="All 4 branches missed.">            if (!knownProductCodes.contains(productCode) &amp;&amp; quantity &lt;= 0) {</span>
+<span class="nc" id="L516">                removed.add(item.getProductCode());</span>
+<span class="nc" id="L517">                inventoryItemRepository.delete(item);</span>
+            }
+        }
+<span class="nc bnc" id="L520" title="All 2 branches missed.">        String message = removed.isEmpty()</span>
+<span class="nc" id="L521">                ? &quot;No orphaned inventory items found.&quot;</span>
+<span class="nc" id="L522">                : &quot;Removed &quot; + removed.size() + &quot; orphaned inventory items.&quot;;</span>
+<span class="nc" id="L523">        return new CleanupResult(removed, message);</span>
+    }
+
+    private InventoryContext buildInventoryContext(String uniqueKey) {
+<span class="nc bnc" id="L527" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L528">            return new InventoryContext(</span>
+<span class="nc" id="L529">                purchaseRepository.queryAllGlobal(),</span>
+<span class="nc" id="L530">                purchaseItemRepository.findAll(),</span>
+<span class="nc" id="L531">                billingRecordRepository.queryAllGlobalWithProducts(),</span>
+<span class="nc" id="L532">                purchaseReturnRepository.findAll(),</span>
+<span class="nc" id="L533">                salesReturnRepository.findAll()</span>
+            );
+        }
+<span class="nc" id="L536">        return new InventoryContext(</span>
+<span class="nc" id="L537">                purchaseRepository.findAllByUniqueKey(uniqueKey),</span>
+<span class="nc" id="L538">                purchaseItemRepository.findAllByUniqueKey(uniqueKey),</span>
+<span class="nc" id="L539">                billingRecordRepository.findAllWithProducts(uniqueKey),</span>
+<span class="nc" id="L540">                purchaseReturnRepository.findAllByUniqueKey(uniqueKey),</span>
+<span class="nc" id="L541">                salesReturnRepository.findAllWithItems(uniqueKey)</span>
+        );
+    }
+
+    // Remaining methods are unchanged but use the filtered context
+    private InventoryItemViewDto toInventoryView(InventoryItem item, InventoryContext context) {
+<span class="nc" id="L547">        String normalizedCode = normalizeCode(item.getProductCode());</span>
+<span class="nc" id="L548">        BigDecimal unitCost = safeMoney(item.getPurchasePrice());</span>
+<span class="nc" id="L549">        BigDecimal sellingPrice = safeMoney(item.getSellingPrice());</span>
+<span class="nc" id="L550">        BigDecimal gstPercent = safeMoney(item.getGstPercentage());</span>
+<span class="nc" id="L551">        BigDecimal gstMultiplier = BigDecimal.ONE.add(gstPercent.divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP));</span>
+<span class="nc" id="L552">        BigDecimal unitCostWithGst = unitCost.multiply(gstMultiplier).setScale(2, RoundingMode.HALF_UP);</span>
+<span class="nc" id="L553">        BigDecimal sellingPriceWithGst = sellingPrice.multiply(gstMultiplier).setScale(2, RoundingMode.HALF_UP);</span>
+<span class="nc" id="L554">        int currentStock = safeInt(item.getQuantity());</span>
+
+<span class="nc" id="L556">        BigDecimal totalPurchaseExGst = BigDecimal.ZERO;</span>
+<span class="nc" id="L557">        BigDecimal totalPurchaseIncGst = BigDecimal.ZERO;</span>
+<span class="nc" id="L558">        int purchasedQty = 0;</span>
+
+<span class="nc bnc" id="L560" title="All 2 branches missed.">        for (Purchase p : context.purchases()) {</span>
+<span class="nc bnc" id="L561" title="All 2 branches missed.">            if (matchesInventoryItem(item, p.getProductCode(), p.getMaterialName(), p.getHsn())) {</span>
+<span class="nc" id="L562">                BigDecimal qty = BigDecimal.valueOf(safeInt(p.getQuantity()));</span>
+<span class="nc" id="L563">                BigDecimal price = safeMoney(p.getPurchasePrice());</span>
+<span class="nc" id="L564">                totalPurchaseExGst = totalPurchaseExGst.add(price.multiply(qty));</span>
+<span class="nc" id="L565">                totalPurchaseIncGst = totalPurchaseIncGst.add(safeMoney(p.getTotalAmount()));</span>
+<span class="nc" id="L566">                purchasedQty += safeInt(p.getQuantity());</span>
+            }
+        }
+<span class="nc bnc" id="L569" title="All 2 branches missed.">        for (PurchaseItem pi : context.purchaseItems()) {</span>
+<span class="nc bnc" id="L570" title="All 2 branches missed.">            if (matchesInventoryItem(item, pi.getProductCode(), pi.getMaterialName(), pi.getHsn())) {</span>
+<span class="nc" id="L571">                BigDecimal qty = BigDecimal.valueOf(safeInt(pi.getQuantity()));</span>
+<span class="nc" id="L572">                BigDecimal price = safeMoney(pi.getPurchasePrice());</span>
+<span class="nc" id="L573">                totalPurchaseExGst = totalPurchaseExGst.add(price.multiply(qty));</span>
+<span class="nc" id="L574">                totalPurchaseIncGst = totalPurchaseIncGst.add(safeMoney(pi.getTotalAmount()));</span>
+<span class="nc" id="L575">                purchasedQty += safeInt(pi.getQuantity());</span>
+            }
+        }
+
+<span class="nc bnc" id="L579" title="All 2 branches missed.">        BigDecimal avgCostIncGst = purchasedQty &gt; 0</span>
+<span class="nc" id="L580">            ? totalPurchaseIncGst.divide(BigDecimal.valueOf(purchasedQty), 4, RoundingMode.HALF_UP)</span>
+<span class="nc" id="L581">            : unitCostWithGst;</span>
+
+        @SuppressWarnings(&quot;unused&quot;)
+<span class="nc" id="L584">        int purchaseReturnQty = countPurchaseReturnedQuantity(item, context);</span>
+<span class="nc" id="L585">        int salesQty = countSalesQuantity(item, context);</span>
+<span class="nc" id="L586">        int salesReturnQty = countSalesReturnedQuantity(item, context);</span>
+<span class="nc" id="L587">        int netSoldQty = Math.max(0, salesQty - salesReturnQty);</span>
+
+<span class="nc" id="L589">        List&lt;InventoryMovementDto&gt; movements = buildMovements(item, context);</span>
+<span class="nc" id="L590">        MovementSummary movementSummary = summarizeMovements(movements, item, context);</span>
+
+<span class="nc" id="L592">        InventoryItemViewDto dto = new InventoryItemViewDto();</span>
+<span class="nc" id="L593">        dto.setId(item.getId());</span>
+<span class="nc" id="L594">        dto.setProductCode(item.getProductCode());</span>
+<span class="nc" id="L595">        dto.setProductName(item.getProductName());</span>
+<span class="nc" id="L596">        dto.setCategory(nullSafe(item.getCategory()));</span>
+<span class="nc" id="L597">        dto.setSubcategory(nullSafe(item.getSubcategory()));</span>
+<span class="nc" id="L598">        dto.setHsnCode(nullSafe(item.getHsnCode()));</span>
+<span class="nc" id="L599">        dto.setDescription(nullSafe(item.getDescription()));</span>
+<span class="nc" id="L600">        dto.setCurrentStock(currentStock);</span>
+<span class="nc" id="L601">        dto.setMinimumStock(safeInt(item.getMinimumStock()));</span>
+<span class="nc" id="L602">        dto.setMaximumStock(safeInt(item.getMaximumStock()));</span>
+<span class="nc" id="L603">        dto.setUnitCost(unitCost);</span>
+<span class="nc" id="L604">        dto.setSellingPrice(sellingPrice);</span>
+<span class="nc" id="L605">        dto.setTotalValue(avgCostIncGst.multiply(BigDecimal.valueOf(currentStock)).setScale(2, RoundingMode.HALF_UP));</span>
+<span class="nc" id="L606">        dto.setEstimatedSalesPrice(multiply(sellingPriceWithGst, currentStock));</span>
+<span class="nc" id="L607">        dto.setTotalPurchaseCost(totalPurchaseExGst.setScale(2, RoundingMode.HALF_UP));</span>
+<span class="nc" id="L608">        dto.setTotalSalesRevenue(multiply(sellingPrice, netSoldQty));</span>
+<span class="nc" id="L609">        dto.setNetProfit(multiply(sellingPrice.subtract(unitCost), netSoldQty));</span>
+<span class="nc" id="L610">        dto.setBranch(movementSummary.branch());</span>
+<span class="nc" id="L611">        dto.setSupplier(firstNonBlank(movementSummary.supplier(), item.getSupplierName()));</span>
+<span class="nc" id="L612">        dto.setLastUpdated(formatDateTime(firstNonNull(movementSummary.lastUpdated(), item.getUpdatedAt())));</span>
+<span class="nc" id="L613">        dto.setStatus(getStockStatus(currentStock, safeInt(item.getMinimumStock()), safeInt(item.getMaximumStock())));</span>
+<span class="nc" id="L614">        dto.setLocation(buildLocation(movementSummary.branch()));</span>
+<span class="nc" id="L615">        dto.setExpiryDate(item.getExpiryDate());</span>
+<span class="nc" id="L616">        dto.setBatchNumber(firstNonBlank(movementSummary.batchNumber(), normalizedCode));</span>
+<span class="nc" id="L617">        dto.setMovements(movements);</span>
+<span class="nc" id="L618">        dto.setUpdatedAt(item.getUpdatedAt());</span>
+<span class="nc" id="L619">        return dto;</span>
+    }
+
+    private List&lt;InventoryMovementDto&gt; buildMovements(InventoryItem item, InventoryContext context) {
+<span class="nc" id="L623">        List&lt;InventoryMovementDto&gt; movements = new ArrayList&lt;&gt;();</span>
+
+<span class="nc bnc" id="L625" title="All 2 branches missed.">        for (Purchase purchase : context.purchases()) {</span>
+<span class="nc bnc" id="L626" title="All 2 branches missed.">            if (!matchesInventoryItem(item, purchase.getProductCode(), purchase.getMaterialName(), purchase.getHsn())) {</span>
+<span class="nc" id="L627">                continue;</span>
+            }
+<span class="nc" id="L629">            movements.add(createMovement(</span>
+<span class="nc" id="L630">                    &quot;purchase-&quot; + purchase.getId(),</span>
+<span class="nc" id="L631">                    purchase.getPurchaseDate(),</span>
+<span class="nc" id="L632">                    &quot;Purchase&quot;,</span>
+<span class="nc" id="L633">                    safeInt(purchase.getQuantity()),</span>
+<span class="nc" id="L634">                    purchase.getPurchaseBillNo(),</span>
+<span class="nc" id="L635">                    purchase.getBranch(),</span>
+<span class="nc" id="L636">                    purchase.getPurchaseBillNo(),</span>
+<span class="nc" id="L637">                    null,</span>
+<span class="nc" id="L638">                    purchase.getSupplierName(),</span>
+<span class="nc" id="L639">                    purchase.getPurchasePrice(),</span>
+<span class="nc" id="L640">                    purchase.getTotalAmount(),</span>
+<span class="nc" id="L641">                    purchase.getRemarks()</span>
+            ));
+        }
+
+<span class="nc bnc" id="L645" title="All 2 branches missed.">        for (PurchaseItem purchaseItem : context.purchaseItems()) {</span>
+<span class="nc bnc" id="L646" title="All 2 branches missed.">            if (!matchesInventoryItem(item, purchaseItem.getProductCode(), purchaseItem.getMaterialName(), purchaseItem.getHsn())) {</span>
+<span class="nc" id="L647">                continue;</span>
+            }
+<span class="nc" id="L649">            movements.add(createMovement(</span>
+<span class="nc" id="L650">                    &quot;bulk-purchase-&quot; + purchaseItem.getId(),</span>
+<span class="nc" id="L651">                    purchaseItem.getBulkPurchase().getPurchaseDate(),</span>
+<span class="nc" id="L652">                    &quot;Purchase&quot;,</span>
+<span class="nc" id="L653">                    safeInt(purchaseItem.getQuantity()),</span>
+<span class="nc" id="L654">                    purchaseItem.getBulkPurchase().getPurchaseBillNo(),</span>
+<span class="nc" id="L655">                    purchaseItem.getBulkPurchase().getBranch(),</span>
+<span class="nc" id="L656">                    purchaseItem.getBulkPurchase().getPurchaseBillNo(),</span>
+<span class="nc" id="L657">                    null,</span>
+<span class="nc" id="L658">                    purchaseItem.getBulkPurchase().getSupplierName(),</span>
+<span class="nc" id="L659">                    purchaseItem.getPurchasePrice(),</span>
+<span class="nc" id="L660">                    purchaseItem.getTotalAmount(),</span>
+<span class="nc" id="L661">                    purchaseItem.getBulkPurchase().getRemarks()</span>
+            ));
+        }
+
+<span class="nc bnc" id="L665" title="All 2 branches missed.">        for (PurchaseReturn purchaseReturn : context.purchaseReturns()) {</span>
+<span class="nc bnc" id="L666" title="All 2 branches missed.">            if (!matchesInventoryItem(item, purchaseReturn.getProductCode(), purchaseReturn.getProductName(), purchaseReturn.getHsn())) {</span>
+<span class="nc" id="L667">                continue;</span>
+            }
+<span class="nc" id="L669">            movements.add(createMovement(</span>
+<span class="nc" id="L670">                    &quot;purchase-return-&quot; + purchaseReturn.getId(),</span>
+<span class="nc" id="L671">                    purchaseReturn.getReturnDate(),</span>
+<span class="nc" id="L672">                    &quot;Purchase Return&quot;,</span>
+<span class="nc" id="L673">                    -safeInt(purchaseReturn.getReturnQuantity()),</span>
+<span class="nc" id="L674">                    purchaseReturn.getReturnNumber(),</span>
+<span class="nc" id="L675">                    purchaseReturn.getBranchName(),</span>
+<span class="nc" id="L676">                    purchaseReturn.getOriginalPurchaseBillNo(),</span>
+<span class="nc" id="L677">                    null,</span>
+<span class="nc" id="L678">                    purchaseReturn.getSupplierName(),</span>
+<span class="nc" id="L679">                    purchaseReturn.getPurchasePrice(),</span>
+<span class="nc" id="L680">                    purchaseReturn.getTotalAmount(),</span>
+<span class="nc" id="L681">                    purchaseReturn.getReturnReason()</span>
+            ));
+        }
+
+<span class="nc bnc" id="L685" title="All 2 branches missed.">        for (BillingRecord billingRecord : context.billingRecords()) {</span>
+<span class="nc bnc" id="L686" title="All 2 branches missed.">            if (billingRecord.getProducts() == null) {</span>
+<span class="nc" id="L687">                continue;</span>
+            }
+<span class="nc bnc" id="L689" title="All 2 branches missed.">            for (BillingProduct product : billingRecord.getProducts()) {</span>
+<span class="nc bnc" id="L690" title="All 2 branches missed.">                if (!matchesInventoryItem(item, product.getProductCode(), product.getProductName(), product.getHsnCode())) {</span>
+<span class="nc" id="L691">                    continue;</span>
+                }
+<span class="nc" id="L693">                movements.add(createMovement(</span>
+<span class="nc" id="L694">                        &quot;sale-&quot; + billingRecord.getId() + &quot;-&quot; + product.getId(),</span>
+<span class="nc" id="L695">                        billingRecord.getBillDate(),</span>
+<span class="nc" id="L696">                        &quot;Sale&quot;,</span>
+<span class="nc" id="L697">                        -safeInt(product.getQuantity()),</span>
+<span class="nc" id="L698">                        billingRecord.getBillNumber(),</span>
+<span class="nc" id="L699">                        billingRecord.getBranchName(),</span>
+<span class="nc" id="L700">                        billingRecord.getBillNumber(),</span>
+<span class="nc" id="L701">                        billingRecord.getCustomerName(),</span>
+<span class="nc" id="L702">                        null,</span>
+<span class="nc" id="L703">                        product.getPricePerUnit(),</span>
+<span class="nc" id="L704">                        product.getTotal(),</span>
+<span class="nc" id="L705">                        billingRecord.getAdditionalNotes()</span>
+                ));
+            }
+        }
+
+<span class="nc bnc" id="L710" title="All 2 branches missed.">        for (SalesReturn salesReturn : context.salesReturns()) {</span>
+<span class="nc bnc" id="L711" title="All 2 branches missed.">            if (salesReturn.getItems() == null) {</span>
+<span class="nc" id="L712">                continue;</span>
+            }
+<span class="nc bnc" id="L714" title="All 2 branches missed.">            for (SalesReturnItem itemReturn : salesReturn.getItems()) {</span>
+<span class="nc bnc" id="L715" title="All 2 branches missed.">                if (!matchesInventoryItem(item, itemReturn.getProductCode(), itemReturn.getProductName(), itemReturn.getHsnCode())) {</span>
+<span class="nc" id="L716">                    continue;</span>
+                }
+<span class="nc" id="L718">                movements.add(createMovement(</span>
+<span class="nc" id="L719">                        &quot;sales-return-&quot; + salesReturn.getId() + &quot;-&quot; + itemReturn.getId(),</span>
+<span class="nc" id="L720">                        salesReturn.getReturnDate(),</span>
+<span class="nc" id="L721">                        &quot;Sales Return&quot;,</span>
+<span class="nc" id="L722">                        safeInt(itemReturn.getReturnedQty()),</span>
+<span class="nc" id="L723">                        salesReturn.getReturnNumber(),</span>
+<span class="nc" id="L724">                        salesReturn.getBranchName(),</span>
+<span class="nc" id="L725">                        salesReturn.getBillNumber(),</span>
+<span class="nc" id="L726">                        salesReturn.getCustomerName(),</span>
+<span class="nc" id="L727">                        null,</span>
+<span class="nc" id="L728">                        itemReturn.getUnitPrice(),</span>
+<span class="nc" id="L729">                        itemReturn.getLineReturnAmount(),</span>
+<span class="nc" id="L730">                        itemReturn.getReturnReason()</span>
+                ));
+            }
+        }
+
+<span class="nc" id="L735">        movements.sort(Comparator</span>
+<span class="nc" id="L736">                .comparing(InventoryMovementDto::getDate, Comparator.nullsLast(LocalDate::compareTo))</span>
+<span class="nc" id="L737">                .thenComparing(InventoryMovementDto::getReference, Comparator.nullsLast(String::compareTo))</span>
+<span class="nc" id="L738">                .thenComparing(InventoryMovementDto::getId, Comparator.nullsLast(String::compareTo)));</span>
+
+<span class="nc" id="L740">        int runningBalance = 0;</span>
+<span class="nc bnc" id="L741" title="All 2 branches missed.">        for (InventoryMovementDto movement : movements) {</span>
+<span class="nc" id="L742">            runningBalance += safeInt(movement.getQuantity());</span>
+<span class="nc" id="L743">            movement.setBalance(runningBalance);</span>
+        }
+
+<span class="nc" id="L746">        movements.sort(Comparator</span>
+<span class="nc" id="L747">                .comparing(InventoryMovementDto::getDate, Comparator.nullsLast(LocalDate::compareTo))</span>
+<span class="nc" id="L748">                .reversed()</span>
+<span class="nc" id="L749">                .thenComparing(InventoryMovementDto::getReference, Comparator.nullsLast(String::compareTo)));</span>
+
+<span class="nc" id="L751">        return movements;</span>
+    }
+
+    private MovementSummary summarizeMovements(List&lt;InventoryMovementDto&gt; movements, InventoryItem item, InventoryContext context) {
+<span class="nc" id="L755">        String branch = null;</span>
+<span class="nc" id="L756">        String supplier = item.getSupplierName();</span>
+<span class="nc" id="L757">        String batchNumber = item.getProductCode();</span>
+<span class="nc" id="L758">        LocalDateTime lastUpdated = item.getUpdatedAt();</span>
+
+<span class="nc bnc" id="L760" title="All 2 branches missed.">        if (!movements.isEmpty()) {</span>
+<span class="nc" id="L761">            InventoryMovementDto latest = movements.get(0);</span>
+<span class="nc" id="L762">            branch = latest.getBranch();</span>
+<span class="nc" id="L763">            batchNumber = latest.getReference();</span>
+<span class="nc bnc" id="L764" title="All 4 branches missed.">            if (latest.getDetails() != null &amp;&amp; latest.getDetails().getSupplierName() != null) {</span>
+<span class="nc" id="L765">                supplier = latest.getDetails().getSupplierName();</span>
+            }
+<span class="nc bnc" id="L767" title="All 2 branches missed.">            if (latest.getDate() != null) {</span>
+<span class="nc" id="L768">                lastUpdated = latest.getDate().atStartOfDay();</span>
+            }
+<span class="nc" id="L770">        } else {</span>
+<span class="nc bnc" id="L771" title="All 2 branches missed.">            for (Purchase purchase : context.purchases()) {</span>
+<span class="nc bnc" id="L772" title="All 2 branches missed.">                if (matchesInventoryItem(item, purchase.getProductCode(), purchase.getMaterialName(), purchase.getHsn())) {</span>
+<span class="nc" id="L773">                    branch = purchase.getBranch();</span>
+<span class="nc" id="L774">                    batchNumber = purchase.getPurchaseBillNo();</span>
+<span class="nc bnc" id="L775" title="All 2 branches missed.">                    lastUpdated = purchase.getPurchaseDate() != null ? purchase.getPurchaseDate().atStartOfDay() : lastUpdated;</span>
+<span class="nc" id="L776">                    break;</span>
+                }
+            }
+        }
+
+<span class="nc" id="L781">        return new MovementSummary(firstNonBlank(branch, &quot;Unassigned&quot;), supplier, batchNumber, lastUpdated);</span>
+    }
+
+    @SuppressWarnings(&quot;unused&quot;)
+    private int countPurchasedQuantity(InventoryItem item, InventoryContext context) {
+<span class="nc" id="L786">        int total = 0;</span>
+<span class="nc bnc" id="L787" title="All 2 branches missed.">        for (Purchase purchase : context.purchases()) {</span>
+<span class="nc bnc" id="L788" title="All 2 branches missed.">            if (matchesInventoryItem(item, purchase.getProductCode(), purchase.getMaterialName(), purchase.getHsn())) {</span>
+<span class="nc" id="L789">                total += safeInt(purchase.getQuantity());</span>
+            }
+        }
+<span class="nc bnc" id="L792" title="All 2 branches missed.">        for (PurchaseItem purchaseItem : context.purchaseItems()) {</span>
+<span class="nc bnc" id="L793" title="All 2 branches missed.">            if (matchesInventoryItem(item, purchaseItem.getProductCode(), purchaseItem.getMaterialName(), purchaseItem.getHsn())) {</span>
+<span class="nc" id="L794">                total += safeInt(purchaseItem.getQuantity());</span>
+            }
+        }
+<span class="nc" id="L797">        return total;</span>
+    }
+
+    private int countPurchaseReturnedQuantity(InventoryItem item, InventoryContext context) {
+<span class="nc" id="L801">        int total = 0;</span>
+<span class="nc bnc" id="L802" title="All 2 branches missed.">        for (PurchaseReturn purchaseReturn : context.purchaseReturns()) {</span>
+<span class="nc bnc" id="L803" title="All 2 branches missed.">            if (matchesInventoryItem(item, purchaseReturn.getProductCode(), purchaseReturn.getProductName(), purchaseReturn.getHsn())) {</span>
+<span class="nc" id="L804">                total += safeInt(purchaseReturn.getReturnQuantity());</span>
+            }
+        }
+<span class="nc" id="L807">        return total;</span>
+    }
+
+    private int countSalesQuantity(InventoryItem item, InventoryContext context) {
+<span class="nc" id="L811">        int total = 0;</span>
+<span class="nc bnc" id="L812" title="All 2 branches missed.">        for (BillingRecord billingRecord : context.billingRecords()) {</span>
+<span class="nc bnc" id="L813" title="All 2 branches missed.">            if (billingRecord.getProducts() == null) {</span>
+<span class="nc" id="L814">                continue;</span>
+            }
+<span class="nc bnc" id="L816" title="All 2 branches missed.">            for (BillingProduct product : billingRecord.getProducts()) {</span>
+<span class="nc bnc" id="L817" title="All 2 branches missed.">                if (matchesInventoryItem(item, product.getProductCode(), product.getProductName(), product.getHsnCode())) {</span>
+<span class="nc" id="L818">                    total += safeInt(product.getQuantity());</span>
+                }
+            }
+        }
+<span class="nc" id="L822">        return total;</span>
+    }
+
+    private int countSalesReturnedQuantity(InventoryItem item, InventoryContext context) {
+<span class="nc" id="L826">        int total = 0;</span>
+<span class="nc bnc" id="L827" title="All 2 branches missed.">        for (SalesReturn salesReturn : context.salesReturns()) {</span>
+<span class="nc bnc" id="L828" title="All 2 branches missed.">            if (salesReturn.getItems() == null) {</span>
+<span class="nc" id="L829">                continue;</span>
+            }
+<span class="nc bnc" id="L831" title="All 2 branches missed.">            for (SalesReturnItem returnItem : salesReturn.getItems()) {</span>
+<span class="nc bnc" id="L832" title="All 2 branches missed.">                if (matchesInventoryItem(item, returnItem.getProductCode(), returnItem.getProductName(), returnItem.getHsnCode())) {</span>
+<span class="nc" id="L833">                    total += safeInt(returnItem.getReturnedQty());</span>
+                }
+            }
+        }
+<span class="nc" id="L837">        return total;</span>
+    }
+
+    private InventoryMovementDto createMovement(
+            String id,
+            LocalDate date,
+            String type,
+            Integer quantity,
+            String reference,
+            String branch,
+            String billNumber,
+            String customerName,
+            String supplierName,
+            BigDecimal unitPrice,
+            BigDecimal totalAmount,
+            String remarks
+    ) {
+<span class="nc" id="L854">        InventoryMovementDto movement = new InventoryMovementDto();</span>
+<span class="nc" id="L855">        movement.setId(id);</span>
+<span class="nc" id="L856">        movement.setDate(date);</span>
+<span class="nc" id="L857">        movement.setType(type);</span>
+<span class="nc" id="L858">        movement.setQuantity(quantity);</span>
+<span class="nc" id="L859">        movement.setReference(reference);</span>
+<span class="nc" id="L860">        movement.setBranch(branch);</span>
+
+<span class="nc" id="L862">        InventoryMovementDto.Details details = new InventoryMovementDto.Details();</span>
+<span class="nc" id="L863">        details.setBillNumber(billNumber);</span>
+<span class="nc" id="L864">        details.setCustomerName(customerName);</span>
+<span class="nc" id="L865">        details.setSupplierName(supplierName);</span>
+<span class="nc" id="L866">        details.setUnitPrice(unitPrice);</span>
+<span class="nc" id="L867">        details.setTotalAmount(totalAmount);</span>
+<span class="nc" id="L868">        details.setRemarks(remarks);</span>
+<span class="nc" id="L869">        movement.setDetails(details);</span>
+
+<span class="nc" id="L871">        return movement;</span>
+    }
+
+    private boolean matchesInventoryItem(InventoryItem item, String productCode, String productName, String hsnCode) {
+<span class="nc" id="L875">        String normalizedInventoryCode = normalizeCode(item.getProductCode());</span>
+<span class="nc" id="L876">        String normalizedProductCode = normalizeCode(productCode);</span>
+<span class="nc bnc" id="L877" title="All 4 branches missed.">        if (!normalizedInventoryCode.isBlank() &amp;&amp; normalizedInventoryCode.equals(normalizedProductCode)) {</span>
+<span class="nc" id="L878">            return true;</span>
+        }
+
+<span class="nc bnc" id="L881" title="All 2 branches missed.">        if (normalizedProductCode.isBlank()) {</span>
+<span class="nc" id="L882">            String normalizedInventoryName = normalizeText(item.getProductName());</span>
+<span class="nc" id="L883">            String normalizedProductName = normalizeText(productName);</span>
+<span class="nc" id="L884">            String normalizedInventoryHsn = normalizeText(item.getHsnCode());</span>
+<span class="nc" id="L885">            String normalizedHsn = normalizeText(hsnCode);</span>
+<span class="nc bnc" id="L886" title="All 2 branches missed.">            return !normalizedInventoryName.isBlank()</span>
+<span class="nc bnc" id="L887" title="All 2 branches missed.">                    &amp;&amp; normalizedInventoryName.equals(normalizedProductName)</span>
+<span class="nc bnc" id="L888" title="All 6 branches missed.">                    &amp;&amp; (normalizedInventoryHsn.isBlank() || normalizedHsn.isBlank() || normalizedInventoryHsn.equals(normalizedHsn));</span>
+        }
+
+<span class="nc" id="L891">        return false;</span>
+    }
+
+    private BigDecimal multiply(BigDecimal amount, int quantity) {
+<span class="nc" id="L895">        return safeMoney(amount).multiply(BigDecimal.valueOf(quantity)).setScale(2, RoundingMode.HALF_UP);</span>
+    }
+
+    private BigDecimal safeMoney(BigDecimal value) {
+<span class="nc bnc" id="L899" title="All 2 branches missed.">        return value != null ? value.setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);</span>
+    }
+
+    private int safeInt(Integer value) {
+<span class="nc bnc" id="L903" title="All 2 branches missed.">        return value != null ? value : 0;</span>
+    }
+
+    private String normalizeCode(String value) {
+<span class="nc bnc" id="L907" title="All 2 branches missed.">        return value == null ? &quot;&quot; : value.trim().toUpperCase(Locale.ROOT);</span>
+    }
+
+    private String normalizeText(String value) {
+<span class="nc bnc" id="L911" title="All 2 branches missed.">        return value == null ? &quot;&quot; : value.trim().replaceAll(&quot;\\s+&quot;, &quot; &quot;).toLowerCase(Locale.ROOT);</span>
+    }
+
+    private String nullSafe(String value) {
+<span class="nc bnc" id="L915" title="All 2 branches missed.">        return value == null ? &quot;&quot; : value;</span>
+    }
+
+    private String firstNonBlank(String first, String fallback) {
+<span class="nc bnc" id="L919" title="All 4 branches missed.">        if (first != null &amp;&amp; !first.isBlank()) {</span>
+<span class="nc" id="L920">            return first;</span>
+        }
+<span class="nc bnc" id="L922" title="All 2 branches missed.">        return fallback == null ? &quot;&quot; : fallback;</span>
+    }
+
+    private &lt;T&gt; T firstNonNull(T first, T fallback) {
+<span class="nc bnc" id="L926" title="All 2 branches missed.">        return first != null ? first : fallback;</span>
+    }
+
+    private String formatDateTime(LocalDateTime dateTime) {
+<span class="nc bnc" id="L930" title="All 2 branches missed.">        if (dateTime == null) {</span>
+<span class="nc" id="L931">            return &quot;&quot;;</span>
+        }
+<span class="nc" id="L933">        return dateTime.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME);</span>
+    }
+
+    private String buildLocation(String branch) {
+<span class="nc bnc" id="L937" title="All 6 branches missed.">        if (branch == null || branch.isBlank() || &quot;Unassigned&quot;.equalsIgnoreCase(branch)) {</span>
+<span class="nc" id="L938">            return &quot;Main Inventory&quot;;</span>
+        }
+<span class="nc" id="L940">        return branch + &quot; Store&quot;;</span>
+    }
+
+    private String getStockStatus(int currentStock, int minimumStock, int maximumStock) {
+<span class="nc bnc" id="L944" title="All 2 branches missed.">        if (currentStock &lt;= 0) {</span>
+<span class="nc" id="L945">            return &quot;Out of Stock&quot;;</span>
+        }
+<span class="nc bnc" id="L947" title="All 4 branches missed.">        if (minimumStock &gt; 0 &amp;&amp; currentStock &lt;= minimumStock) {</span>
+<span class="nc" id="L948">            return &quot;Low Stock&quot;;</span>
+        }
+<span class="nc bnc" id="L950" title="All 4 branches missed.">        if (maximumStock &gt; 0 &amp;&amp; currentStock &gt;= maximumStock) {</span>
+<span class="nc" id="L951">            return &quot;Overstocked&quot;;</span>
+        }
+<span class="nc" id="L953">        return &quot;In Stock&quot;;</span>
+    }
+
+    public record CleanupResult(List&lt;String&gt; removed, String message) {
+    }
+
+    private record InventoryContext(
+            List&lt;Purchase&gt; purchases,
+            List&lt;PurchaseItem&gt; purchaseItems,
+            List&lt;BillingRecord&gt; billingRecords,
+            List&lt;PurchaseReturn&gt; purchaseReturns,
+            List&lt;SalesReturn&gt; salesReturns
+    ) {
+    }
+
+    private record MovementSummary(String branch, String supplier, String batchNumber, LocalDateTime lastUpdated) {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

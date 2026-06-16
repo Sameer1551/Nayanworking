@@ -9,7 +9,6 @@ import com.nayaneyecare.repository.BillingRecordRepository;
 import com.nayaneyecare.repository.CustomerRepository;
 import com.nayaneyecare.repository.InventoryItemRepository;
 import com.nayaneyecare.util.SecurityUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,14 +30,17 @@ import java.util.Set;
 @Service
 public class BillingRecordService {
 
-    @Autowired
-    private BillingRecordRepository billingRecordRepository;
+    private final BillingRecordRepository billingRecordRepository;
+    private final CustomerRepository customerRepository;
+    private final InventoryItemRepository inventoryItemRepository;
 
-    @Autowired
-    private CustomerRepository customerRepository;
-
-    @Autowired
-    private InventoryItemRepository inventoryItemRepository;
+    public BillingRecordService(BillingRecordRepository billingRecordRepository,
+                                CustomerRepository customerRepository,
+                                InventoryItemRepository inventoryItemRepository) {
+        this.billingRecordRepository = billingRecordRepository;
+        this.customerRepository = customerRepository;
+        this.inventoryItemRepository = inventoryItemRepository;
+    }
 
     /**
      * Gets all billing records for the current supplier.
@@ -181,7 +183,7 @@ public class BillingRecordService {
      */
     @Transactional
     public BillingRecordSaveResult createBillingRecord(BillingRecord billingRecord) {
-        String uniqueKey = SecurityUtils.isAdmin() ? "GLOBAL_ADMIN" : SecurityUtils.getCurrentSupplierKey();
+        String uniqueKey = SecurityUtils.getEffectiveWriteKey();
 
         // DUPLICATE PREVENTION: If bill number already exists for this supplier, return existing record
         List<BillingRecord> existingList = SecurityUtils.isAdmin() 
@@ -340,7 +342,7 @@ public class BillingRecordService {
     }
 
     public Optional<BillingRecord> updateBillingRecord(Long id, BillingRecord billingRecordDetails) {
-        String uniqueKey = SecurityUtils.isAdmin() ? "GLOBAL_ADMIN" : SecurityUtils.getCurrentSupplierKey();
+        String uniqueKey = SecurityUtils.getEffectiveWriteKey();
         Optional<BillingRecord> billingRecordOpt = billingRecordRepository.findById(id)
                 .filter(record -> SecurityUtils.isAdmin() || uniqueKey.equals(record.getUniqueKey()));
 
@@ -459,7 +461,7 @@ public class BillingRecordService {
     }
 
     public boolean deleteBillingRecord(Long id) {
-        String uniqueKey = SecurityUtils.isAdmin() ? "GLOBAL_ADMIN" : SecurityUtils.getCurrentSupplierKey();
+        String uniqueKey = SecurityUtils.getEffectiveWriteKey();
         Optional<BillingRecord> billingRecordOpt = billingRecordRepository.findById(id)
                 .filter(record -> SecurityUtils.isAdmin() || uniqueKey.equals(record.getUniqueKey()));
 

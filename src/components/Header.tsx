@@ -294,6 +294,7 @@ const Header = ({ onAuthChange }: HeaderProps) => {
                 <Link to="/sunglasses" className="text-gray-700 hover:text-blue-600 font-medium transition-colors whitespace-nowrap">Sunglasses</Link>
                 <Link to="/contact-lenses" className="text-gray-700 hover:text-blue-600 font-medium transition-colors whitespace-nowrap">Contact Lenses</Link>
                 <Link to="/frames" className="text-gray-700 hover:text-blue-600 font-medium transition-colors whitespace-nowrap">Frames</Link>
+                <Link to="/offers" className="text-gray-700 hover:text-blue-600 font-medium transition-colors whitespace-nowrap">Offers</Link>
               </nav>
             )}
 
@@ -445,23 +446,14 @@ const Header = ({ onAuthChange }: HeaderProps) => {
 
                 {/* Cart - Only show for customers */}
                 {(!isAuthenticated || user?.userType === 'customer') && (
-                  <div 
-                    onClick={() => {
-                      if (!isAuthenticated) {
-                        handleLoginClick('customer');
-                      } else {
-                        navigate('/cart');
-                      }
-                    }} 
-                    className="relative p-2 text-gray-700 hover:text-blue-600 transition-colors cursor-pointer"
-                  >
+                  <Link to="/cart" className="relative p-2 text-gray-700 hover:text-blue-600 transition-colors">
                     <ShoppingCart className="h-6 w-6" />
                     {cartCount > 0 && (
                       <span className="absolute -top-1 -right-1 bg-orange-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
                         {cartCount}
                       </span>
                     )}
-                  </div>
+                  </Link>
                 )}
 
                 {/* Mobile Menu Toggle */}
@@ -510,6 +502,7 @@ const Header = ({ onAuthChange }: HeaderProps) => {
                     <Link to="/sunglasses" onClick={() => setIsMenuOpen(false)} className="text-gray-700 hover:text-blue-600 font-medium py-2">Sunglasses</Link>
                     <Link to="/contact-lenses" onClick={() => setIsMenuOpen(false)} className="text-gray-700 hover:text-blue-600 font-medium py-2">Contact Lenses</Link>
                     <Link to="/frames" onClick={() => setIsMenuOpen(false)} className="text-gray-700 hover:text-blue-600 font-medium py-2">Frames</Link>
+                    <Link to="/offers" onClick={() => setIsMenuOpen(false)} className="text-gray-700 hover:text-blue-600 font-medium py-2">Offers</Link>
 
                     <div className="border-t border-gray-200 mt-2 mb-1"></div>
                     <div className="text-xs text-gray-500 font-semibold uppercase tracking-wider mb-1 mt-2">My Account</div>
@@ -524,6 +517,7 @@ const Header = ({ onAuthChange }: HeaderProps) => {
                     <Link to="/sunglasses" onClick={() => setIsMenuOpen(false)} className="text-gray-700 hover:text-blue-600 font-medium py-2">Sunglasses</Link>
                     <Link to="/contact-lenses" onClick={() => setIsMenuOpen(false)} className="text-gray-700 hover:text-blue-600 font-medium py-2">Contact Lenses</Link>
                     <Link to="/frames" onClick={() => setIsMenuOpen(false)} className="text-gray-700 hover:text-blue-600 font-medium py-2">Frames</Link>
+                    <Link to="/offers" onClick={() => setIsMenuOpen(false)} className="text-gray-700 hover:text-blue-600 font-medium py-2">Offers</Link>
                   </>
                 )}
 

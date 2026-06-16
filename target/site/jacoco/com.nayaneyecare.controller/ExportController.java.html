@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ExportController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.controller</a> &gt; <span class="el_source">ExportController.java</span></div><h1>ExportController.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.controller;
+
+import com.nayaneyecare.service.ExportService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
+
+/**
+ * Controller for data export endpoints.
+ * Exports data as CSV files with proper Content-Disposition headers.
+ */
+@Tag(name = &quot;Export&quot;, description = &quot;Data export to CSV&quot;)
+@RestController
+@RequestMapping(&quot;/api/export&quot;)
+@PreAuthorize(&quot;hasAnyRole('SUPPLIER', 'ADMIN')&quot;)
+public class ExportController {
+
+    private final ExportService exportService;
+
+<span class="fc" id="L26">    public ExportController(ExportService exportService) {</span>
+<span class="fc" id="L27">        this.exportService = exportService;</span>
+<span class="fc" id="L28">    }</span>
+
+    @Operation(summary = &quot;Export inventory items to CSV&quot;)
+    @GetMapping(&quot;/inventory&quot;)
+    public ResponseEntity&lt;byte[]&gt; exportInventory() {
+<span class="nc" id="L33">        byte[] csv = exportService.exportInventoryToCsv();</span>
+<span class="nc" id="L34">        return ResponseEntity.ok()</span>
+<span class="nc" id="L35">                .header(HttpHeaders.CONTENT_DISPOSITION, &quot;attachment; filename=inventory_export.csv&quot;)</span>
+<span class="nc" id="L36">                .contentType(MediaType.parseMediaType(&quot;text/csv&quot;))</span>
+<span class="nc" id="L37">                .body(csv);</span>
+    }
+
+    @Operation(summary = &quot;Export billing records to CSV with optional date range&quot;)
+    @GetMapping(&quot;/billing&quot;)
+    public ResponseEntity&lt;byte[]&gt; exportBilling(
+            @RequestParam(required = false) LocalDate from,
+            @RequestParam(required = false) LocalDate to) {
+<span class="nc" id="L45">        byte[] csv = exportService.exportBillingToCsv(from, to);</span>
+<span class="nc" id="L46">        return ResponseEntity.ok()</span>
+<span class="nc" id="L47">                .header(HttpHeaders.CONTENT_DISPOSITION, &quot;attachment; filename=billing_export.csv&quot;)</span>
+<span class="nc" id="L48">                .contentType(MediaType.parseMediaType(&quot;text/csv&quot;))</span>
+<span class="nc" id="L49">                .body(csv);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

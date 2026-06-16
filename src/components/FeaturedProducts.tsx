@@ -1,47 +1,9 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Star, Heart, ShoppingCart, Eye, Filter } from 'lucide-react';
-import authService from '../services/authService';
-import shopService from '../services/shopService';
 
 const FeaturedProducts = () => {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [priceRange, setPriceRange] = useState([0, 10000]);
-  const [addedItems, setAddedItems] = useState<Record<number, boolean>>({});
-  const navigate = useNavigate();
-
-  const handleAction = (e: React.MouseEvent, p: any, action: 'cart' | 'buy') => {
-    if (!authService.isAuthenticated()) {
-      e.preventDefault();
-      navigate('/customer/login?redirect=' + encodeURIComponent(window.location.pathname));
-      return;
-    }
-
-    // Map to ShopProduct
-    const shopProduct: any = {
-      id: p.id.toString(),
-      productCode: p.id.toString(),
-      name: p.name,
-      category: p.category,
-      categoryLabel: p.category.charAt(0).toUpperCase() + p.category.slice(1),
-      price: p.price,
-      gst: p.gst,
-      stock: p.inStock ? 10 : 0,
-      image: p.image,
-      brand: p.brand
-    };
-
-    if (action === 'cart') {
-      shopService.addToCart(shopProduct, 1);
-      setAddedItems(prev => ({ ...prev, [p.id]: true }));
-      setTimeout(() => {
-        setAddedItems(prev => ({ ...prev, [p.id]: false }));
-      }, 2000);
-    } else {
-      shopService.buyNow(shopProduct, 1);
-      navigate('/checkout');
-    }
-  };
 
   const products = [
     {
@@ -261,23 +223,19 @@ const FeaturedProducts = () => {
 
         <div className="flex space-x-2">
           <button
-            onClick={(e) => handleAction(e, product, 'cart')}
             disabled={!product.inStock}
-            className={`flex-1 py-3 px-4 rounded-lg font-medium transition-all ${
+            className={`flex-1 py-3 px-4 rounded-lg font-medium transition-colors ${
               product.inStock
-                ? addedItems[product.id]
-                  ? 'bg-green-600 text-white'
-                  : 'bg-blue-600 hover:bg-blue-700 text-white'
+                ? 'bg-blue-600 hover:bg-blue-700 text-white'
                 : 'bg-gray-300 text-gray-500 cursor-not-allowed'
             }`}
           >
             <ShoppingCart className="h-4 w-4 inline mr-2" />
-            {addedItems[product.id] ? 'Added!' : 'Add to Cart'}
+            Add to Cart
           </button>
           <button
-            onClick={(e) => handleAction(e, product, 'buy')}
             disabled={!product.inStock}
-            className={`px-4 py-3 rounded-lg font-medium transition-all ${
+            className={`px-4 py-3 rounded-lg font-medium transition-colors ${
               product.inStock
                 ? 'bg-orange-500 hover:bg-orange-600 text-white'
                 : 'bg-gray-300 text-gray-500 cursor-not-allowed'

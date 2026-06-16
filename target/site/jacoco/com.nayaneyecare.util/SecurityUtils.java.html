@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SecurityUtils.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.util</a> &gt; <span class="el_source">SecurityUtils.java</span></div><h1>SecurityUtils.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.util;
+
+import com.nayaneyecare.config.SupplierKeyAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Component;
+
+/**
+ * Utility class for retrieving the current supplier's unique key from Spring Security Context.
+ * Provides thread-safe access to the authenticated supplier's identifier.
+ */
+@Component
+<span class="fc" id="L13">public class SecurityUtils {</span>
+
+    private static final String NO_SUPPLIER_KEY_ERROR = &quot;No supplier key found in security context. User may not be authenticated.&quot;;
+
+    /**
+     * Retrieves the current supplier's unique key from the Spring Security Context.
+     *
+     * @return The unique supplier key of the currently authenticated user
+     * @throws IllegalStateException if no supplier key is found in the security context
+     */
+    public static String getCurrentSupplierKey() {
+<span class="fc" id="L24">        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();</span>
+
+<span class="pc bpc" id="L26" title="1 of 4 branches missed.">        if (authentication == null || !authentication.isAuthenticated()) {</span>
+<span class="fc" id="L27">            throw new IllegalStateException(NO_SUPPLIER_KEY_ERROR);</span>
+        }
+
+<span class="pc bpc" id="L30" title="1 of 2 branches missed.">        if (authentication instanceof SupplierKeyAuthenticationToken) {</span>
+<span class="fc" id="L31">            SupplierKeyAuthenticationToken supplierToken = (SupplierKeyAuthenticationToken) authentication;</span>
+<span class="fc" id="L32">            String supplierKey = supplierToken.getUniqueSupplierKey();</span>
+
+<span class="pc bpc" id="L34" title="2 of 4 branches missed.">            if (supplierKey == null || supplierKey.isBlank()) {</span>
+<span class="nc" id="L35">                throw new IllegalStateException(NO_SUPPLIER_KEY_ERROR);</span>
+            }
+
+<span class="fc" id="L38">            return supplierKey;</span>
+        }
+
+        // Fallback: check principal details for backward compatibility
+<span class="nc" id="L42">        Object principal = authentication.getPrincipal();</span>
+<span class="nc bnc" id="L43" title="All 4 branches missed.">        if (principal != null &amp;&amp; principal instanceof String) {</span>
+<span class="nc" id="L44">            String principalStr = (String) principal;</span>
+<span class="nc bnc" id="L45" title="All 4 branches missed.">            if (principalStr.length() == 10 &amp;&amp; principalStr.matches(&quot;[A-Z0-9]+&quot;)) {</span>
+<span class="nc" id="L46">                return principalStr;</span>
+            }
+        }
+
+<span class="nc" id="L50">        throw new IllegalStateException(NO_SUPPLIER_KEY_ERROR);</span>
+    }
+
+    /**
+     * Checks if a supplier key is present in the current security context.
+     *
+     * @return true if a valid supplier key exists, false otherwise
+     */
+    public static boolean hasSupplierKey() {
+        try {
+<span class="pc bpc" id="L60" title="1 of 2 branches missed.">            return getCurrentSupplierKey() != null;</span>
+<span class="fc" id="L61">        } catch (IllegalStateException e) {</span>
+<span class="fc" id="L62">            return false;</span>
+        }
+    }
+
+    /**
+     * Safely gets the supplier key, returning null if not present instead of throwing.
+     *
+     * @return The unique supplier key or null if not authenticated
+     */
+    public static String getCurrentSupplierKeyOrNull() {
+        try {
+<span class="fc" id="L73">            return getCurrentSupplierKey();</span>
+<span class="fc" id="L74">        } catch (IllegalStateException e) {</span>
+<span class="fc" id="L75">            return null;</span>
+        }
+    }
+
+    /**
+     * Gets the username (email) of the currently authenticated user.
+     *
+     * @return The username or null if not authenticated
+     */
+    public static String getCurrentUsername() {
+<span class="fc" id="L85">        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();</span>
+
+<span class="pc bpc" id="L87" title="1 of 4 branches missed.">        if (authentication == null || !authentication.isAuthenticated()) {</span>
+<span class="fc" id="L88">            return null;</span>
+        }
+
+<span class="fc" id="L91">        return authentication.getName();</span>
+    }
+
+    /**
+     * Gets the user type of the currently authenticated user.
+     *
+     * @return The user type or null if not authenticated
+     */
+    public static String getCurrentUserType() {
+<span class="nc" id="L100">        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();</span>
+
+<span class="nc bnc" id="L102" title="All 4 branches missed.">        if (authentication == null || !authentication.isAuthenticated()) {</span>
+<span class="nc" id="L103">            return null;</span>
+        }
+
+<span class="nc" id="L106">        return authentication.getAuthorities().stream()</span>
+<span class="nc" id="L107">                .findFirst()</span>
+<span class="nc" id="L108">                .map(auth -&gt; auth.getAuthority().replace(&quot;ROLE_&quot;, &quot;&quot;))</span>
+<span class="nc" id="L109">                .orElse(null);</span>
+    }
+
+    /**
+     * Checks if the current user has ADMIN role (global bypass).
+     *
+     * @return true if the user is an admin, false otherwise
+     */
+    public static boolean isAdmin() {
+<span class="fc" id="L118">        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();</span>
+
+<span class="pc bpc" id="L120" title="1 of 4 branches missed.">        if (authentication == null || !authentication.isAuthenticated()) {</span>
+<span class="fc" id="L121">            return false;</span>
+        }
+
+<span class="fc" id="L124">        return authentication.getAuthorities().stream()</span>
+<span class="fc" id="L125">                .anyMatch(auth -&gt; &quot;ROLE_ADMIN&quot;.equals(auth.getAuthority()));</span>
+    }
+
+    /**
+     * Gets supplier key for queries — returns null for admin (bypass).
+     */
+    public static String getSupplierKeyForQuery() {
+<span class="fc bfc" id="L132" title="All 2 branches covered.">        if (isAdmin()) {</span>
+<span class="fc" id="L133">            return null; // null signals no filtering</span>
+        }
+<span class="fc" id="L135">        return getCurrentSupplierKey();</span>
+    }
+
+    /**
+     * Gets the effective unique key for write operations.
+     * Returns &quot;GLOBAL_ADMIN&quot; for admins, or the supplier's key for suppliers.
+     * Use this when stamping new records with a unique_key value.
+     */
+    public static String getEffectiveWriteKey() {
+<span class="fc bfc" id="L144" title="All 2 branches covered.">        if (isAdmin()) {</span>
+<span class="fc" id="L145">            return Constants.GLOBAL_ADMIN_KEY;</span>
+        }
+<span class="fc" id="L147">        return getCurrentSupplierKey();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

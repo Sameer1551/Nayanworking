@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CustomerController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.controller</a> &gt; <span class="el_source">CustomerController.java</span></div><h1>CustomerController.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.controller;
+
+import com.nayaneyecare.entity.Customer;
+import com.nayaneyecare.repository.CustomerRepository;
+import com.nayaneyecare.service.CustomerService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Optional;
+
+@RestController
+@RequestMapping(&quot;/api/customers&quot;)
+<span class="fc" id="L15">public class CustomerController {</span>
+    
+    @Autowired
+    private CustomerService customerService;
+
+    @Autowired
+    private CustomerRepository customerRepository;
+    
+    @GetMapping
+    public ResponseEntity&lt;List&lt;Customer&gt;&gt; getAllCustomers() {
+<span class="nc" id="L25">        List&lt;Customer&gt; customers = customerService.getAllCustomers();</span>
+<span class="nc" id="L26">        return ResponseEntity.ok(customers);</span>
+    }
+    
+    @GetMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;Customer&gt; getCustomerById(@PathVariable Long id) {
+<span class="nc" id="L31">        Optional&lt;Customer&gt; customer = customerService.getCustomerById(id);</span>
+<span class="nc" id="L32">        return customer.map(ResponseEntity::ok)</span>
+<span class="nc" id="L33">                .orElse(ResponseEntity.notFound().build());</span>
+    }
+    
+    @GetMapping(&quot;/mobile/{mobileNo}&quot;)
+    public ResponseEntity&lt;Customer&gt; getCustomerByMobileNo(@PathVariable String mobileNo) {
+<span class="nc" id="L38">        Optional&lt;Customer&gt; customer = customerService.getCustomerByMobileNo(mobileNo);</span>
+<span class="nc" id="L39">        return customer.map(ResponseEntity::ok)</span>
+<span class="nc" id="L40">                .orElse(ResponseEntity.notFound().build());</span>
+    }
+    
+    @GetMapping(&quot;/email/{email}&quot;)
+    public ResponseEntity&lt;Customer&gt; getCustomerByEmail(@PathVariable String email) {
+<span class="nc" id="L45">        Optional&lt;Customer&gt; customer = customerService.getCustomerByEmail(email);</span>
+<span class="nc" id="L46">        return customer.map(ResponseEntity::ok)</span>
+<span class="nc" id="L47">                .orElse(ResponseEntity.notFound().build());</span>
+    }
+    
+    @GetMapping(&quot;/branch/{branchName}&quot;)
+    public ResponseEntity&lt;List&lt;Customer&gt;&gt; getCustomersByBranch(@PathVariable String branchName) {
+<span class="nc" id="L52">        List&lt;Customer&gt; customers = customerService.getCustomersByBranch(branchName);</span>
+<span class="nc" id="L53">        return ResponseEntity.ok(customers);</span>
+    }
+    
+    @GetMapping(&quot;/branch-code/{branchCode}&quot;)
+    public ResponseEntity&lt;List&lt;Customer&gt;&gt; getCustomersByBranchCode(@PathVariable String branchCode) {
+<span class="nc" id="L58">        List&lt;Customer&gt; customers = customerService.getCustomersByBranchCode(branchCode);</span>
+<span class="nc" id="L59">        return ResponseEntity.ok(customers);</span>
+    }
+    
+    @GetMapping(&quot;/search&quot;)
+    public ResponseEntity&lt;List&lt;Customer&gt;&gt; searchCustomers(@RequestParam String searchTerm) {
+<span class="nc" id="L64">        List&lt;Customer&gt; customers = customerService.searchCustomers(searchTerm);</span>
+<span class="nc" id="L65">        return ResponseEntity.ok(customers);</span>
+    }
+    
+    @GetMapping(&quot;/top/visits&quot;)
+    public ResponseEntity&lt;List&lt;Customer&gt;&gt; getTopCustomersByVisitCount() {
+<span class="nc" id="L70">        List&lt;Customer&gt; customers = customerService.getTopCustomersByVisitCount();</span>
+<span class="nc" id="L71">        return ResponseEntity.ok(customers);</span>
+    }
+    
+    @GetMapping(&quot;/top/spending&quot;)
+    public ResponseEntity&lt;List&lt;Customer&gt;&gt; getTopCustomersByTotalSpent() {
+<span class="nc" id="L76">        List&lt;Customer&gt; customers = customerService.getTopCustomersByTotalSpent();</span>
+<span class="nc" id="L77">        return ResponseEntity.ok(customers);</span>
+    }
+    
+    @GetMapping(&quot;/date-range&quot;)
+    public ResponseEntity&lt;List&lt;Customer&gt;&gt; getCustomersByDateRange(
+            @RequestParam String startDate,
+            @RequestParam String endDate) {
+<span class="nc" id="L84">        List&lt;Customer&gt; customers = customerService.getCustomersByDateRange(startDate, endDate);</span>
+<span class="nc" id="L85">        return ResponseEntity.ok(customers);</span>
+    }
+    
+    @PostMapping
+    public ResponseEntity&lt;?&gt; createCustomer(@RequestBody Customer customer) {
+        try {
+            // Check for duplicate mobile number
+<span class="nc bnc" id="L92" title="All 4 branches missed.">            if (customer.getMobileNo() != null &amp;&amp; !customer.getMobileNo().isBlank()) {</span>
+<span class="nc bnc" id="L93" title="All 2 branches missed.">                if (customerRepository.existsByMobileNo(customer.getMobileNo())) {</span>
+<span class="nc" id="L94">                    return ResponseEntity.badRequest()</span>
+<span class="nc" id="L95">                        .body(java.util.Map.of(&quot;success&quot;, false, &quot;message&quot;, &quot;A customer with this mobile number already exists&quot;));</span>
+                }
+            }
+            // Check for duplicate email
+<span class="nc bnc" id="L99" title="All 4 branches missed.">            if (customer.getEmail() != null &amp;&amp; !customer.getEmail().isBlank()) {</span>
+<span class="nc bnc" id="L100" title="All 2 branches missed.">                if (customerRepository.existsByEmail(customer.getEmail())) {</span>
+<span class="nc" id="L101">                    return ResponseEntity.badRequest()</span>
+<span class="nc" id="L102">                        .body(java.util.Map.of(&quot;success&quot;, false, &quot;message&quot;, &quot;A customer with this email already exists&quot;));</span>
+                }
+            }
+<span class="nc" id="L105">            Customer createdCustomer = customerService.createCustomer(customer);</span>
+<span class="nc" id="L106">            return ResponseEntity.status(201).body(createdCustomer);</span>
+<span class="nc" id="L107">        } catch (Exception e) {</span>
+<span class="nc" id="L108">            return ResponseEntity.badRequest()</span>
+<span class="nc" id="L109">                .body(java.util.Map.of(&quot;success&quot;, false, &quot;message&quot;, e.getMessage()));</span>
+        }
+    }
+    
+    @PutMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;Customer&gt; updateCustomer(@PathVariable Long id, @RequestBody Customer customerDetails) {
+<span class="nc" id="L115">        Optional&lt;Customer&gt; updatedCustomer = customerService.updateCustomer(id, customerDetails);</span>
+<span class="nc bnc" id="L116" title="All 2 branches missed.">        if (updatedCustomer.isPresent()) {</span>
+<span class="nc" id="L117">            return ResponseEntity.ok(updatedCustomer.get());</span>
+        }
+<span class="nc" id="L119">        return ResponseEntity.notFound().build();</span>
+    }
+    
+    @DeleteMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;Void&gt; deleteCustomer(@PathVariable Long id) {
+<span class="nc" id="L124">        boolean deleted = customerService.deleteCustomer(id);</span>
+<span class="nc bnc" id="L125" title="All 2 branches missed.">        if (deleted) {</span>
+<span class="nc" id="L126">            return ResponseEntity.noContent().build();</span>
+        }
+<span class="nc" id="L128">        return ResponseEntity.notFound().build();</span>
+    }
+    
+    @PutMapping(&quot;/billing-info&quot;)
+    public ResponseEntity&lt;Customer&gt; updateCustomerBillingInfo(
+            @RequestParam String mobileNo,
+            @RequestParam String billNumber,
+            @RequestParam String billDate,
+            @RequestParam Double amount) {
+<span class="nc" id="L137">        Customer updatedCustomer = customerService.updateCustomerBillingInfo(mobileNo, billNumber, billDate, amount);</span>
+<span class="nc bnc" id="L138" title="All 2 branches missed.">        if (updatedCustomer != null) {</span>
+<span class="nc" id="L139">            return ResponseEntity.ok(updatedCustomer);</span>
+        }
+<span class="nc" id="L141">        return ResponseEntity.notFound().build();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

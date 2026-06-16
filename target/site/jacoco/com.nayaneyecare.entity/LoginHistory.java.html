@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LoginHistory.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.entity</a> &gt; <span class="el_source">LoginHistory.java</span></div><h1>LoginHistory.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.entity;
+
+import jakarta.persistence.*;
+import java.time.LocalDateTime;
+
+/**
+ * PHASE 6: Login Tracking.
+ * 
+ * Records the location, IP, and device info for every successful login.
+ * Used for security auditing and displaying &quot;Last Login&quot; to the user.
+ */
+@Entity
+@Table(name = &quot;login_history&quot;)
+public class LoginHistory {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = &quot;user_email&quot;, nullable = false)
+    private String userEmail;
+
+    @Column(name = &quot;ip_address&quot;, length = 45)
+    private String ipAddress;
+
+    @Column(name = &quot;user_agent&quot;, length = 500)
+    private String userAgent;
+
+    @Column(name = &quot;device_info&quot;, length = 100)
+    private String deviceInfo;
+
+    @Column(name = &quot;location&quot;, length = 100)
+    private String location;
+
+    @Column(name = &quot;login_time&quot;, nullable = false)
+    private LocalDateTime loginTime;
+
+<span class="fc" id="L38">    public LoginHistory() {}</span>
+
+<span class="nc" id="L40">    public LoginHistory(String userEmail, String ipAddress, String userAgent, String deviceInfo, String location) {</span>
+<span class="nc" id="L41">        this.userEmail = userEmail;</span>
+<span class="nc" id="L42">        this.ipAddress = ipAddress;</span>
+<span class="nc" id="L43">        this.userAgent = userAgent;</span>
+<span class="nc" id="L44">        this.deviceInfo = deviceInfo;</span>
+<span class="nc" id="L45">        this.location = location;</span>
+<span class="nc" id="L46">        this.loginTime = LocalDateTime.now();</span>
+<span class="nc" id="L47">    }</span>
+
+<span class="nc" id="L49">    public Long getId() { return id; }</span>
+
+<span class="nc" id="L51">    public String getUserEmail() { return userEmail; }</span>
+<span class="nc" id="L52">    public void setUserEmail(String userEmail) { this.userEmail = userEmail; }</span>
+
+<span class="nc" id="L54">    public String getIpAddress() { return ipAddress; }</span>
+<span class="nc" id="L55">    public void setIpAddress(String ipAddress) { this.ipAddress = ipAddress; }</span>
+
+<span class="nc" id="L57">    public String getUserAgent() { return userAgent; }</span>
+<span class="nc" id="L58">    public void setUserAgent(String userAgent) { this.userAgent = userAgent; }</span>
+
+<span class="nc" id="L60">    public String getDeviceInfo() { return deviceInfo; }</span>
+<span class="nc" id="L61">    public void setDeviceInfo(String deviceInfo) { this.deviceInfo = deviceInfo; }</span>
+
+<span class="nc" id="L63">    public String getLocation() { return location; }</span>
+<span class="nc" id="L64">    public void setLocation(String location) { this.location = location; }</span>
+
+<span class="nc" id="L66">    public LocalDateTime getLoginTime() { return loginTime; }</span>
+<span class="nc" id="L67">    public void setLoginTime(LocalDateTime loginTime) { this.loginTime = loginTime; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

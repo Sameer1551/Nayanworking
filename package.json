@@ -4,11 +4,11 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --host",
     "dev:full": "node start-dev.js",
     "dev:batch": "start-dev-environment.bat",
     "dev:backend": "node start-dev.js --skip-frontend",
-    "dev:frontend": "vite",
+    "dev:frontend": "vite --host",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",

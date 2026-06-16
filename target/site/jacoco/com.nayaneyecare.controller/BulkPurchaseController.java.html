@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BulkPurchaseController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.controller</a> &gt; <span class="el_source">BulkPurchaseController.java</span></div><h1>BulkPurchaseController.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.controller;
+
+import com.nayaneyecare.dto.BulkPurchaseRequest;
+import com.nayaneyecare.dto.BulkPurchaseResponse;
+import com.nayaneyecare.dto.ErrorResponse;
+import com.nayaneyecare.service.BulkPurchaseService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import jakarta.validation.Valid;
+import java.time.LocalDate;
+import java.util.List;
+
+@RestController
+@RequestMapping(&quot;/api/bulk-purchases&quot;)
+@CrossOrigin(origins = &quot;*&quot;)
+@PreAuthorize(&quot;hasAnyRole('SUPPLIER', 'ADMIN')&quot;)
+<span class="fc" id="L21">public class BulkPurchaseController {</span>
+    
+    @Autowired
+    private BulkPurchaseService bulkPurchaseService;
+    
+    /**
+     * Create a new bulk purchase record
+     */
+    @PostMapping
+    public ResponseEntity&lt;?&gt; createBulkPurchase(@Valid @RequestBody BulkPurchaseRequest request) {
+<span class="nc" id="L31">        System.out.println(&quot;Received bulk purchase request: &quot; + request);</span>
+<span class="nc" id="L32">        System.out.println(&quot;Request details - Bill No: &quot; + request.getPurchaseBillNo() +</span>
+<span class="nc" id="L33">                          &quot;, Items: &quot; + request.getPurchaseItems().size());</span>
+
+        try {
+<span class="nc" id="L36">            BulkPurchaseResponse response = bulkPurchaseService.createBulkPurchase(request);</span>
+<span class="nc" id="L37">            System.out.println(&quot;Bulk purchase created successfully: &quot; + response);</span>
+<span class="nc" id="L38">            return ResponseEntity.ok(response);</span>
+<span class="nc" id="L39">        } catch (RuntimeException e) {</span>
+<span class="nc" id="L40">            System.err.println(&quot;Business logic error: &quot; + e.getMessage());</span>
+<span class="nc" id="L41">            return ResponseEntity.badRequest().body(new ErrorResponse(&quot;BAD_REQUEST&quot;, e.getMessage()));</span>
+<span class="nc" id="L42">        } catch (Exception e) {</span>
+<span class="nc" id="L43">            System.err.println(&quot;Unexpected error: &quot; + e.getMessage());</span>
+<span class="nc" id="L44">            e.printStackTrace();</span>
+<span class="nc" id="L45">            return ResponseEntity.internalServerError().body(new ErrorResponse(&quot;INTERNAL_ERROR&quot;, e.getMessage()));</span>
+        }
+    }
+
+    /**
+     * Get all bulk purchase records
+     */
+    @GetMapping
+    public ResponseEntity&lt;List&lt;BulkPurchaseResponse&gt;&gt; getAllBulkPurchases() {
+<span class="nc" id="L54">        List&lt;BulkPurchaseResponse&gt; bulkPurchases = bulkPurchaseService.getAllBulkPurchases();</span>
+<span class="nc" id="L55">        return ResponseEntity.ok(bulkPurchases);</span>
+    }
+    
+    /**
+     * Get bulk purchase by ID
+     */
+    @GetMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;BulkPurchaseResponse&gt; getBulkPurchaseById(@PathVariable @org.springframework.lang.NonNull Long id) {
+<span class="nc" id="L63">        return bulkPurchaseService.getBulkPurchaseById(id)</span>
+<span class="nc" id="L64">                .map(ResponseEntity::ok)</span>
+<span class="nc" id="L65">                .orElse(ResponseEntity.notFound().build());</span>
+    }
+    
+    /**
+     * Get bulk purchase by purchase bill number
+     */
+    @GetMapping(&quot;/bill/{purchaseBillNo}&quot;)
+    public ResponseEntity&lt;BulkPurchaseResponse&gt; getBulkPurchaseByBillNo(@PathVariable String purchaseBillNo) {
+<span class="nc" id="L73">        return bulkPurchaseService.getBulkPurchaseByBillNo(purchaseBillNo)</span>
+<span class="nc" id="L74">                .map(ResponseEntity::ok)</span>
+<span class="nc" id="L75">                .orElse(ResponseEntity.notFound().build());</span>
+    }
+    
+    /**
+     * Update bulk purchase record
+     */
+    @PutMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;?&gt; updateBulkPurchase(@PathVariable @org.springframework.lang.NonNull Long id, @Valid @RequestBody @org.springframework.lang.NonNull BulkPurchaseRequest request) {
+        try {
+<span class="nc" id="L84">            System.out.println(&quot;Received update request for bulk purchase ID: &quot; + id);</span>
+<span class="nc" id="L85">            System.out.println(&quot;Request details: &quot; + request);</span>
+
+<span class="nc" id="L87">            BulkPurchaseResponse response = bulkPurchaseService.updateBulkPurchase(id, request);</span>
+<span class="nc" id="L88">            System.out.println(&quot;Bulk purchase updated successfully: &quot; + response);</span>
+<span class="nc" id="L89">            return ResponseEntity.ok(response);</span>
+<span class="nc" id="L90">        } catch (RuntimeException e) {</span>
+<span class="nc" id="L91">            System.err.println(&quot;Business logic error: &quot; + e.getMessage());</span>
+<span class="nc" id="L92">            return ResponseEntity.badRequest().body(new ErrorResponse(&quot;BAD_REQUEST&quot;, e.getMessage()));</span>
+<span class="nc" id="L93">        } catch (Exception e) {</span>
+<span class="nc" id="L94">            System.err.println(&quot;Unexpected error: &quot; + e.getMessage());</span>
+<span class="nc" id="L95">            e.printStackTrace();</span>
+<span class="nc" id="L96">            return ResponseEntity.internalServerError().body(new ErrorResponse(&quot;INTERNAL_ERROR&quot;, e.getMessage()));</span>
+        }
+    }
+
+    /**
+     * Delete bulk purchase record
+     */
+    @DeleteMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;?&gt; deleteBulkPurchase(@PathVariable @org.springframework.lang.NonNull Long id) {
+        try {
+<span class="nc" id="L106">            System.out.println(&quot;Attempting to delete bulk purchase with ID: &quot; + id);</span>
+<span class="nc" id="L107">            bulkPurchaseService.deleteBulkPurchase(id);</span>
+<span class="nc" id="L108">            System.out.println(&quot;Bulk purchase deleted successfully&quot;);</span>
+<span class="nc" id="L109">            return ResponseEntity.ok(&quot;Bulk purchase deleted successfully&quot;);</span>
+<span class="nc" id="L110">        } catch (RuntimeException e) {</span>
+<span class="nc" id="L111">            System.err.println(&quot;Bulk purchase not found: &quot; + e.getMessage());</span>
+<span class="nc" id="L112">            return ResponseEntity.notFound().build();</span>
+<span class="nc" id="L113">        } catch (Exception e) {</span>
+<span class="nc" id="L114">            System.err.println(&quot;Error deleting bulk purchase: &quot; + e.getMessage());</span>
+<span class="nc" id="L115">            e.printStackTrace();</span>
+<span class="nc" id="L116">            return ResponseEntity.internalServerError().body(new ErrorResponse(&quot;INTERNAL_ERROR&quot;, e.getMessage()));</span>
+        }
+    }
+
+    /**
+     * Search bulk purchases with filters
+     */
+    @GetMapping(&quot;/search&quot;)
+    public ResponseEntity&lt;List&lt;BulkPurchaseResponse&gt;&gt; searchBulkPurchases(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo,
+            @RequestParam(required = false) String supplierName,
+            @RequestParam(required = false) String purchaseBillNo,
+            @RequestParam(required = false) String branchName) {
+        
+<span class="nc" id="L131">        List&lt;BulkPurchaseResponse&gt; bulkPurchases = bulkPurchaseService.searchBulkPurchases(</span>
+<span class="nc" id="L132">            dateFrom, dateTo, supplierName, purchaseBillNo, branchName</span>
+        );
+        
+<span class="nc" id="L135">        return ResponseEntity.ok(bulkPurchases);</span>
+    }
+    
+    /**
+     * Get bulk purchases by date range
+     */
+    @GetMapping(&quot;/date-range&quot;)
+    public ResponseEntity&lt;List&lt;BulkPurchaseResponse&gt;&gt; getBulkPurchasesByDateRange(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+        
+<span class="nc" id="L146">        List&lt;BulkPurchaseResponse&gt; bulkPurchases = bulkPurchaseService.getBulkPurchasesByDateRange(startDate, endDate);</span>
+<span class="nc" id="L147">        return ResponseEntity.ok(bulkPurchases);</span>
+    }
+    
+    /**
+     * Get bulk purchases by branch
+     */
+    @GetMapping(&quot;/branch/{branch}&quot;)
+    public ResponseEntity&lt;List&lt;BulkPurchaseResponse&gt;&gt; getBulkPurchasesByBranch(@PathVariable String branch) {
+<span class="nc" id="L155">        List&lt;BulkPurchaseResponse&gt; bulkPurchases = bulkPurchaseService.getBulkPurchasesByBranch(branch);</span>
+<span class="nc" id="L156">        return ResponseEntity.ok(bulkPurchases);</span>
+    }
+    
+    /**
+     * Get bulk purchases by supplier
+     */
+    @GetMapping(&quot;/supplier/{supplierName}&quot;)
+    public ResponseEntity&lt;List&lt;BulkPurchaseResponse&gt;&gt; getBulkPurchasesBySupplier(@PathVariable String supplierName) {
+<span class="nc" id="L164">        List&lt;BulkPurchaseResponse&gt; bulkPurchases = bulkPurchaseService.getBulkPurchasesBySupplier(supplierName);</span>
+<span class="nc" id="L165">        return ResponseEntity.ok(bulkPurchases);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

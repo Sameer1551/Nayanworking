@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PurchaseHistoryService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.service</a> &gt; <span class="el_source">PurchaseHistoryService.java</span></div><h1>PurchaseHistoryService.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.service;
+
+import com.nayaneyecare.dto.PurchaseHistoryDTO;
+import com.nayaneyecare.entity.Purchase;
+import com.nayaneyecare.entity.BulkPurchase;
+import com.nayaneyecare.entity.PurchaseItem;
+import com.nayaneyecare.repository.PurchaseRepository;
+import com.nayaneyecare.repository.BulkPurchaseRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+/**
+ * Service for unified purchase history combining both single purchases and bulk purchases.
+ * All methods automatically filter by the current supplier's unique key.
+ */
+@Service
+<span class="fc" id="L21">public class PurchaseHistoryService {</span>
+
+    @Autowired
+    private PurchaseRepository purchaseRepository;
+
+    @Autowired
+    private BulkPurchaseRepository bulkPurchaseRepository;
+
+    /**
+     * Get all purchase history from both single purchases and bulk purchases.
+     * Items are expanded from bulk purchases to individual line items.
+     * Combined results are sorted by date (latest first).
+     * Automatically filtered by the current supplier's unique key.
+     */
+    public List&lt;PurchaseHistoryDTO&gt; getPurchaseHistory(String uniqueKey) {
+<span class="nc" id="L36">        List&lt;PurchaseHistoryDTO&gt; history = new ArrayList&lt;&gt;();</span>
+
+        // Add single purchases filtered by unique key
+<span class="nc" id="L39">        List&lt;Purchase&gt; purchases = purchaseRepository.findAllByUniqueKey(uniqueKey);</span>
+<span class="nc bnc" id="L40" title="All 2 branches missed.">        for (Purchase p : purchases) {</span>
+<span class="nc" id="L41">            history.add(convertPurchaseToDTO(p));</span>
+        }
+
+        // Add bulk purchase items (expanded to individual records) filtered by unique key
+<span class="nc" id="L45">        List&lt;BulkPurchase&gt; bulkPurchases = bulkPurchaseRepository.findAllWithPurchaseItems(uniqueKey);</span>
+<span class="nc bnc" id="L46" title="All 2 branches missed.">        for (BulkPurchase bulk : bulkPurchases) {</span>
+<span class="nc bnc" id="L47" title="All 2 branches missed.">            if (bulk.getPurchaseItems() != null) {</span>
+<span class="nc bnc" id="L48" title="All 2 branches missed.">                for (PurchaseItem item : bulk.getPurchaseItems()) {</span>
+<span class="nc" id="L49">                    history.add(convertBulkPurchaseItemToDTO(bulk, item));</span>
+                }
+            }
+        }
+
+        // Sort by date (latest first)
+<span class="nc" id="L55">        history.sort(Comparator.comparing(</span>
+<span class="nc" id="L56">                PurchaseHistoryDTO::getPurchaseDate,</span>
+<span class="nc" id="L57">                Comparator.nullsLast(Comparator.naturalOrder())</span>
+<span class="nc" id="L58">        ).reversed());</span>
+
+<span class="nc" id="L60">        return history;</span>
+    }
+
+    /**
+     * Get global purchase history (all records, no filtering) - for ADMIN bypass.
+     */
+    public List&lt;PurchaseHistoryDTO&gt; getGlobalPurchaseHistory() {
+<span class="nc" id="L67">        List&lt;PurchaseHistoryDTO&gt; history = new ArrayList&lt;&gt;();</span>
+
+<span class="nc" id="L69">        List&lt;Purchase&gt; purchases = purchaseRepository.findAll();</span>
+<span class="nc bnc" id="L70" title="All 2 branches missed.">        for (Purchase p : purchases) {</span>
+<span class="nc" id="L71">            history.add(convertPurchaseToDTO(p));</span>
+        }
+
+<span class="nc" id="L74">        List&lt;BulkPurchase&gt; bulkPurchases = bulkPurchaseRepository.findAllWithItems();</span>
+<span class="nc bnc" id="L75" title="All 2 branches missed.">        for (BulkPurchase bulk : bulkPurchases) {</span>
+<span class="nc bnc" id="L76" title="All 2 branches missed.">            if (bulk.getPurchaseItems() != null) {</span>
+<span class="nc bnc" id="L77" title="All 2 branches missed.">                for (PurchaseItem item : bulk.getPurchaseItems()) {</span>
+<span class="nc" id="L78">                    history.add(convertBulkPurchaseItemToDTO(bulk, item));</span>
+                }
+            }
+        }
+
+<span class="nc" id="L83">        history.sort(Comparator.comparing(</span>
+<span class="nc" id="L84">                PurchaseHistoryDTO::getPurchaseDate,</span>
+<span class="nc" id="L85">                Comparator.nullsLast(Comparator.naturalOrder())</span>
+<span class="nc" id="L86">        ).reversed());</span>
+
+<span class="nc" id="L88">        return history;</span>
+    }
+
+    /**
+     * Convert a single Purchase entity to PurchaseHistoryDTO.
+     */
+    private PurchaseHistoryDTO convertPurchaseToDTO(Purchase p) {
+<span class="nc" id="L95">        PurchaseHistoryDTO dto = new PurchaseHistoryDTO();</span>
+<span class="nc" id="L96">        dto.setRecordType(&quot;SINGLE&quot;);</span>
+<span class="nc" id="L97">        dto.setId(p.getId());</span>
+<span class="nc" id="L98">        dto.setParentId(p.getId());</span>
+<span class="nc" id="L99">        dto.setItemId(null);</span>
+<span class="nc" id="L100">        dto.setPurchaseBillNo(p.getPurchaseBillNo());</span>
+<span class="nc" id="L101">        dto.setPurchaseDate(p.getPurchaseDate());</span>
+<span class="nc" id="L102">        dto.setBranch(p.getBranch());</span>
+<span class="nc" id="L103">        dto.setMaterialName(p.getMaterialName());</span>
+<span class="nc" id="L104">        dto.setProductCode(p.getProductCode());</span>
+<span class="nc" id="L105">        dto.setProductDescription(p.getProductDescription());</span>
+<span class="nc bnc" id="L106" title="All 2 branches missed.">        dto.setCategory(p.getCategory() != null ? p.getCategory().name() : null);</span>
+<span class="nc" id="L107">        dto.setSubcategory(p.getSubcategory());</span>
+<span class="nc" id="L108">        dto.setHsn(p.getHsn());</span>
+<span class="nc" id="L109">        dto.setQuantity(p.getQuantity());</span>
+<span class="nc" id="L110">        dto.setPurchasePrice(p.getPurchasePrice());</span>
+<span class="nc" id="L111">        dto.setInputGSTPercent(p.getInputGSTPercent());</span>
+<span class="nc" id="L112">        dto.setInputGSTAmount(p.getInputGSTAmount());</span>
+<span class="nc" id="L113">        dto.setTotalAmount(p.getTotalAmount());</span>
+<span class="nc" id="L114">        dto.setSupplierName(p.getSupplierName());</span>
+<span class="nc" id="L115">        dto.setSupplierAddress(p.getSupplierAddress());</span>
+<span class="nc" id="L116">        dto.setSupplierGstin(p.getSupplierGstin());</span>
+<span class="nc" id="L117">        dto.setRemarks(p.getRemarks());</span>
+
+        // Conditional fields
+<span class="nc" id="L120">        dto.setColor(p.getColor());</span>
+<span class="nc" id="L121">        dto.setSize(p.getSize());</span>
+<span class="nc" id="L122">        dto.setType(p.getType());</span>
+<span class="nc" id="L123">        dto.setGender(p.getGender());</span>
+<span class="nc" id="L124">        dto.setShape(p.getShape());</span>
+<span class="nc" id="L125">        dto.setMaterial(p.getMaterial());</span>
+<span class="nc" id="L126">        dto.setTempleDetails(p.getTempleDetails());</span>
+<span class="nc" id="L127">        dto.setBridgeSize(p.getBridgeSize());</span>
+<span class="nc" id="L128">        dto.setLensDetail(p.getLensDetail());</span>
+<span class="nc" id="L129">        dto.setLensCoating(p.getLensCoating());</span>
+<span class="nc" id="L130">        dto.setDesign(p.getDesign());</span>
+<span class="nc" id="L131">        dto.setLensIndex(p.getLensIndex());</span>
+<span class="nc" id="L132">        dto.setLensNumber(p.getLensNumber());</span>
+<span class="nc" id="L133">        dto.setLensAddition(p.getLensAddition());</span>
+<span class="nc" id="L134">        dto.setLensAxis(p.getLensAxis());</span>
+<span class="nc" id="L135">        dto.setLensNumberRange(p.getLensNumberRange());</span>
+<span class="nc" id="L136">        dto.setLensProductName(p.getLensProductName());</span>
+<span class="nc" id="L137">        dto.setCt(p.getCt());</span>
+<span class="nc" id="L138">        dto.setBaseCurve(p.getBaseCurve());</span>
+<span class="nc" id="L139">        dto.setDiameter(p.getDiameter());</span>
+<span class="nc" id="L140">        dto.setModality(p.getModality());</span>
+<span class="nc" id="L141">        dto.setValidity(p.getValidity());</span>
+<span class="nc" id="L142">        dto.setWaterContent(p.getWaterContent());</span>
+<span class="nc" id="L143">        dto.setDkt(p.getDkt());</span>
+<span class="nc" id="L144">        dto.setSolutionName(p.getSolutionName());</span>
+<span class="nc" id="L145">        dto.setVariant(p.getVariant());</span>
+<span class="nc" id="L146">        dto.setPackingType(p.getPackingType());</span>
+<span class="nc" id="L147">        dto.setName(p.getName());</span>
+
+<span class="nc" id="L149">        return dto;</span>
+    }
+
+    /**
+     * Convert a BulkPurchase and its PurchaseItem to PurchaseHistoryDTO.
+     */
+    private PurchaseHistoryDTO convertBulkPurchaseItemToDTO(BulkPurchase bulk, PurchaseItem item) {
+<span class="nc" id="L156">        PurchaseHistoryDTO dto = new PurchaseHistoryDTO();</span>
+<span class="nc" id="L157">        dto.setRecordType(&quot;BULK&quot;);</span>
+<span class="nc" id="L158">        dto.setId(item.getId());</span>
+<span class="nc" id="L159">        dto.setParentId(bulk.getId());</span>
+<span class="nc" id="L160">        dto.setItemId(item.getId());</span>
+<span class="nc" id="L161">        dto.setPurchaseBillNo(bulk.getPurchaseBillNo());</span>
+<span class="nc" id="L162">        dto.setPurchaseDate(bulk.getPurchaseDate());</span>
+<span class="nc" id="L163">        dto.setBranch(bulk.getBranch());</span>
+<span class="nc" id="L164">        dto.setMaterialName(item.getMaterialName());</span>
+<span class="nc" id="L165">        dto.setProductCode(item.getProductCode());</span>
+<span class="nc" id="L166">        dto.setProductDescription(item.getProductDescription());</span>
+<span class="nc bnc" id="L167" title="All 2 branches missed.">        dto.setCategory(item.getCategory() != null ? item.getCategory().name() : null);</span>
+<span class="nc" id="L168">        dto.setSubcategory(item.getSubcategory());</span>
+<span class="nc" id="L169">        dto.setHsn(item.getHsn());</span>
+<span class="nc" id="L170">        dto.setQuantity(item.getQuantity());</span>
+<span class="nc" id="L171">        dto.setPurchasePrice(item.getPurchasePrice());</span>
+<span class="nc" id="L172">        dto.setInputGSTPercent(item.getInputGSTPercent());</span>
+<span class="nc" id="L173">        dto.setInputGSTAmount(item.getInputGSTAmount());</span>
+<span class="nc" id="L174">        dto.setTotalAmount(item.getTotalAmount());</span>
+<span class="nc" id="L175">        dto.setSupplierName(bulk.getSupplierName());</span>
+<span class="nc" id="L176">        dto.setSupplierAddress(bulk.getSupplierAddress());</span>
+<span class="nc" id="L177">        dto.setSupplierGstin(bulk.getSupplierGstin());</span>
+<span class="nc" id="L178">        dto.setRemarks(bulk.getRemarks());</span>
+
+        // Conditional fields
+<span class="nc" id="L181">        dto.setColor(item.getColor());</span>
+<span class="nc" id="L182">        dto.setSize(item.getSize());</span>
+<span class="nc" id="L183">        dto.setType(item.getType());</span>
+<span class="nc" id="L184">        dto.setGender(item.getGender());</span>
+<span class="nc" id="L185">        dto.setShape(item.getShape());</span>
+<span class="nc" id="L186">        dto.setMaterial(item.getMaterial());</span>
+<span class="nc" id="L187">        dto.setTempleDetails(item.getTempleDetails());</span>
+<span class="nc" id="L188">        dto.setBridgeSize(item.getBridgeSize());</span>
+<span class="nc" id="L189">        dto.setLensDetail(item.getLensDetail());</span>
+<span class="nc" id="L190">        dto.setLensCoating(item.getLensCoating());</span>
+<span class="nc" id="L191">        dto.setDesign(item.getDesign());</span>
+<span class="nc" id="L192">        dto.setLensIndex(item.getLensIndex());</span>
+<span class="nc" id="L193">        dto.setLensNumber(item.getLensNumber());</span>
+<span class="nc" id="L194">        dto.setLensAddition(item.getLensAddition());</span>
+<span class="nc" id="L195">        dto.setLensAxis(item.getLensAxis());</span>
+<span class="nc" id="L196">        dto.setLensNumberRange(item.getLensNumberRange());</span>
+<span class="nc" id="L197">        dto.setLensProductName(item.getLensProductName());</span>
+<span class="nc" id="L198">        dto.setCt(item.getCt());</span>
+<span class="nc" id="L199">        dto.setBaseCurve(item.getBaseCurve());</span>
+<span class="nc" id="L200">        dto.setDiameter(item.getDiameter());</span>
+<span class="nc" id="L201">        dto.setModality(item.getModality());</span>
+<span class="nc" id="L202">        dto.setValidity(item.getValidity());</span>
+<span class="nc" id="L203">        dto.setWaterContent(item.getWaterContent());</span>
+<span class="nc" id="L204">        dto.setDkt(item.getDkt());</span>
+<span class="nc" id="L205">        dto.setSolutionName(item.getSolutionName());</span>
+<span class="nc" id="L206">        dto.setVariant(item.getVariant());</span>
+<span class="nc" id="L207">        dto.setPackingType(item.getPackingType());</span>
+<span class="nc" id="L208">        dto.setName(item.getName());</span>
+
+<span class="nc" id="L210">        return dto;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

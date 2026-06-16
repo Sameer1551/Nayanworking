@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SecurityLogger.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.service</a> &gt; <span class="el_source">SecurityLogger.java</span></div><h1>SecurityLogger.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.service;
+
+import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import java.util.HashMap;
+import java.util.Map;
+
+import static net.logstash.logback.argument.StructuredArguments.entries;
+
+/**
+ * PHASE 7: Structured JSON Logging.
+ * Centralized service to log security events (401, 403, 429) to security.json.
+ */
+@Service
+<span class="fc" id="L18">public class SecurityLogger {</span>
+
+    // Using a specific logger name configured in logback-spring.xml to route to JSON file
+<span class="fc" id="L21">    private static final Logger auditLogger = LoggerFactory.getLogger(&quot;SECURITY_AUDIT&quot;);</span>
+
+    public void logSecurityEvent(String action, String ip, String path, String details, String userAgent) {
+<span class="nc" id="L24">        Map&lt;String, Object&gt; logData = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L25">        logData.put(&quot;action&quot;, action);</span>
+<span class="nc" id="L26">        logData.put(&quot;ip&quot;, ip);</span>
+<span class="nc" id="L27">        logData.put(&quot;path&quot;, path);</span>
+<span class="nc" id="L28">        logData.put(&quot;details&quot;, details);</span>
+<span class="nc bnc" id="L29" title="All 2 branches missed.">        logData.put(&quot;userAgent&quot;, userAgent != null ? userAgent : &quot;Unknown&quot;);</span>
+<span class="nc" id="L30">        logData.put(&quot;event_type&quot;, &quot;security&quot;);</span>
+
+        // The 'entries' method from Logstash encoder appends the map as JSON fields
+<span class="nc" id="L33">        auditLogger.info(&quot;Security Event: {}&quot;, action, entries(logData));</span>
+<span class="nc" id="L34">    }</span>
+
+    public void logRequestError(HttpServletRequest request, String action, String details) {
+<span class="nc bnc" id="L37" title="All 2 branches missed.">        if (request == null) return;</span>
+        
+<span class="nc" id="L39">        String ip = getClientIP(request);</span>
+<span class="nc" id="L40">        String path = request.getRequestURI();</span>
+<span class="nc" id="L41">        String userAgent = request.getHeader(&quot;User-Agent&quot;);</span>
+        
+<span class="nc" id="L43">        logSecurityEvent(action, ip, path, details, userAgent);</span>
+<span class="nc" id="L44">    }</span>
+
+    private String getClientIP(HttpServletRequest request) {
+<span class="nc" id="L47">        String xfHeader = request.getHeader(&quot;X-Forwarded-For&quot;);</span>
+<span class="nc bnc" id="L48" title="All 4 branches missed.">        if (xfHeader == null || xfHeader.isEmpty()) {</span>
+<span class="nc" id="L49">            return request.getRemoteAddr();</span>
+        }
+<span class="nc" id="L51">        return xfHeader.split(&quot;,&quot;)[0].trim();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

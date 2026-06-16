@@ -3,9 +3,8 @@ package com.nayaneyecare.dto;
 public class AuthResponse {
     
     private String token;
-    private String type = "Bearer";
-    // PHASE 2: Refresh token included in login/refresh responses
     private String refreshToken;
+    private String type = "Bearer";
     private Long id;
     private String firstName;
     private String lastName;
@@ -17,9 +16,6 @@ public class AuthResponse {
     private String gstNumber;
     private String businessAddress;
     private String address;
-    
-    // PHASE 6: Login Tracking & "Wow" UI feature
-    private String lastLoginDetails;
     
     // Constructors
     public AuthResponse() {}
@@ -45,15 +41,7 @@ public class AuthResponse {
     public void setToken(String token) {
         this.token = token;
     }
-
-    public String getRefreshToken() {
-        return refreshToken;
-    }
-
-    public void setRefreshToken(String refreshToken) {
-        this.refreshToken = refreshToken;
-    }
-
+    
     public String getType() {
         return type;
     }
@@ -150,11 +138,11 @@ public class AuthResponse {
         this.address = address;
     }
 
-    public String getLastLoginDetails() {
-        return lastLoginDetails;
+    public String getRefreshToken() {
+        return refreshToken;
     }
 
-    public void setLastLoginDetails(String lastLoginDetails) {
-        this.lastLoginDetails = lastLoginDetails;
+    public void setRefreshToken(String refreshToken) {
+        this.refreshToken = refreshToken;
     }
 }

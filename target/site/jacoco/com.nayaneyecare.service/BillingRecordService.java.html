@@ -1,0 +1,621 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BillingRecordService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.service</a> &gt; <span class="el_source">BillingRecordService.java</span></div><h1>BillingRecordService.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.service;
+
+import com.nayaneyecare.dto.BillingRecordSaveResult;
+import com.nayaneyecare.entity.BillingRecord;
+import com.nayaneyecare.entity.BillingProduct;
+import com.nayaneyecare.entity.Customer;
+import com.nayaneyecare.entity.InventoryItem;
+import com.nayaneyecare.repository.BillingRecordRepository;
+import com.nayaneyecare.repository.CustomerRepository;
+import com.nayaneyecare.repository.InventoryItemRepository;
+import com.nayaneyecare.util.SecurityUtils;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.Set;
+
+/**
+ * Service for managing billing records with row-level data isolation.
+ * All methods automatically filter by the current supplier's unique key.
+ */
+@Service
+public class BillingRecordService {
+
+    private final BillingRecordRepository billingRecordRepository;
+    private final CustomerRepository customerRepository;
+    private final InventoryItemRepository inventoryItemRepository;
+
+<span class="fc" id="L37">    public BillingRecordService(BillingRecordRepository billingRecordRepository,</span>
+                                CustomerRepository customerRepository,
+                                InventoryItemRepository inventoryItemRepository) {
+<span class="fc" id="L40">        this.billingRecordRepository = billingRecordRepository;</span>
+<span class="fc" id="L41">        this.customerRepository = customerRepository;</span>
+<span class="fc" id="L42">        this.inventoryItemRepository = inventoryItemRepository;</span>
+<span class="fc" id="L43">    }</span>
+
+    /**
+     * Gets all billing records for the current supplier.
+     */
+    public List&lt;BillingRecord&gt; getAllBillingRecords() {
+<span class="nc bnc" id="L49" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L50">            return billingRecordRepository.queryAllGlobal();</span>
+        }
+<span class="nc" id="L52">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L53">        return billingRecordRepository.findAllByUniqueKey(uniqueKey);</span>
+    }
+
+    /**
+     * Gets a billing record by ID with data isolation check.
+     */
+    public Optional&lt;BillingRecord&gt; getBillingRecordById(Long id) {
+<span class="nc bnc" id="L60" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L61">            return billingRecordRepository.findById(id);</span>
+        }
+<span class="nc" id="L63">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L64">        return billingRecordRepository.findById(id)</span>
+<span class="nc" id="L65">                .filter(record -&gt; uniqueKey.equals(record.getUniqueKey()));</span>
+    }
+
+    /**
+     * Gets a billing record by bill number with data isolation check.
+     */
+    public Optional&lt;BillingRecord&gt; getBillingRecordByBillNumber(String billNumber) {
+<span class="nc bnc" id="L72" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L73">            return billingRecordRepository.findByBillNumberWithProductsGlobal(billNumber);</span>
+        }
+<span class="nc" id="L75">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L76">        return billingRecordRepository.findByBillNumberWithProducts(billNumber, uniqueKey);</span>
+    }
+
+    public List&lt;BillingRecord&gt; getBillingRecordsByBranch(String branchCode) {
+<span class="nc bnc" id="L80" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L81">            return billingRecordRepository.queryAllGlobal();</span>
+        }
+<span class="nc" id="L83">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L84">        return billingRecordRepository.findByBranchCodeAndUniqueKey(branchCode, uniqueKey);</span>
+    }
+
+    public List&lt;BillingRecord&gt; getBillingRecordsByBranchName(String branchName) {
+<span class="nc bnc" id="L88" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L89">            return billingRecordRepository.queryAllGlobal();</span>
+        }
+<span class="nc" id="L91">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L92">        return billingRecordRepository.findByBranchNameAndUniqueKey(branchName, uniqueKey);</span>
+    }
+
+    public List&lt;BillingRecord&gt; getBillingRecordsByCustomerContact(String customerContact) {
+<span class="nc bnc" id="L96" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L97">            return billingRecordRepository.queryAllGlobal();</span>
+        }
+<span class="nc" id="L99">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L100">        return billingRecordRepository.findByCustomerContactAndUniqueKey(customerContact, uniqueKey);</span>
+    }
+
+    public List&lt;BillingRecord&gt; getBillingRecordsByCustomerName(String customerName) {
+<span class="nc bnc" id="L104" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L105">            return billingRecordRepository.queryAllGlobal();</span>
+        }
+<span class="nc" id="L107">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L108">        return billingRecordRepository.findByCustomerNameContainingIgnoreCaseAndUniqueKey(customerName, uniqueKey);</span>
+    }
+
+    public List&lt;BillingRecord&gt; getBillingRecordsByDateRange(LocalDate startDate, LocalDate endDate) {
+<span class="nc bnc" id="L112" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L113">            return billingRecordRepository.findByYearWithProductsGlobal(startDate, endDate);</span>
+        }
+<span class="nc" id="L115">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L116">        return billingRecordRepository.findByDateRange(startDate, endDate, uniqueKey);</span>
+    }
+
+    public List&lt;BillingRecord&gt; getBillingRecordsByAmountRange(BigDecimal minAmount, BigDecimal maxAmount) {
+<span class="nc bnc" id="L120" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L121">            return billingRecordRepository.queryAllGlobal();</span>
+        }
+<span class="nc" id="L123">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L124">        return billingRecordRepository.findByAmountRange(minAmount, maxAmount, uniqueKey);</span>
+    }
+
+    public List&lt;BillingRecord&gt; getBillingRecordsByPaymentStatus(String status) {
+<span class="nc bnc" id="L128" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L129">            return billingRecordRepository.queryAllGlobal();</span>
+        }
+<span class="nc" id="L131">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L132">        return billingRecordRepository.findByPaymentStatus(status, uniqueKey);</span>
+    }
+
+    public List&lt;BillingRecord&gt; getCustomerBillingHistory(String mobileNo) {
+<span class="nc bnc" id="L136" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L137">            return billingRecordRepository.queryAllGlobal();</span>
+        }
+<span class="nc" id="L139">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L140">        return billingRecordRepository.findCustomerBillingHistory(mobileNo, uniqueKey);</span>
+    }
+
+    public String getTotalRevenueForPeriod(LocalDate startDate, LocalDate endDate) {
+<span class="nc bnc" id="L144" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L145">            BigDecimal revenue = billingRecordRepository.getTotalRevenueForPeriodGlobal(startDate, endDate);</span>
+<span class="nc bnc" id="L146" title="All 2 branches missed.">            return revenue != null ? revenue.toPlainString() : &quot;0&quot;;</span>
+        }
+<span class="nc" id="L148">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L149">        BigDecimal revenue = billingRecordRepository.getTotalRevenueForPeriod(startDate, endDate, uniqueKey);</span>
+<span class="nc bnc" id="L150" title="All 2 branches missed.">        return revenue != null ? revenue.toPlainString() : &quot;0&quot;;</span>
+    }
+
+    public Long getTotalBillsForPeriod(LocalDate startDate, LocalDate endDate) {
+<span class="nc bnc" id="L154" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L155">            return billingRecordRepository.getTotalBillsForPeriodGlobal(startDate, endDate);</span>
+        }
+<span class="nc" id="L157">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L158">        return billingRecordRepository.getTotalBillsForPeriod(startDate, endDate, uniqueKey);</span>
+    }
+
+    public List&lt;BillingRecord&gt; getBillingRecordsByYear(int year) {
+<span class="nc bnc" id="L162" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L163">            LocalDate startDate = LocalDate.of(year, 1, 1);</span>
+<span class="nc" id="L164">            LocalDate endDate = LocalDate.of(year, 12, 31);</span>
+<span class="nc" id="L165">            return billingRecordRepository.findByYearWithProductsGlobal(startDate, endDate);</span>
+        }
+<span class="nc" id="L167">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L168">        LocalDate startDate = LocalDate.of(year, 1, 1);</span>
+<span class="nc" id="L169">        LocalDate endDate = LocalDate.of(year, 12, 31);</span>
+<span class="nc" id="L170">        return billingRecordRepository.findByYearWithProducts(startDate, endDate, uniqueKey);</span>
+    }
+
+    public List&lt;BillingRecord&gt; getAllBillingRecordsWithProducts() {
+<span class="nc bnc" id="L174" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L175">            return billingRecordRepository.queryAllGlobalWithProducts();</span>
+        }
+<span class="nc" id="L177">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L178">        return billingRecordRepository.findAllWithProducts(uniqueKey);</span>
+    }
+
+    /**
+     * Creates a billing record with automatic unique key assignment and data isolation.
+     */
+    @Transactional
+    public BillingRecordSaveResult createBillingRecord(BillingRecord billingRecord) {
+<span class="nc" id="L186">        String uniqueKey = SecurityUtils.getEffectiveWriteKey();</span>
+
+        // DUPLICATE PREVENTION: If bill number already exists for this supplier, return existing record
+<span class="nc bnc" id="L189" title="All 2 branches missed.">        List&lt;BillingRecord&gt; existingList = SecurityUtils.isAdmin() </span>
+<span class="nc" id="L190">                ? billingRecordRepository.findByBillNumberWithProductsGlobal(billingRecord.getBillNumber()).map(List::of).orElse(List.of())</span>
+<span class="nc" id="L191">                : billingRecordRepository.findByBillNumberAndUniqueKey(billingRecord.getBillNumber(), uniqueKey);</span>
+<span class="nc bnc" id="L192" title="All 4 branches missed.">        if (existingList != null &amp;&amp; !existingList.isEmpty()) {</span>
+<span class="nc" id="L193">            BillingRecord existing = existingList.get(0);</span>
+<span class="nc" id="L194">            System.out.println(&quot;Billing record already exists with bill number: &quot; + billingRecord.getBillNumber()</span>
+<span class="nc" id="L195">                    + &quot; for supplier: &quot; + uniqueKey);</span>
+<span class="nc" id="L196">            return new BillingRecordSaveResult(existing, true);</span>
+        }
+
+        // Stamp unique key on billing record
+<span class="nc" id="L200">        billingRecord.setUniqueKey(uniqueKey);</span>
+
+        // Stamp unique key on all products
+<span class="nc bnc" id="L203" title="All 2 branches missed.">        if (billingRecord.getProducts() != null) {</span>
+<span class="nc bnc" id="L204" title="All 2 branches missed.">            for (BillingProduct product : billingRecord.getProducts()) {</span>
+<span class="nc" id="L205">                product.setUniqueKey(uniqueKey);</span>
+            }
+        }
+
+        // Upsert customer: find by mobile, else create new from billing data
+<span class="nc" id="L210">        String mobile = billingRecord.getCustomerContact();</span>
+<span class="nc" id="L211">        Customer customer = null;</span>
+
+<span class="nc bnc" id="L213" title="All 4 branches missed.">        if (mobile != null &amp;&amp; !mobile.isBlank()) {</span>
+<span class="nc bnc" id="L214" title="All 2 branches missed.">            Optional&lt;Customer&gt; customerOpt = SecurityUtils.isAdmin()</span>
+<span class="nc" id="L215">                    ? customerRepository.findByMobileNo(mobile)</span>
+<span class="nc" id="L216">                    : customerRepository.findByMobileNoAndUniqueKey(mobile, uniqueKey);</span>
+<span class="nc bnc" id="L217" title="All 2 branches missed.">            if (customerOpt.isPresent()) {</span>
+<span class="nc" id="L218">                customer = customerOpt.get();</span>
+<span class="nc bnc" id="L219" title="All 4 branches missed.">                if (customer.getFullName() == null || customer.getFullName().isBlank()) {</span>
+<span class="nc" id="L220">                    customer.setFullName(billingRecord.getCustomerName());</span>
+                }
+<span class="nc bnc" id="L222" title="All 4 branches missed.">                if ((customer.getEmail() == null || customer.getEmail().isBlank())</span>
+<span class="nc bnc" id="L223" title="All 2 branches missed.">                        &amp;&amp; billingRecord.getCustomerEmail() != null</span>
+<span class="nc bnc" id="L224" title="All 2 branches missed.">                        &amp;&amp; !billingRecord.getCustomerEmail().isBlank()) {</span>
+<span class="nc" id="L225">                    customer.setEmail(billingRecord.getCustomerEmail());</span>
+                }
+<span class="nc bnc" id="L227" title="All 4 branches missed.">                if ((customer.getAddress() == null || customer.getAddress().isBlank())</span>
+<span class="nc bnc" id="L228" title="All 2 branches missed.">                        &amp;&amp; billingRecord.getCustomerAddress() != null) {</span>
+<span class="nc" id="L229">                    customer.setAddress(billingRecord.getCustomerAddress());</span>
+                }
+<span class="nc bnc" id="L231" title="All 4 branches missed.">                if ((customer.getCity() == null || customer.getCity().isBlank())</span>
+<span class="nc bnc" id="L232" title="All 2 branches missed.">                        &amp;&amp; billingRecord.getCustomerAddress() != null) {</span>
+<span class="nc" id="L233">                    customer.setCity(deriveCityFromAddress(billingRecord.getCustomerAddress()));</span>
+                }
+<span class="nc" id="L235">                updateCustomerBillingInfo(customer, billingRecord.getBillNumber(),</span>
+<span class="nc" id="L236">                        billingRecord.getBillDate().toString(),</span>
+<span class="nc" id="L237">                        billingRecord.getFinalPayable().doubleValue());</span>
+<span class="nc" id="L238">            } else {</span>
+<span class="nc" id="L239">                customer = new Customer();</span>
+<span class="nc" id="L240">                customer.setUniqueKey(uniqueKey);</span>
+<span class="nc" id="L241">                customer.setBranchName(billingRecord.getBranchName());</span>
+<span class="nc" id="L242">                customer.setBranchCode(billingRecord.getBranchCode());</span>
+<span class="nc" id="L243">                customer.setTitle(&quot;-&quot;);</span>
+<span class="nc" id="L244">                customer.setFullName(billingRecord.getCustomerName());</span>
+<span class="nc" id="L245">                customer.setMobileNo(mobile);</span>
+<span class="nc" id="L246">                String email = billingRecord.getCustomerEmail();</span>
+<span class="nc bnc" id="L247" title="All 4 branches missed.">                customer.setEmail((email != null &amp;&amp; !email.isBlank()) ? email : null);</span>
+<span class="nc" id="L248">                customer.setAddress(billingRecord.getCustomerAddress());</span>
+<span class="nc" id="L249">                customer.setCity(deriveCityFromAddress(billingRecord.getCustomerAddress()));</span>
+<span class="nc" id="L250">                customer.setSource(Customer.CustomerSource.BILLING_RECORD);</span>
+<span class="nc" id="L251">                customer.setVisitCount(1);</span>
+<span class="nc" id="L252">                double amount = billingRecord.getFinalPayable().doubleValue();</span>
+<span class="nc" id="L253">                customer.setTotalSpent(amount);</span>
+<span class="nc" id="L254">                customer.setAverageBillAmount(amount);</span>
+<span class="nc" id="L255">                customer.setLastBillNumber(billingRecord.getBillNumber());</span>
+<span class="nc" id="L256">                customer.setLastBillDate(billingRecord.getBillDate());</span>
+<span class="nc" id="L257">                customer.setLastVisitDate(billingRecord.getBillDate());</span>
+<span class="nc" id="L258">                customer.setDateOfVisit(billingRecord.getBillDate());</span>
+<span class="nc" id="L259">                customer = customerRepository.save(customer);</span>
+<span class="nc" id="L260">                System.out.println(&quot;Created new customer from billing: &quot; + customer.getFullName()</span>
+<span class="nc" id="L261">                        + &quot; (mobile: &quot; + mobile + &quot;, id: &quot; + customer.getId() + &quot;)&quot;);</span>
+            }
+<span class="nc" id="L263">        } else {</span>
+<span class="nc" id="L264">            System.out.println(&quot;WARNING: Billing record has no customer contact — skipping customer upsert for bill: &quot;</span>
+<span class="nc" id="L265">                    + billingRecord.getBillNumber());</span>
+        }
+
+<span class="nc bnc" id="L268" title="All 2 branches missed.">        if (customer != null) {</span>
+<span class="nc" id="L269">            billingRecord.setCustomer(customer);</span>
+        }
+
+        // Save billing record
+<span class="nc" id="L273">        BillingRecord savedBillingRecord = billingRecordRepository.save(billingRecord);</span>
+
+        // Reduce inventory for sold products
+<span class="nc" id="L276">        reduceInventoryFromSale(savedBillingRecord, uniqueKey);</span>
+
+<span class="nc" id="L278">        return new BillingRecordSaveResult(savedBillingRecord, false);</span>
+    }
+
+    private void reduceInventoryFromSale(BillingRecord billingRecord, String uniqueKey) {
+        try {
+<span class="nc" id="L283">            System.out.println(&quot;Reducing inventory from sale. Bill Number: &quot; + billingRecord.getBillNumber());</span>
+
+<span class="nc bnc" id="L285" title="All 4 branches missed.">            if (billingRecord.getProducts() == null || billingRecord.getProducts().isEmpty()) {</span>
+<span class="nc" id="L286">                System.out.println(&quot;No products in billing record to reduce from inventory&quot;);</span>
+<span class="nc" id="L287">                return;</span>
+            }
+
+<span class="nc bnc" id="L290" title="All 2 branches missed.">            for (BillingProduct product : billingRecord.getProducts()) {</span>
+<span class="nc" id="L291">                reduceInventoryForProduct(product, uniqueKey);</span>
+            }
+
+<span class="nc" id="L294">            System.out.println(&quot;Inventory reduced successfully for sale&quot;);</span>
+<span class="nc" id="L295">        } catch (Exception e) {</span>
+<span class="nc" id="L296">            System.err.println(&quot;Error reducing inventory from sale: &quot; + e.getMessage());</span>
+<span class="nc" id="L297">            e.printStackTrace();</span>
+        }
+<span class="nc" id="L299">    }</span>
+
+    private void reduceInventoryForProduct(BillingProduct product, String uniqueKey) {
+        try {
+<span class="nc" id="L303">            Optional&lt;InventoryItem&gt; inventoryItemOpt = Optional.empty();</span>
+
+<span class="nc bnc" id="L305" title="All 4 branches missed.">            if (product.getProductCode() != null &amp;&amp; !product.getProductCode().isEmpty()) {</span>
+<span class="nc" id="L306">                inventoryItemOpt = inventoryItemRepository.findByProductCodeAndUniqueKey(</span>
+<span class="nc" id="L307">                        product.getProductCode(), uniqueKey);</span>
+            }
+
+<span class="nc bnc" id="L310" title="All 4 branches missed.">            if (!inventoryItemOpt.isPresent() &amp;&amp; product.getProductName() != null) {</span>
+<span class="nc" id="L311">                List&lt;InventoryItem&gt; items = inventoryItemRepository.findBySearchTerm(</span>
+<span class="nc" id="L312">                        product.getProductName(), uniqueKey);</span>
+<span class="nc bnc" id="L313" title="All 2 branches missed.">                if (!items.isEmpty()) {</span>
+<span class="nc" id="L314">                    inventoryItemOpt = Optional.of(items.get(0));</span>
+                }
+            }
+
+<span class="nc bnc" id="L318" title="All 2 branches missed.">            if (inventoryItemOpt.isPresent()) {</span>
+<span class="nc" id="L319">                InventoryItem inventoryItem = inventoryItemOpt.get();</span>
+<span class="nc bnc" id="L320" title="All 2 branches missed.">                Integer currentQuantity = inventoryItem.getQuantity() != null ? inventoryItem.getQuantity() : 0;</span>
+<span class="nc bnc" id="L321" title="All 2 branches missed.">                Integer soldQuantity = product.getQuantity() != null ? product.getQuantity() : 1;</span>
+<span class="nc" id="L322">                Integer newQuantity = Math.max(0, currentQuantity - soldQuantity);</span>
+
+<span class="nc" id="L324">                inventoryItem.setQuantity(newQuantity);</span>
+<span class="nc" id="L325">                inventoryItemRepository.save(inventoryItem);</span>
+
+<span class="nc" id="L327">                System.out.println(&quot;Reduced inventory for &quot; + product.getProductName()</span>
+<span class="nc" id="L328">                        + &quot;: &quot; + currentQuantity + &quot; -&gt; &quot; + newQuantity + &quot; (sold: &quot; + soldQuantity + &quot;)&quot;);</span>
+
+<span class="nc bnc" id="L330" title="All 2 branches missed.">                if (newQuantity &lt;= inventoryItem.getMinimumStock()) {</span>
+<span class="nc" id="L331">                    System.out.println(&quot;WARNING: Low stock for &quot; + product.getProductName()</span>
+<span class="nc" id="L332">                            + &quot;. Current: &quot; + newQuantity + &quot;, Minimum: &quot; + inventoryItem.getMinimumStock());</span>
+                }
+<span class="nc" id="L334">            } else {</span>
+<span class="nc" id="L335">                System.out.println(&quot;WARNING: No inventory item found for product: &quot;</span>
+<span class="nc" id="L336">                        + product.getProductName() + &quot; (Code: &quot; + product.getProductCode() + &quot;)&quot;);</span>
+            }
+<span class="nc" id="L338">        } catch (Exception e) {</span>
+<span class="nc" id="L339">            System.err.println(&quot;Error reducing inventory for product &quot; + product.getProductName() + &quot;: &quot; + e.getMessage());</span>
+<span class="nc" id="L340">            e.printStackTrace();</span>
+        }
+<span class="nc" id="L342">    }</span>
+
+    public Optional&lt;BillingRecord&gt; updateBillingRecord(Long id, BillingRecord billingRecordDetails) {
+<span class="nc" id="L345">        String uniqueKey = SecurityUtils.getEffectiveWriteKey();</span>
+<span class="nc" id="L346">        Optional&lt;BillingRecord&gt; billingRecordOpt = billingRecordRepository.findById(id)</span>
+<span class="nc bnc" id="L347" title="All 4 branches missed.">                .filter(record -&gt; SecurityUtils.isAdmin() || uniqueKey.equals(record.getUniqueKey()));</span>
+
+<span class="nc bnc" id="L349" title="All 2 branches missed.">        if (billingRecordOpt.isPresent()) {</span>
+<span class="nc" id="L350">            BillingRecord billingRecord = billingRecordOpt.get();</span>
+
+<span class="nc bnc" id="L352" title="All 2 branches missed.">            if (billingRecordDetails.getBillNumber() != null) {</span>
+<span class="nc" id="L353">                billingRecord.setBillNumber(billingRecordDetails.getBillNumber());</span>
+            }
+<span class="nc bnc" id="L355" title="All 2 branches missed.">            if (billingRecordDetails.getBillDate() != null) {</span>
+<span class="nc" id="L356">                billingRecord.setBillDate(billingRecordDetails.getBillDate());</span>
+            }
+<span class="nc bnc" id="L358" title="All 2 branches missed.">            if (billingRecordDetails.getBranchCode() != null) {</span>
+<span class="nc" id="L359">                billingRecord.setBranchCode(billingRecordDetails.getBranchCode());</span>
+            }
+<span class="nc bnc" id="L361" title="All 2 branches missed.">            if (billingRecordDetails.getBranchName() != null) {</span>
+<span class="nc" id="L362">                billingRecord.setBranchName(billingRecordDetails.getBranchName());</span>
+            }
+<span class="nc bnc" id="L364" title="All 2 branches missed.">            if (billingRecordDetails.getCustomerName() != null) {</span>
+<span class="nc" id="L365">                billingRecord.setCustomerName(billingRecordDetails.getCustomerName());</span>
+            }
+<span class="nc bnc" id="L367" title="All 2 branches missed.">            if (billingRecordDetails.getCustomerContact() != null) {</span>
+<span class="nc" id="L368">                billingRecord.setCustomerContact(billingRecordDetails.getCustomerContact());</span>
+            }
+<span class="nc bnc" id="L370" title="All 2 branches missed.">            if (billingRecordDetails.getCustomerEmail() != null) {</span>
+<span class="nc" id="L371">                billingRecord.setCustomerEmail(billingRecordDetails.getCustomerEmail());</span>
+            }
+<span class="nc bnc" id="L373" title="All 2 branches missed.">            if (billingRecordDetails.getCustomerAddress() != null) {</span>
+<span class="nc" id="L374">                billingRecord.setCustomerAddress(billingRecordDetails.getCustomerAddress());</span>
+            }
+<span class="nc bnc" id="L376" title="All 2 branches missed.">            if (billingRecordDetails.getLensPowerRight() != null) {</span>
+<span class="nc" id="L377">                billingRecord.setLensPowerRight(billingRecordDetails.getLensPowerRight());</span>
+            }
+<span class="nc bnc" id="L379" title="All 2 branches missed.">            if (billingRecordDetails.getLensPowerLeft() != null) {</span>
+<span class="nc" id="L380">                billingRecord.setLensPowerLeft(billingRecordDetails.getLensPowerLeft());</span>
+            }
+<span class="nc bnc" id="L382" title="All 2 branches missed.">            if (billingRecordDetails.getPd() != null) {</span>
+<span class="nc" id="L383">                billingRecord.setPd(billingRecordDetails.getPd());</span>
+            }
+<span class="nc bnc" id="L385" title="All 2 branches missed.">            if (billingRecordDetails.getSphRight() != null) {</span>
+<span class="nc" id="L386">                billingRecord.setSphRight(billingRecordDetails.getSphRight());</span>
+            }
+<span class="nc bnc" id="L388" title="All 2 branches missed.">            if (billingRecordDetails.getCylRight() != null) {</span>
+<span class="nc" id="L389">                billingRecord.setCylRight(billingRecordDetails.getCylRight());</span>
+            }
+<span class="nc bnc" id="L391" title="All 2 branches missed.">            if (billingRecordDetails.getAxisRight() != null) {</span>
+<span class="nc" id="L392">                billingRecord.setAxisRight(billingRecordDetails.getAxisRight());</span>
+            }
+<span class="nc bnc" id="L394" title="All 2 branches missed.">            if (billingRecordDetails.getPdRight() != null) {</span>
+<span class="nc" id="L395">                billingRecord.setPdRight(billingRecordDetails.getPdRight());</span>
+            }
+<span class="nc bnc" id="L397" title="All 2 branches missed.">            if (billingRecordDetails.getSphLeft() != null) {</span>
+<span class="nc" id="L398">                billingRecord.setSphLeft(billingRecordDetails.getSphLeft());</span>
+            }
+<span class="nc bnc" id="L400" title="All 2 branches missed.">            if (billingRecordDetails.getCylLeft() != null) {</span>
+<span class="nc" id="L401">                billingRecord.setCylLeft(billingRecordDetails.getCylLeft());</span>
+            }
+<span class="nc bnc" id="L403" title="All 2 branches missed.">            if (billingRecordDetails.getAxisLeft() != null) {</span>
+<span class="nc" id="L404">                billingRecord.setAxisLeft(billingRecordDetails.getAxisLeft());</span>
+            }
+<span class="nc bnc" id="L406" title="All 2 branches missed.">            if (billingRecordDetails.getPdLeft() != null) {</span>
+<span class="nc" id="L407">                billingRecord.setPdLeft(billingRecordDetails.getPdLeft());</span>
+            }
+<span class="nc bnc" id="L409" title="All 2 branches missed.">            if (billingRecordDetails.getAdditionalNotes() != null) {</span>
+<span class="nc" id="L410">                billingRecord.setAdditionalNotes(billingRecordDetails.getAdditionalNotes());</span>
+            }
+<span class="nc bnc" id="L412" title="All 2 branches missed.">            if (billingRecordDetails.getSubtotal() != null) {</span>
+<span class="nc" id="L413">                billingRecord.setSubtotal(billingRecordDetails.getSubtotal());</span>
+            }
+<span class="nc bnc" id="L415" title="All 2 branches missed.">            if (billingRecordDetails.getTotalGst() != null) {</span>
+<span class="nc" id="L416">                billingRecord.setTotalGst(billingRecordDetails.getTotalGst());</span>
+            }
+<span class="nc bnc" id="L418" title="All 2 branches missed.">            if (billingRecordDetails.getAmount() != null) {</span>
+<span class="nc" id="L419">                billingRecord.setAmount(billingRecordDetails.getAmount());</span>
+            }
+<span class="nc bnc" id="L421" title="All 2 branches missed.">            if (billingRecordDetails.getDiscount() != null) {</span>
+<span class="nc" id="L422">                billingRecord.setDiscount(billingRecordDetails.getDiscount());</span>
+            }
+<span class="nc bnc" id="L424" title="All 2 branches missed.">            if (billingRecordDetails.getAdvancePaid() != null) {</span>
+<span class="nc" id="L425">                billingRecord.setAdvancePaid(billingRecordDetails.getAdvancePaid());</span>
+            }
+<span class="nc bnc" id="L427" title="All 2 branches missed.">            if (billingRecordDetails.getFinalPayable() != null) {</span>
+<span class="nc" id="L428">                billingRecord.setFinalPayable(billingRecordDetails.getFinalPayable());</span>
+            }
+<span class="nc bnc" id="L430" title="All 2 branches missed.">            if (billingRecordDetails.getPaymentMethod() != null) {</span>
+<span class="nc" id="L431">                billingRecord.setPaymentMethod(billingRecordDetails.getPaymentMethod());</span>
+            }
+<span class="nc bnc" id="L433" title="All 2 branches missed.">            if (billingRecordDetails.getTransactionRef() != null) {</span>
+<span class="nc" id="L434">                billingRecord.setTransactionRef(billingRecordDetails.getTransactionRef());</span>
+            }
+<span class="nc bnc" id="L436" title="All 2 branches missed.">            if (billingRecordDetails.getPaymentStatus() != null) {</span>
+<span class="nc" id="L437">                billingRecord.setPaymentStatus(billingRecordDetails.getPaymentStatus());</span>
+            }
+<span class="nc bnc" id="L439" title="All 2 branches missed.">            if (billingRecordDetails.getPaymentDate() != null) {</span>
+<span class="nc" id="L440">                billingRecord.setPaymentDate(billingRecordDetails.getPaymentDate());</span>
+            }
+<span class="nc bnc" id="L442" title="All 2 branches missed.">            if (billingRecordDetails.getWarrantyDetails() != null) {</span>
+<span class="nc" id="L443">                billingRecord.setWarrantyDetails(billingRecordDetails.getWarrantyDetails());</span>
+            }
+<span class="nc bnc" id="L445" title="All 2 branches missed.">            if (billingRecordDetails.getReturnPolicy() != null) {</span>
+<span class="nc" id="L446">                billingRecord.setReturnPolicy(billingRecordDetails.getReturnPolicy());</span>
+            }
+<span class="nc bnc" id="L448" title="All 2 branches missed.">            if (billingRecordDetails.getPrescriptionDeliveryDate() != null) {</span>
+<span class="nc" id="L449">                billingRecord.setPrescriptionDeliveryDate(billingRecordDetails.getPrescriptionDeliveryDate());</span>
+            }
+<span class="nc bnc" id="L451" title="All 2 branches missed.">            if (billingRecordDetails.getAuthorizedSignatory() != null) {</span>
+<span class="nc" id="L452">                billingRecord.setAuthorizedSignatory(billingRecordDetails.getAuthorizedSignatory());</span>
+            }
+<span class="nc bnc" id="L454" title="All 2 branches missed.">            if (billingRecordDetails.getProducts() != null) {</span>
+<span class="nc" id="L455">                billingRecord.setProducts(billingRecordDetails.getProducts());</span>
+            }
+
+<span class="nc" id="L458">            return Optional.of(billingRecordRepository.save(billingRecord));</span>
+        }
+<span class="nc" id="L460">        return Optional.empty();</span>
+    }
+
+    public boolean deleteBillingRecord(Long id) {
+<span class="nc" id="L464">        String uniqueKey = SecurityUtils.getEffectiveWriteKey();</span>
+<span class="nc" id="L465">        Optional&lt;BillingRecord&gt; billingRecordOpt = billingRecordRepository.findById(id)</span>
+<span class="nc bnc" id="L466" title="All 4 branches missed.">                .filter(record -&gt; SecurityUtils.isAdmin() || uniqueKey.equals(record.getUniqueKey()));</span>
+
+<span class="nc bnc" id="L468" title="All 2 branches missed.">        if (billingRecordOpt.isPresent()) {</span>
+<span class="nc" id="L469">            billingRecordRepository.deleteById(id);</span>
+<span class="nc" id="L470">            return true;</span>
+        }
+<span class="nc" id="L472">        return false;</span>
+    }
+
+    private void updateCustomerBillingInfo(Customer customer, String billNumber, String billDate, Double amount) {
+<span class="nc bnc" id="L476" title="All 2 branches missed.">        Integer currentVisitCount = customer.getVisitCount() != null ? customer.getVisitCount() : 0;</span>
+<span class="nc" id="L477">        customer.setVisitCount(currentVisitCount + 1);</span>
+
+        try {
+<span class="nc" id="L480">            LocalDate parsedBillDate = LocalDate.parse(billDate, DateTimeFormatter.ISO_LOCAL_DATE);</span>
+<span class="nc" id="L481">            customer.setLastVisitDate(parsedBillDate);</span>
+<span class="nc" id="L482">            customer.setDateOfVisit(parsedBillDate);</span>
+<span class="nc" id="L483">        } catch (Exception e) {</span>
+        }
+
+<span class="nc bnc" id="L486" title="All 2 branches missed.">        Double currentTotalSpent = customer.getTotalSpent() != null ? customer.getTotalSpent() : 0.0;</span>
+<span class="nc" id="L487">        customer.setTotalSpent(currentTotalSpent + amount);</span>
+<span class="nc" id="L488">        customer.setAverageBillAmount(customer.getTotalSpent() / customer.getVisitCount());</span>
+<span class="nc" id="L489">        customer.setLastBillNumber(billNumber);</span>
+        try {
+<span class="nc" id="L491">            LocalDate parsedBillDate = LocalDate.parse(billDate, DateTimeFormatter.ISO_LOCAL_DATE);</span>
+<span class="nc" id="L492">            customer.setLastBillDate(parsedBillDate);</span>
+<span class="nc" id="L493">        } catch (Exception e) {</span>
+        }
+
+<span class="nc" id="L496">        customerRepository.save(customer);</span>
+<span class="nc" id="L497">    }</span>
+
+    /**
+     * Sync billing records to customers with row-level isolation.
+     */
+    @Transactional
+    public Map&lt;String, Object&gt; syncBillingRecordsToCustomers() {
+<span class="nc bnc" id="L504" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L505">            Map&lt;String, Object&gt; result = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L506">            result.put(&quot;message&quot;, &quot;Sync not allowed globally for Admin.&quot;);</span>
+<span class="nc" id="L507">            return result;</span>
+        }
+<span class="nc" id="L509">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L510">        Map&lt;String, Object&gt; result = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L511">        int totalRecords = 0;</span>
+<span class="nc" id="L512">        int customersCreated = 0;</span>
+<span class="nc" id="L513">        int customersUpdated = 0;</span>
+
+<span class="nc" id="L515">        List&lt;BillingRecord&gt; billingRecords = billingRecordRepository.findAllOrderByBillDateAscIdAsc(uniqueKey);</span>
+<span class="nc" id="L516">        totalRecords = billingRecords.size();</span>
+<span class="nc" id="L517">        Set&lt;String&gt; processedMobiles = new HashSet&lt;&gt;();</span>
+
+<span class="nc bnc" id="L519" title="All 2 branches missed.">        for (BillingRecord br : billingRecords) {</span>
+<span class="nc" id="L520">            String mobile = br.getCustomerContact();</span>
+<span class="nc bnc" id="L521" title="All 6 branches missed.">            if (mobile == null || mobile.isBlank() || !processedMobiles.add(mobile)) {</span>
+<span class="nc" id="L522">                continue;</span>
+            }
+
+<span class="nc" id="L525">            List&lt;BillingRecord&gt; customerBills = billingRecordRepository.findCustomerBillingHistory(mobile, uniqueKey);</span>
+<span class="nc bnc" id="L526" title="All 2 branches missed.">            if (customerBills.isEmpty()) {</span>
+<span class="nc" id="L527">                continue;</span>
+            }
+
+<span class="nc" id="L530">            customerBills.sort(Comparator</span>
+<span class="nc" id="L531">                    .comparing(BillingRecord::getBillDate)</span>
+<span class="nc" id="L532">                    .thenComparing(BillingRecord::getId));</span>
+
+<span class="nc" id="L534">            BillingRecord latestBill = customerBills.get(customerBills.size() - 1);</span>
+<span class="nc" id="L535">            double totalSpent = customerBills.stream()</span>
+<span class="nc" id="L536">                    .map(BillingRecord::getFinalPayable)</span>
+<span class="nc bnc" id="L537" title="All 2 branches missed.">                    .filter(amount -&gt; amount != null)</span>
+<span class="nc" id="L538">                    .mapToDouble(BigDecimal::doubleValue)</span>
+<span class="nc" id="L539">                    .sum();</span>
+
+<span class="nc" id="L541">            Optional&lt;Customer&gt; existingCustomer = customerRepository.findByMobileNoAndUniqueKey(mobile, uniqueKey);</span>
+            Customer customer;
+
+<span class="nc bnc" id="L544" title="All 2 branches missed.">            if (existingCustomer.isPresent()) {</span>
+<span class="nc" id="L545">                customer = existingCustomer.get();</span>
+<span class="nc bnc" id="L546" title="All 2 branches missed.">                if (customer.getSource() == Customer.CustomerSource.CUSTOMER_RECORD) {</span>
+<span class="nc" id="L547">                    customer.setSource(Customer.CustomerSource.COMBINED);</span>
+                }
+<span class="nc" id="L549">                customersUpdated++;</span>
+<span class="nc" id="L550">            } else {</span>
+<span class="nc" id="L551">                customer = new Customer();</span>
+<span class="nc" id="L552">                customer.setUniqueKey(uniqueKey);</span>
+<span class="nc" id="L553">                customer.setBranchName(latestBill.getBranchName());</span>
+<span class="nc" id="L554">                customer.setBranchCode(latestBill.getBranchCode());</span>
+<span class="nc" id="L555">                customer.setTitle(&quot;-&quot;);</span>
+<span class="nc" id="L556">                customer.setFullName(latestBill.getCustomerName());</span>
+<span class="nc" id="L557">                customer.setMobileNo(latestBill.getCustomerContact());</span>
+<span class="nc" id="L558">                customer.setEmail(latestBill.getCustomerEmail());</span>
+<span class="nc" id="L559">                customer.setAddress(latestBill.getCustomerAddress());</span>
+<span class="nc" id="L560">                customer.setCity(deriveCityFromAddress(latestBill.getCustomerAddress()));</span>
+<span class="nc" id="L561">                customer.setSource(Customer.CustomerSource.BILLING_RECORD);</span>
+<span class="nc" id="L562">                customersCreated++;</span>
+            }
+
+<span class="nc" id="L565">            customer.setBranchName(latestBill.getBranchName());</span>
+<span class="nc" id="L566">            customer.setBranchCode(latestBill.getBranchCode());</span>
+<span class="nc" id="L567">            customer.setFullName(latestBill.getCustomerName());</span>
+<span class="nc" id="L568">            customer.setAddress(latestBill.getCustomerAddress());</span>
+<span class="nc bnc" id="L569" title="All 4 branches missed.">            if (latestBill.getCustomerEmail() != null &amp;&amp; !latestBill.getCustomerEmail().isBlank()) {</span>
+<span class="nc" id="L570">                customer.setEmail(latestBill.getCustomerEmail());</span>
+            }
+<span class="nc bnc" id="L572" title="All 4 branches missed.">            if (customer.getCity() == null || customer.getCity().isBlank()) {</span>
+<span class="nc" id="L573">                customer.setCity(deriveCityFromAddress(latestBill.getCustomerAddress()));</span>
+            }
+<span class="nc" id="L575">            customer.setVisitCount(customerBills.size());</span>
+<span class="nc" id="L576">            customer.setTotalSpent(totalSpent);</span>
+<span class="nc bnc" id="L577" title="All 2 branches missed.">            customer.setAverageBillAmount(customerBills.isEmpty() ? 0.0 : totalSpent / customerBills.size());</span>
+<span class="nc" id="L578">            customer.setLastBillNumber(latestBill.getBillNumber());</span>
+<span class="nc" id="L579">            customer.setLastBillDate(latestBill.getBillDate());</span>
+<span class="nc" id="L580">            customer.setLastVisitDate(latestBill.getBillDate());</span>
+<span class="nc" id="L581">            customer.setDateOfVisit(latestBill.getBillDate());</span>
+
+<span class="nc" id="L583">            customer = customerRepository.save(customer);</span>
+
+<span class="nc bnc" id="L585" title="All 2 branches missed.">            for (BillingRecord customerBill : customerBills) {</span>
+<span class="nc" id="L586">                customerBill.setCustomer(customer);</span>
+<span class="nc" id="L587">                billingRecordRepository.save(customerBill);</span>
+            }
+        }
+
+<span class="nc" id="L591">        result.put(&quot;totalBillingRecords&quot;, totalRecords);</span>
+<span class="nc" id="L592">        result.put(&quot;customersCreated&quot;, customersCreated);</span>
+<span class="nc" id="L593">        result.put(&quot;customersUpdated&quot;, customersUpdated);</span>
+<span class="nc" id="L594">        result.put(&quot;billingRecordsUpdated&quot;, totalRecords);</span>
+
+<span class="nc" id="L596">        System.out.println(&quot;Sync complete: &quot; + totalRecords + &quot; billing records, &quot;</span>
+<span class="nc" id="L597">                + customersCreated + &quot; customers created, &quot; + customersUpdated + &quot; customers updated&quot;);</span>
+<span class="nc" id="L598">        return result;</span>
+    }
+
+    private String deriveCityFromAddress(String address) {
+<span class="nc bnc" id="L602" title="All 4 branches missed.">        if (address == null || address.isBlank()) {</span>
+<span class="nc" id="L603">            return null;</span>
+        }
+
+<span class="nc" id="L606">        String[] segments = address.split(&quot;,&quot;);</span>
+<span class="nc bnc" id="L607" title="All 2 branches missed.">        if (segments.length &gt;= 2) {</span>
+<span class="nc" id="L608">            String city = segments[segments.length - 2].trim();</span>
+<span class="nc bnc" id="L609" title="All 2 branches missed.">            return city.isEmpty() ? null : city;</span>
+        }
+
+<span class="nc" id="L612">        String normalized = address.trim().replaceAll(&quot;\\s+&quot;, &quot; &quot;);</span>
+<span class="nc bnc" id="L613" title="All 2 branches missed.">        if (normalized.isEmpty()) {</span>
+<span class="nc" id="L614">            return null;</span>
+        }
+
+<span class="nc" id="L617">        String[] words = normalized.split(&quot; &quot;);</span>
+<span class="nc bnc" id="L618" title="All 2 branches missed.">        return words.length == 0 ? null : words[words.length - 1].trim();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuthController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.controller</a> &gt; <span class="el_source">AuthController.java</span></div><h1>AuthController.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.controller;
+
+import com.nayaneyecare.dto.AuthResponse;
+import com.nayaneyecare.dto.LoginRequest;
+import com.nayaneyecare.dto.SignupRequest;
+import com.nayaneyecare.entity.RefreshToken;
+import com.nayaneyecare.service.AuthService;
+import com.nayaneyecare.service.RefreshTokenService;
+import com.nayaneyecare.util.JwtUtils;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
+
+@Tag(name = &quot;Authentication&quot;, description = &quot;User authentication, token management, and profile&quot;)
+@RestController
+@RequestMapping(&quot;/api/auth&quot;)
+public class AuthController {
+
+    private final AuthService authService;
+    private final JwtUtils jwtUtils;
+    private final RefreshTokenService refreshTokenService;
+
+<span class="fc" id="L26">    public AuthController(AuthService authService, JwtUtils jwtUtils, RefreshTokenService refreshTokenService) {</span>
+<span class="fc" id="L27">        this.authService = authService;</span>
+<span class="fc" id="L28">        this.jwtUtils = jwtUtils;</span>
+<span class="fc" id="L29">        this.refreshTokenService = refreshTokenService;</span>
+<span class="fc" id="L30">    }</span>
+
+    @PostMapping(&quot;/signup&quot;)
+    public ResponseEntity&lt;AuthResponse&gt; signup(@Valid @RequestBody SignupRequest signupRequest) {
+<span class="nc" id="L34">        AuthResponse response = authService.signup(signupRequest);</span>
+
+<span class="nc bnc" id="L36" title="All 2 branches missed.">        if (response.getToken() != null) {</span>
+<span class="nc" id="L37">            return ResponseEntity.ok(response);</span>
+        } else {
+<span class="nc" id="L39">            return ResponseEntity.badRequest().body(response);</span>
+        }
+    }
+
+    @PostMapping(&quot;/login&quot;)
+    public ResponseEntity&lt;AuthResponse&gt; login(@Valid @RequestBody LoginRequest loginRequest) {
+<span class="nc" id="L45">        AuthResponse response = authService.login(loginRequest);</span>
+
+<span class="nc bnc" id="L47" title="All 2 branches missed.">        if (response.getToken() != null) {</span>
+<span class="nc" id="L48">            return ResponseEntity.ok(response);</span>
+        } else {
+<span class="nc" id="L50">            return ResponseEntity.badRequest().body(response);</span>
+        }
+    }
+
+    /**
+     * Refresh token endpoint — rotates the refresh token and issues a new access token.
+     */
+    @PostMapping(&quot;/refresh&quot;)
+    public ResponseEntity&lt;?&gt; refreshToken(@RequestBody Map&lt;String, String&gt; request) {
+<span class="nc" id="L59">        String refreshTokenStr = request.get(&quot;refreshToken&quot;);</span>
+<span class="nc bnc" id="L60" title="All 4 branches missed.">        if (refreshTokenStr == null || refreshTokenStr.isBlank()) {</span>
+<span class="nc" id="L61">            return ResponseEntity.badRequest().body(new AuthResponse(&quot;Refresh token is required&quot;));</span>
+        }
+
+        try {
+<span class="nc" id="L65">            RefreshToken validated = refreshTokenService.validateRefreshToken(refreshTokenStr);</span>
+<span class="nc" id="L66">            RefreshToken newToken = refreshTokenService.rotateRefreshToken(validated);</span>
+
+            // Re-issue access token
+<span class="nc" id="L69">            String accessToken = authService.reissueAccessToken(validated.getUserEmail(), validated.getUserType());</span>
+<span class="nc bnc" id="L70" title="All 2 branches missed.">            if (accessToken == null) {</span>
+<span class="nc" id="L71">                return ResponseEntity.badRequest().body(new AuthResponse(&quot;User not found&quot;));</span>
+            }
+
+<span class="nc" id="L74">            AuthResponse response = authService.getUserProfile(validated.getUserEmail());</span>
+<span class="nc" id="L75">            response.setToken(accessToken);</span>
+<span class="nc" id="L76">            response.setRefreshToken(newToken.getToken());</span>
+<span class="nc" id="L77">            return ResponseEntity.ok(response);</span>
+<span class="nc" id="L78">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L79">            return ResponseEntity.badRequest().body(new AuthResponse(e.getMessage()));</span>
+        }
+    }
+
+    @GetMapping(&quot;/profile&quot;)
+    public ResponseEntity&lt;AuthResponse&gt; getUserProfile(
+            @RequestHeader(value = &quot;Authorization&quot;, required = false) String authHeader) {
+<span class="fc" id="L86">        String email = getEmailFromHeader(authHeader);</span>
+<span class="pc bpc" id="L87" title="1 of 2 branches missed.">        if (email == null) {</span>
+<span class="fc" id="L88">            return ResponseEntity.badRequest().body(new AuthResponse(&quot;User not authenticated or token invalid&quot;));</span>
+        }
+
+<span class="nc" id="L91">        AuthResponse response = authService.getUserProfile(email);</span>
+
+<span class="nc bnc" id="L93" title="All 2 branches missed.">        if (response.getEmail() != null) {</span>
+<span class="nc" id="L94">            return ResponseEntity.ok(response);</span>
+        } else {
+<span class="nc" id="L96">            return ResponseEntity.badRequest().body(response);</span>
+        }
+    }
+
+    @PutMapping(&quot;/profile&quot;)
+    public ResponseEntity&lt;AuthResponse&gt; updateProfile(
+            @RequestHeader(value = &quot;Authorization&quot;, required = false) String authHeader,
+            @RequestBody com.nayaneyecare.entity.User updates) {
+<span class="nc" id="L104">        String email = getEmailFromHeader(authHeader);</span>
+<span class="nc bnc" id="L105" title="All 2 branches missed.">        if (email == null) {</span>
+<span class="nc" id="L106">            return ResponseEntity.badRequest().body(new AuthResponse(&quot;User not authenticated or token invalid&quot;));</span>
+        }
+
+<span class="nc" id="L109">        AuthResponse response = authService.updateProfile(email, updates);</span>
+
+<span class="nc bnc" id="L111" title="All 2 branches missed.">        if (response.getMessage() == null) {</span>
+<span class="nc" id="L112">            return ResponseEntity.ok(response);</span>
+        } else {
+<span class="nc" id="L114">            return ResponseEntity.badRequest().body(response);</span>
+        }
+    }
+
+    /**
+     * Logout — revokes all refresh tokens for the authenticated user.
+     */
+    @PostMapping(&quot;/logout&quot;)
+    public ResponseEntity&lt;AuthResponse&gt; logout(
+            @RequestHeader(value = &quot;Authorization&quot;, required = false) String authHeader,
+            @RequestBody(required = false) Map&lt;String, String&gt; body) {
+
+<span class="nc" id="L126">        String email = getEmailFromHeader(authHeader);</span>
+<span class="nc bnc" id="L127" title="All 2 branches missed.">        if (email != null) {</span>
+<span class="nc" id="L128">            refreshTokenService.revokeAllUserTokens(email);</span>
+        }
+<span class="nc" id="L130">        return ResponseEntity.ok(new AuthResponse(&quot;Logged out successfully&quot;));</span>
+    }
+
+    @GetMapping(&quot;/validate&quot;)
+    public ResponseEntity&lt;AuthResponse&gt; validateToken(@RequestHeader(&quot;Authorization&quot;) String authHeader) {
+        try {
+<span class="nc bnc" id="L136" title="All 4 branches missed.">            if (authHeader != null &amp;&amp; authHeader.startsWith(&quot;Bearer &quot;)) {</span>
+<span class="nc" id="L137">                String token = authHeader.substring(7);</span>
+<span class="nc" id="L138">                String email = jwtUtils.getUsernameFromToken(token);</span>
+
+<span class="nc bnc" id="L140" title="All 2 branches missed.">                if (jwtUtils.validateToken(token, email)) {</span>
+<span class="nc" id="L141">                    AuthResponse response = authService.getUserProfile(email);</span>
+<span class="nc" id="L142">                    return ResponseEntity.ok(response);</span>
+                } else {
+<span class="nc" id="L144">                    return ResponseEntity.badRequest().body(new AuthResponse(&quot;Invalid token&quot;));</span>
+                }
+            } else {
+<span class="nc" id="L147">                return ResponseEntity.badRequest().body(new AuthResponse(&quot;Invalid authorization header&quot;));</span>
+            }
+<span class="nc" id="L149">        } catch (Exception e) {</span>
+<span class="nc" id="L150">            return ResponseEntity.badRequest().body(new AuthResponse(&quot;Token validation failed&quot;));</span>
+        }
+    }
+
+    private String getEmailFromHeader(String authHeader) {
+        try {
+<span class="pc bpc" id="L156" title="3 of 4 branches missed.">            if (authHeader != null &amp;&amp; authHeader.startsWith(&quot;Bearer &quot;)) {</span>
+<span class="nc" id="L157">                String token = authHeader.substring(7);</span>
+<span class="nc" id="L158">                String email = jwtUtils.getUsernameFromToken(token);</span>
+
+<span class="nc bnc" id="L160" title="All 2 branches missed.">                if (jwtUtils.validateToken(token, email)) {</span>
+<span class="nc" id="L161">                    return email;</span>
+                }
+            }
+<span class="nc" id="L164">        } catch (Exception e) {</span>
+            // Silently fail — caller handles null
+        }
+<span class="fc" id="L167">        return null;</span>
+    }
+} 
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

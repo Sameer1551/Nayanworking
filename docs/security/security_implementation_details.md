@@ -22,19 +22,21 @@ It is updated at the end of each implementation phase.
 
 **File:** `SecurityConfig.java`
 
-**What changed:** Replaced the `setAllowedOriginPatterns(List.of("*"))` wildcard with `setAllowedOrigins(List.of(allowedOrigins))`, where `allowedOrigins` is read from `application.properties` (`app.cors.allowed-origins`). Also replaced `setAllowedHeaders(Arrays.asList("*"))` with an explicit list.
+**What changed:** Configured CORS using `setAllowedOriginPatterns` supporting both configured allowed origins (from `app.cors.allowed-origins`) and private network IP ranges (`192.168.x.x`, `10.x.x.x`, `172.16-31.x.x`, loopback ranges, and `.local` mDNS domains). Also replaced `setAllowedHeaders(Arrays.asList("*"))` with an explicit list.
 
 **How it works:**
-- Only requests from the exact origin `http://localhost:5173` (your React dev server) are accepted.
-- Any request from a different domain (e.g., a malicious website) will receive a CORS error and the browser will block the response.
+- Requests from the exact origins specified in configuration (e.g., `http://localhost:5173`) are accepted.
+- Requests from local network IPs (e.g., when accessing via Wi-Fi network links on other devices/browsers) matching private IP pattern ranges are also dynamically accepted.
+- Any request from an external domain (e.g., a malicious public website) will receive a CORS error and the browser will block the response.
 - Preflight (`OPTIONS`) responses are cached for 1 hour.
 
-**Why it improves security:** A wildcard CORS policy means any website in the world could make API calls to your backend using a logged-in user's credentials. Strict CORS prevents Cross-Origin attacks.
+**Why it improves security:** A general wildcard CORS policy (`*` with allow credentials) is insecure, but allowing specific private local IP ranges enables developers to test cross-device local network connections while still keeping the app protected against unauthorized public web traffic.
 
 **How to test:**
-1. Open the browser Console on any website (e.g., google.com).
+1. Open the browser Console on any public website (e.g., google.com).
 2. Run: `fetch('http://localhost:8080/api/dashboard/overview').then(r => console.log(r))`
-3. You will see: `Access to fetch at '...' has been blocked by CORS policy: The 'Access-Control-Allow-Origin' header has a value 'http://localhost:5173' that is not equal to the supplied origin.`
+3. You will see: `Access to fetch at '...' has been blocked by CORS policy: Request header field ... is not allowed by Access-Control-Allow-Headers in preflight response.` or origin not allowed.
+4. Try accessing from a local network IP (e.g., `http://192.168.1.10:5173`) and verify that requests are accepted.
 
 ---
 

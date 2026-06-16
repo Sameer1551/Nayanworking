@@ -1,0 +1,461 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SalesReturnService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.service</a> &gt; <span class="el_source">SalesReturnService.java</span></div><h1>SalesReturnService.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.service;
+
+import com.nayaneyecare.dto.SalesReturnRequest;
+import com.nayaneyecare.dto.SalesReturnResponse;
+import com.nayaneyecare.entity.BillingProduct;
+import com.nayaneyecare.entity.BillingRecord;
+import com.nayaneyecare.entity.SalesReturn;
+import com.nayaneyecare.entity.SalesReturnItem;
+import com.nayaneyecare.repository.BillingProductRepository;
+import com.nayaneyecare.repository.BillingRecordRepository;
+import com.nayaneyecare.repository.SalesReturnRepository;
+import com.nayaneyecare.util.SecurityUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+@Service
+<span class="fc" id="L28">public class SalesReturnService {</span>
+
+<span class="fc" id="L30">    private static final Logger logger = LoggerFactory.getLogger(SalesReturnService.class);</span>
+
+    @Autowired
+    private SalesReturnRepository salesReturnRepository;
+
+    @Autowired
+    private BillingRecordRepository billingRecordRepository;
+
+    @Autowired
+    private BillingProductRepository billingProductRepository;
+
+    @Autowired
+    private InventoryItemService inventoryItemService;
+
+    @Autowired
+    private NumberingService numberingService;
+
+    /**
+     * Get all sales returns for the current supplier.
+     * Automatically filtered by unique key from security context.
+     */
+    public List&lt;SalesReturnResponse&gt; loadAllReturns() {
+<span class="nc bnc" id="L52" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L53">            return salesReturnRepository.queryAllGlobalWithItems().stream()</span>
+<span class="nc" id="L54">                .map(this::toResponse)</span>
+<span class="nc" id="L55">                .collect(Collectors.toList());</span>
+        }
+<span class="nc" id="L57">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L58">        return salesReturnRepository.findAllWithItems(uniqueKey).stream()</span>
+<span class="nc" id="L59">            .map(this::toResponse)</span>
+<span class="nc" id="L60">            .collect(Collectors.toList());</span>
+    }
+
+    /**
+     * Get sales return by ID for the current supplier.
+     */
+    public Optional&lt;SalesReturnResponse&gt; findById(Long id) {
+<span class="nc bnc" id="L67" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) return salesReturnRepository.findById(id).map(this::toResponse);</span>
+<span class="nc" id="L68">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L69">        return salesReturnRepository.findById(id)</span>
+<span class="nc" id="L70">            .filter(sr -&gt; uniqueKey.equals(sr.getUniqueKey()))</span>
+<span class="nc" id="L71">            .map(this::toResponse);</span>
+    }
+
+    /**
+     * Find sales returns by bill number for the current supplier.
+     */
+    public List&lt;SalesReturnResponse&gt; findByBillNumber(String billNumber) {
+<span class="nc" id="L78">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L79">        return salesReturnRepository.findByBillNumberAndUniqueKey(billNumber, uniqueKey).stream()</span>
+<span class="nc" id="L80">            .map(this::toResponse)</span>
+<span class="nc" id="L81">            .collect(Collectors.toList());</span>
+    }
+
+    /**
+     * Find sales returns by product code for the current supplier.
+     */
+    public List&lt;SalesReturnResponse&gt; findByProductCode(String productCode) {
+<span class="nc" id="L88">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L89">        return salesReturnRepository.findByItemProductCode(productCode, uniqueKey).stream()</span>
+<span class="nc" id="L90">            .map(this::toResponse)</span>
+<span class="nc" id="L91">            .collect(Collectors.toList());</span>
+    }
+
+    /**
+     * Find sales returns by date range for the current supplier.
+     */
+    public List&lt;SalesReturnResponse&gt; findByDateRange(LocalDate dateFrom, LocalDate dateTo) {
+<span class="nc" id="L98">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L99">        return salesReturnRepository.findByDateRange(dateFrom, dateTo, uniqueKey).stream()</span>
+<span class="nc" id="L100">            .map(this::toResponse)</span>
+<span class="nc" id="L101">            .collect(Collectors.toList());</span>
+    }
+
+    /**
+     * Find sales returns by branch for the current supplier.
+     */
+    public List&lt;SalesReturnResponse&gt; findByBranch(String branchName) {
+<span class="nc" id="L108">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L109">        return salesReturnRepository.findByBranchNameAndUniqueKey(branchName, uniqueKey).stream()</span>
+<span class="nc" id="L110">            .map(this::toResponse)</span>
+<span class="nc" id="L111">            .collect(Collectors.toList());</span>
+    }
+
+    /**
+     * Create a new sales return.
+     * Automatically assigns the current supplier's unique key.
+     */
+    @Transactional
+    public SalesReturnResponse createReturn(SalesReturnRequest request) {
+<span class="nc" id="L120">        String uniqueKey = SecurityUtils.getEffectiveWriteKey();</span>
+
+        // Generate return number if not supplied
+<span class="nc" id="L123">        String returnNumber = request.getReturnNumber();</span>
+<span class="nc bnc" id="L124" title="All 4 branches missed.">        if (returnNumber == null || returnNumber.isEmpty()) {</span>
+<span class="nc" id="L125">            returnNumber = numberingService.generateSalesReturnNumber();</span>
+        }
+
+        // Find billing record with unique key filter
+<span class="nc bnc" id="L129" title="All 2 branches missed.">        BillingRecord billingRecord = SecurityUtils.isAdmin() </span>
+<span class="nc" id="L130">            ? billingRecordRepository.findByBillNumberWithProductsGlobal(request.getBillNumber())</span>
+<span class="nc" id="L131">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Billing record not found for bill: &quot; + request.getBillNumber()))</span>
+<span class="nc" id="L132">            : billingRecordRepository.findByBillNumberWithProducts(request.getBillNumber(), uniqueKey)</span>
+<span class="nc" id="L133">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Billing record not found for bill: &quot; + request.getBillNumber()));</span>
+
+        // Build return header
+<span class="nc" id="L136">        SalesReturn salesReturn = new SalesReturn();</span>
+<span class="nc" id="L137">        salesReturn.setReturnNumber(returnNumber);</span>
+<span class="nc" id="L138">        salesReturn.setBillingRecord(billingRecord);</span>
+<span class="nc" id="L139">        salesReturn.setBillNumber(request.getBillNumber());</span>
+<span class="nc" id="L140">        salesReturn.setReturnDate(request.getReturnDate());</span>
+<span class="nc" id="L141">        salesReturn.setSerialNo(request.getSerialNo());</span>
+<span class="nc" id="L142">        salesReturn.setBranchName(request.getBranchName());</span>
+<span class="nc" id="L143">        salesReturn.setCustomerName(request.getCustomerName());</span>
+<span class="nc" id="L144">        salesReturn.setCustomerContact(request.getCustomerContact());</span>
+<span class="nc" id="L145">        salesReturn.setCustomerEmail(request.getCustomerEmail());</span>
+<span class="nc" id="L146">        salesReturn.setCustomerAddress(request.getCustomerAddress());</span>
+<span class="nc" id="L147">        salesReturn.setNotes(request.getNotes());</span>
+
+        // Set unique key for row-level isolation
+<span class="nc" id="L150">        salesReturn.setUniqueKey(uniqueKey);</span>
+
+<span class="nc" id="L152">        BigDecimal totalReturnAmount = BigDecimal.ZERO;</span>
+
+<span class="nc bnc" id="L154" title="All 2 branches missed.">        for (SalesReturnRequest.SalesReturnItemRequest itemReq : request.getItems()) {</span>
+            // Find the billing product
+<span class="nc" id="L156">            BillingProduct billingProduct = resolveBillingProduct(billingRecord, itemReq.getBillingProductId());</span>
+
+            // Validate available quantity
+<span class="nc bnc" id="L159" title="All 2 branches missed.">            int soldQty = billingProduct != null ? billingProduct.getQuantity() : itemReq.getOriginalQty();</span>
+<span class="nc bnc" id="L160" title="All 4 branches missed.">            int alreadyReturned = billingProduct != null &amp;&amp; billingProduct.getReturnedQuantity() != null</span>
+<span class="nc" id="L161">                ? billingProduct.getReturnedQuantity() : 0;</span>
+<span class="nc" id="L162">            int availableToReturn = soldQty - alreadyReturned;</span>
+
+<span class="nc bnc" id="L164" title="All 2 branches missed.">            if (itemReq.getReturnQty() &gt; availableToReturn) {</span>
+<span class="nc" id="L165">                throw new IllegalArgumentException(</span>
+<span class="nc" id="L166">                    &quot;Return qty &quot; + itemReq.getReturnQty() + &quot; exceeds available qty &quot; + availableToReturn</span>
+<span class="nc" id="L167">                    + &quot; for product: &quot; + itemReq.getProductName()</span>
+                );
+            }
+
+            // Build line item
+<span class="nc" id="L172">            SalesReturnItem item = new SalesReturnItem();</span>
+<span class="nc" id="L173">            item.setSalesReturn(salesReturn);</span>
+<span class="nc" id="L174">            item.setBillingProduct(billingProduct);</span>
+<span class="nc" id="L175">            item.setProductCode(itemReq.getProductCode());</span>
+<span class="nc" id="L176">            item.setProductName(itemReq.getProductName());</span>
+<span class="nc" id="L177">            item.setProductDescription(itemReq.getProductDescription());</span>
+<span class="nc" id="L178">            item.setCategory(itemReq.getCategory());</span>
+<span class="nc" id="L179">            item.setSubcategory(itemReq.getSubcategory());</span>
+<span class="nc" id="L180">            item.setHsnCode(itemReq.getHsn());</span>
+<span class="nc" id="L181">            item.setOriginalQty(itemReq.getOriginalQty());</span>
+<span class="nc" id="L182">            item.setReturnedQty(itemReq.getReturnQty());</span>
+<span class="nc" id="L183">            item.setUnitPrice(itemReq.getUnitPrice());</span>
+<span class="nc" id="L184">            item.setGstPercent(itemReq.getGstPercent());</span>
+<span class="nc" id="L185">            item.setReturnReason(itemReq.getReturnReason());</span>
+<span class="nc" id="L186">            item.setRemarks(itemReq.getRemarks());</span>
+
+<span class="nc" id="L188">            BigDecimal lineAmount = itemReq.getUnitPrice()</span>
+<span class="nc" id="L189">                .multiply(BigDecimal.valueOf(itemReq.getReturnQty()));</span>
+<span class="nc" id="L190">            BigDecimal lineGst = lineAmount.multiply(itemReq.getGstPercent())</span>
+<span class="nc" id="L191">                .divide(BigDecimal.valueOf(100));</span>
+<span class="nc" id="L192">            item.setLineReturnAmount(lineAmount.add(lineGst));</span>
+
+<span class="nc" id="L194">            salesReturn.addItem(item);</span>
+<span class="nc" id="L195">            totalReturnAmount = totalReturnAmount.add(item.getLineReturnAmount());</span>
+
+            // Update billing product returned quantity
+<span class="nc bnc" id="L198" title="All 2 branches missed.">            if (billingProduct != null) {</span>
+<span class="nc" id="L199">                int newReturned = alreadyReturned + itemReq.getReturnQty();</span>
+<span class="nc" id="L200">                billingProduct.setReturnedQuantity(newReturned);</span>
+<span class="nc bnc" id="L201" title="All 2 branches missed.">                if (newReturned &gt;= soldQty) {</span>
+<span class="nc" id="L202">                    billingProduct.setReturnStatus(&quot;FULLY_RETURNED&quot;);</span>
+<span class="nc bnc" id="L203" title="All 2 branches missed.">                } else if (newReturned &gt; 0) {</span>
+<span class="nc" id="L204">                    billingProduct.setReturnStatus(&quot;PARTIALLY_RETURNED&quot;);</span>
+                }
+<span class="nc" id="L206">                billingProductRepository.save(billingProduct);</span>
+            }
+
+            // Restore inventory
+<span class="nc" id="L210">            boolean invUpdated = inventoryItemService.addStockByProductCode(</span>
+<span class="nc" id="L211">                itemReq.getProductCode(),</span>
+<span class="nc" id="L212">                itemReq.getReturnQty()</span>
+            );
+<span class="nc bnc" id="L214" title="All 2 branches missed.">            if (!invUpdated) {</span>
+<span class="nc" id="L215">                throw new IllegalStateException(</span>
+<span class="nc" id="L216">                    &quot;Cannot restore inventory: no inventory item found for product code '&quot;</span>
+<span class="nc" id="L217">                    + itemReq.getProductCode() + &quot;'&quot;</span>
+                );
+            }
+        }
+
+<span class="nc" id="L222">        salesReturn.setTotalReturnAmount(totalReturnAmount);</span>
+<span class="nc" id="L223">        SalesReturn saved = salesReturnRepository.save(salesReturn);</span>
+
+<span class="nc" id="L225">        logger.info(&quot;Created sales return {} for bill {} with total {}&quot;,</span>
+<span class="nc" id="L226">            returnNumber, request.getBillNumber(), totalReturnAmount);</span>
+
+<span class="nc" id="L228">        return toResponse(saved);</span>
+    }
+
+    /**
+     * Update an existing sales return.
+     * Enforces data isolation.
+     */
+    @Transactional
+    public Optional&lt;SalesReturnResponse&gt; updateReturn(Long id, SalesReturnRequest request) {
+<span class="nc" id="L237">        String uniqueKey = SecurityUtils.getEffectiveWriteKey();</span>
+
+<span class="nc" id="L239">        return salesReturnRepository.findById(id)</span>
+<span class="nc bnc" id="L240" title="All 4 branches missed.">            .filter(sr -&gt; SecurityUtils.isAdmin() || uniqueKey.equals(sr.getUniqueKey()))</span>
+<span class="nc" id="L241">            .map(existing -&gt; {</span>
+                // Reverse previous inventory adjustments
+<span class="nc bnc" id="L243" title="All 2 branches missed.">                for (SalesReturnItem oldItem : existing.getItems()) {</span>
+<span class="nc" id="L244">                    inventoryItemService.removeStockByProductCode(</span>
+<span class="nc" id="L245">                        oldItem.getProductCode(),</span>
+<span class="nc" id="L246">                        oldItem.getReturnedQty()</span>
+                    );
+<span class="nc bnc" id="L248" title="All 2 branches missed.">                    if (oldItem.getBillingProduct() != null) {</span>
+<span class="nc" id="L249">                        BillingProduct bp = oldItem.getBillingProduct();</span>
+<span class="nc bnc" id="L250" title="All 2 branches missed.">                        int currentReturned = bp.getReturnedQuantity() != null ? bp.getReturnedQuantity() : 0;</span>
+<span class="nc" id="L251">                        bp.setReturnedQuantity(Math.max(0, currentReturned - oldItem.getReturnedQty()));</span>
+<span class="nc" id="L252">                        int soldQty = bp.getQuantity();</span>
+<span class="nc" id="L253">                        int newReturned = bp.getReturnedQuantity();</span>
+<span class="nc bnc" id="L254" title="All 2 branches missed.">                        if (newReturned &lt;= 0) {</span>
+<span class="nc" id="L255">                            bp.setReturnStatus(&quot;NONE&quot;);</span>
+<span class="nc bnc" id="L256" title="All 2 branches missed.">                        } else if (newReturned &lt; soldQty) {</span>
+<span class="nc" id="L257">                            bp.setReturnStatus(&quot;PARTIALLY_RETURNED&quot;);</span>
+                        }
+<span class="nc" id="L259">                        billingProductRepository.save(bp);</span>
+                    }
+                }
+
+                // Clear old items and apply new ones
+<span class="nc" id="L264">                existing.getItems().clear();</span>
+
+<span class="nc" id="L266">                existing.setReturnDate(request.getReturnDate());</span>
+<span class="nc" id="L267">                existing.setSerialNo(request.getSerialNo());</span>
+<span class="nc" id="L268">                existing.setBranchName(request.getBranchName());</span>
+<span class="nc" id="L269">                existing.setCustomerName(request.getCustomerName());</span>
+<span class="nc" id="L270">                existing.setCustomerContact(request.getCustomerContact());</span>
+<span class="nc" id="L271">                existing.setCustomerEmail(request.getCustomerEmail());</span>
+<span class="nc" id="L272">                existing.setCustomerAddress(request.getCustomerAddress());</span>
+<span class="nc" id="L273">                existing.setNotes(request.getNotes());</span>
+
+<span class="nc" id="L275">                BigDecimal totalReturnAmount = BigDecimal.ZERO;</span>
+
+<span class="nc bnc" id="L277" title="All 2 branches missed.">                for (SalesReturnRequest.SalesReturnItemRequest itemReq : request.getItems()) {</span>
+<span class="nc" id="L278">                    BillingProduct billingProduct = resolveBillingProduct(existing.getBillingRecord(), itemReq.getBillingProductId());</span>
+
+<span class="nc bnc" id="L280" title="All 2 branches missed.">                    int soldQty = billingProduct != null ? billingProduct.getQuantity() : itemReq.getOriginalQty();</span>
+<span class="nc bnc" id="L281" title="All 4 branches missed.">                    int alreadyReturned = billingProduct != null &amp;&amp; billingProduct.getReturnedQuantity() != null</span>
+<span class="nc" id="L282">                        ? billingProduct.getReturnedQuantity() : 0;</span>
+<span class="nc" id="L283">                    int availableToReturn = soldQty - alreadyReturned;</span>
+
+<span class="nc bnc" id="L285" title="All 2 branches missed.">                    if (itemReq.getReturnQty() &gt; availableToReturn) {</span>
+<span class="nc" id="L286">                        throw new IllegalArgumentException(</span>
+<span class="nc" id="L287">                            &quot;Return qty &quot; + itemReq.getReturnQty() + &quot; exceeds available qty &quot; + availableToReturn</span>
+<span class="nc" id="L288">                            + &quot; for product: &quot; + itemReq.getProductName()</span>
+                        );
+                    }
+
+<span class="nc" id="L292">                    SalesReturnItem item = new SalesReturnItem();</span>
+<span class="nc" id="L293">                    item.setSalesReturn(existing);</span>
+<span class="nc" id="L294">                    item.setBillingProduct(billingProduct);</span>
+<span class="nc" id="L295">                    item.setProductCode(itemReq.getProductCode());</span>
+<span class="nc" id="L296">                    item.setProductName(itemReq.getProductName());</span>
+<span class="nc" id="L297">                    item.setProductDescription(itemReq.getProductDescription());</span>
+<span class="nc" id="L298">                    item.setCategory(itemReq.getCategory());</span>
+<span class="nc" id="L299">                    item.setSubcategory(itemReq.getSubcategory());</span>
+<span class="nc" id="L300">                    item.setHsnCode(itemReq.getHsn());</span>
+<span class="nc" id="L301">                    item.setOriginalQty(itemReq.getOriginalQty());</span>
+<span class="nc" id="L302">                    item.setReturnedQty(itemReq.getReturnQty());</span>
+<span class="nc" id="L303">                    item.setUnitPrice(itemReq.getUnitPrice());</span>
+<span class="nc" id="L304">                    item.setGstPercent(itemReq.getGstPercent());</span>
+<span class="nc" id="L305">                    item.setReturnReason(itemReq.getReturnReason());</span>
+<span class="nc" id="L306">                    item.setRemarks(itemReq.getRemarks());</span>
+
+<span class="nc" id="L308">                    BigDecimal lineAmount = itemReq.getUnitPrice()</span>
+<span class="nc" id="L309">                        .multiply(BigDecimal.valueOf(itemReq.getReturnQty()));</span>
+<span class="nc" id="L310">                    BigDecimal lineGst = lineAmount.multiply(itemReq.getGstPercent())</span>
+<span class="nc" id="L311">                        .divide(BigDecimal.valueOf(100));</span>
+<span class="nc" id="L312">                    item.setLineReturnAmount(lineAmount.add(lineGst));</span>
+
+<span class="nc" id="L314">                    existing.addItem(item);</span>
+<span class="nc" id="L315">                    totalReturnAmount = totalReturnAmount.add(item.getLineReturnAmount());</span>
+
+<span class="nc bnc" id="L317" title="All 2 branches missed.">                    if (billingProduct != null) {</span>
+<span class="nc" id="L318">                        int newReturned = alreadyReturned + itemReq.getReturnQty();</span>
+<span class="nc" id="L319">                        billingProduct.setReturnedQuantity(newReturned);</span>
+<span class="nc bnc" id="L320" title="All 2 branches missed.">                        if (newReturned &gt;= soldQty) {</span>
+<span class="nc" id="L321">                            billingProduct.setReturnStatus(&quot;FULLY_RETURNED&quot;);</span>
+<span class="nc bnc" id="L322" title="All 2 branches missed.">                        } else if (newReturned &gt; 0) {</span>
+<span class="nc" id="L323">                            billingProduct.setReturnStatus(&quot;PARTIALLY_RETURNED&quot;);</span>
+                        }
+<span class="nc" id="L325">                        billingProductRepository.save(billingProduct);</span>
+                    }
+
+<span class="nc" id="L328">                    inventoryItemService.addStockByProductCode(</span>
+<span class="nc" id="L329">                        itemReq.getProductCode(),</span>
+<span class="nc" id="L330">                        itemReq.getReturnQty()</span>
+                    );
+                }
+
+<span class="nc" id="L334">                existing.setTotalReturnAmount(totalReturnAmount);</span>
+<span class="nc" id="L335">                return toResponse(salesReturnRepository.save(existing));</span>
+            });
+    }
+
+    /**
+     * Delete a sales return.
+     * Enforces data isolation.
+     */
+    @Transactional
+    public boolean deleteReturn(Long id) {
+<span class="nc" id="L345">        String uniqueKey = SecurityUtils.getEffectiveWriteKey();</span>
+
+<span class="nc" id="L347">        return salesReturnRepository.findById(id)</span>
+<span class="nc bnc" id="L348" title="All 4 branches missed.">            .filter(sr -&gt; SecurityUtils.isAdmin() || uniqueKey.equals(sr.getUniqueKey()))</span>
+<span class="nc" id="L349">            .map(salesReturn -&gt; {</span>
+                // Reverse inventory
+<span class="nc bnc" id="L351" title="All 2 branches missed.">                for (SalesReturnItem item : salesReturn.getItems()) {</span>
+<span class="nc" id="L352">                    inventoryItemService.removeStockByProductCode(</span>
+<span class="nc" id="L353">                        item.getProductCode(),</span>
+<span class="nc" id="L354">                        item.getReturnedQty()</span>
+                    );
+<span class="nc bnc" id="L356" title="All 2 branches missed.">                    if (item.getBillingProduct() != null) {</span>
+<span class="nc" id="L357">                        BillingProduct bp = item.getBillingProduct();</span>
+<span class="nc bnc" id="L358" title="All 2 branches missed.">                        int currentReturned = bp.getReturnedQuantity() != null ? bp.getReturnedQuantity() : 0;</span>
+<span class="nc" id="L359">                        bp.setReturnedQuantity(Math.max(0, currentReturned - item.getReturnedQty()));</span>
+<span class="nc" id="L360">                        int soldQty = bp.getQuantity();</span>
+<span class="nc" id="L361">                        int newReturned = bp.getReturnedQuantity();</span>
+<span class="nc bnc" id="L362" title="All 2 branches missed.">                        if (newReturned &lt;= 0) {</span>
+<span class="nc" id="L363">                            bp.setReturnStatus(&quot;NONE&quot;);</span>
+<span class="nc bnc" id="L364" title="All 2 branches missed.">                        } else if (newReturned &lt; soldQty) {</span>
+<span class="nc" id="L365">                            bp.setReturnStatus(&quot;PARTIALLY_RETURNED&quot;);</span>
+                        }
+<span class="nc" id="L367">                        billingProductRepository.save(bp);</span>
+                    }
+                }
+<span class="nc" id="L370">                salesReturnRepository.delete(salesReturn);</span>
+<span class="nc" id="L371">                logger.info(&quot;Deleted sales return: {}&quot;, salesReturn.getReturnNumber());</span>
+<span class="nc" id="L372">                return true;</span>
+            })
+<span class="nc" id="L374">            .orElse(false);</span>
+    }
+
+    /**
+     * Get total count of sales returns for the current supplier.
+     */
+    public long getTotalCount() {
+<span class="nc bnc" id="L381" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) return salesReturnRepository.count();</span>
+<span class="nc" id="L382">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L383">        return salesReturnRepository.findAllByUniqueKey(uniqueKey).stream().count();</span>
+    }
+
+    /**
+     * Get total value of sales returns for the current supplier.
+     */
+    public BigDecimal getTotalValue() {
+<span class="nc bnc" id="L390" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L391">            return salesReturnRepository.findAll().stream()</span>
+<span class="nc" id="L392">                .map(SalesReturn::getTotalReturnAmount)</span>
+<span class="nc" id="L393">                .reduce(BigDecimal.ZERO, BigDecimal::add);</span>
+        }
+<span class="nc" id="L395">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L396">        return salesReturnRepository.findAllByUniqueKey(uniqueKey).stream()</span>
+<span class="nc" id="L397">            .map(SalesReturn::getTotalReturnAmount)</span>
+<span class="nc" id="L398">            .reduce(BigDecimal.ZERO, BigDecimal::add);</span>
+    }
+
+    private BillingProduct resolveBillingProduct(BillingRecord billingRecord, Long billingProductId) {
+<span class="nc" id="L402">        BillingProduct billingProduct = billingProductRepository.findById(billingProductId)</span>
+<span class="nc" id="L403">            .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Billing product not found: &quot; + billingProductId));</span>
+
+<span class="nc" id="L405">        Long billingRecordId = Objects.requireNonNull(billingRecord.getId(), &quot;Billing record id must not be null&quot;);</span>
+<span class="nc bnc" id="L406" title="All 2 branches missed.">        Long productBillingRecordId = billingProduct.getBillingRecord() != null</span>
+<span class="nc" id="L407">                ? billingProduct.getBillingRecord().getId()</span>
+<span class="nc" id="L408">                : null;</span>
+
+<span class="nc bnc" id="L410" title="All 4 branches missed.">        if (productBillingRecordId == null || !billingRecordId.equals(productBillingRecordId)) {</span>
+<span class="nc" id="L411">            throw new IllegalArgumentException(</span>
+<span class="nc" id="L412">                &quot;Billing product &quot; + billingProductId + &quot; does not belong to bill &quot; + billingRecord.getBillNumber()</span>
+            );
+        }
+
+<span class="nc" id="L416">        return billingProduct;</span>
+    }
+
+    private SalesReturnResponse toResponse(SalesReturn sr) {
+<span class="nc" id="L420">        SalesReturnResponse resp = new SalesReturnResponse();</span>
+<span class="nc" id="L421">        resp.setId(sr.getId());</span>
+<span class="nc" id="L422">        resp.setReturnNumber(sr.getReturnNumber());</span>
+<span class="nc" id="L423">        resp.setBillNumber(sr.getBillNumber());</span>
+<span class="nc" id="L424">        resp.setReturnDate(sr.getReturnDate());</span>
+<span class="nc" id="L425">        resp.setSerialNo(sr.getSerialNo());</span>
+<span class="nc" id="L426">        resp.setBranchName(sr.getBranchName());</span>
+<span class="nc" id="L427">        resp.setCustomerName(sr.getCustomerName());</span>
+<span class="nc" id="L428">        resp.setCustomerContact(sr.getCustomerContact());</span>
+<span class="nc" id="L429">        resp.setCustomerEmail(sr.getCustomerEmail());</span>
+<span class="nc" id="L430">        resp.setCustomerAddress(sr.getCustomerAddress());</span>
+<span class="nc" id="L431">        resp.setNotes(sr.getNotes());</span>
+<span class="nc" id="L432">        resp.setTotalReturnAmount(sr.getTotalReturnAmount());</span>
+<span class="nc" id="L433">        resp.setCreatedAt(sr.getCreatedAt());</span>
+
+<span class="nc" id="L435">        List&lt;SalesReturnResponse.SalesReturnItemResponse&gt; itemResponses = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L436" title="All 2 branches missed.">        for (SalesReturnItem si : sr.getItems()) {</span>
+<span class="nc" id="L437">            SalesReturnResponse.SalesReturnItemResponse ir = new SalesReturnResponse.SalesReturnItemResponse();</span>
+<span class="nc" id="L438">            ir.setId(si.getId());</span>
+<span class="nc bnc" id="L439" title="All 2 branches missed.">            ir.setBillingProductId(si.getBillingProduct() != null ? si.getBillingProduct().getId() : null);</span>
+<span class="nc" id="L440">            ir.setProductCode(si.getProductCode());</span>
+<span class="nc" id="L441">            ir.setProductName(si.getProductName());</span>
+<span class="nc" id="L442">            ir.setProductDescription(si.getProductDescription());</span>
+<span class="nc" id="L443">            ir.setCategory(si.getCategory());</span>
+<span class="nc" id="L444">            ir.setSubcategory(si.getSubcategory());</span>
+<span class="nc" id="L445">            ir.setHsn(si.getHsnCode());</span>
+<span class="nc" id="L446">            ir.setOriginalQty(si.getOriginalQty());</span>
+<span class="nc" id="L447">            ir.setReturnedQty(si.getReturnedQty());</span>
+<span class="nc" id="L448">            ir.setUnitPrice(si.getUnitPrice());</span>
+<span class="nc" id="L449">            ir.setGstPercent(si.getGstPercent());</span>
+<span class="nc" id="L450">            BigDecimal lineAmt = si.getUnitPrice().multiply(BigDecimal.valueOf(si.getReturnedQty()));</span>
+<span class="nc" id="L451">            ir.setGstAmount(lineAmt.multiply(si.getGstPercent()).divide(BigDecimal.valueOf(100)));</span>
+<span class="nc" id="L452">            ir.setLineReturnAmount(si.getLineReturnAmount());</span>
+<span class="nc" id="L453">            ir.setReturnReason(si.getReturnReason());</span>
+<span class="nc" id="L454">            ir.setRemarks(si.getRemarks());</span>
+<span class="nc" id="L455">            itemResponses.add(ir);</span>
+        }
+<span class="nc" id="L457">        resp.setItems(itemResponses);</span>
+<span class="nc" id="L458">        return resp;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

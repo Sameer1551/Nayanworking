@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>User.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.entity</a> &gt; <span class="el_source">User.java</span></div><h1>User.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.entity;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+
+import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.Collections;
+
+@Entity
+@Table(name = &quot;users&quot;)
+public class User implements UserDetails {
+    
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    
+    @NotBlank
+    @Size(max = 100)
+    @Column(name = &quot;first_name&quot;)
+    private String firstName;
+    
+    @NotBlank
+    @Size(max = 100)
+    @Column(name = &quot;last_name&quot;)
+    private String lastName;
+    
+    @Email
+    @Size(max = 255)
+    @Column(unique = true, nullable = true)
+    private String email;
+
+    @Size(max = 15)
+    @Column(unique = true, nullable = true)
+    private String phone;
+    
+    @NotBlank
+    @Size(max = 255)
+    private String password;
+    
+    @Enumerated(EnumType.STRING)
+    @Column(name = &quot;user_type&quot;, nullable = false)
+    private UserType userType;
+    
+    @Column(name = &quot;is_active&quot;)
+<span class="fc" id="L51">    private Boolean isActive = true;</span>
+    
+    @Column(name = &quot;created_at&quot;)
+    private LocalDateTime createdAt;
+    
+    @Column(name = &quot;updated_at&quot;)
+    private LocalDateTime updatedAt;
+    
+    // Customer specific fields
+    @Column(columnDefinition = &quot;TEXT&quot;)
+    private String address;
+    
+    // Supplier specific fields
+    @Column(name = &quot;company_name&quot;)
+    private String companyName;
+    
+    @Column(name = &quot;gst_number&quot;)
+    private String gstNumber;
+    
+    @Column(name = &quot;business_address&quot;, columnDefinition = &quot;TEXT&quot;)
+    private String businessAddress;
+
+    // Unique Supplier Key - 10 character alphanumeric for row-level data isolation
+    @Size(max = 10)
+    @Column(name = &quot;unique_supplier_key&quot;, unique = true, nullable = true)
+    private String uniqueSupplierKey;
+
+    // Secondary password for dual-password authentication (ADMIN only)
+    @Column(name = &quot;secondary_password&quot;)
+    private String secondaryPassword;
+
+    @PrePersist
+    protected void onCreate() {
+<span class="nc" id="L84">        createdAt = LocalDateTime.now();</span>
+<span class="nc" id="L85">        updatedAt = LocalDateTime.now();</span>
+<span class="nc" id="L86">    }</span>
+    
+    @PreUpdate
+    protected void onUpdate() {
+<span class="nc" id="L90">        updatedAt = LocalDateTime.now();</span>
+<span class="nc" id="L91">    }</span>
+    
+    // UserDetails implementation
+    @Override
+    public Collection&lt;? extends GrantedAuthority&gt; getAuthorities() {
+<span class="nc" id="L96">        return Collections.singletonList(new SimpleGrantedAuthority(&quot;ROLE_&quot; + userType.name()));</span>
+    }
+    
+    @Override
+    public String getUsername() {
+<span class="nc" id="L101">        return email;</span>
+    }
+    
+    @Override
+    public boolean isAccountNonExpired() {
+<span class="nc" id="L106">        return true;</span>
+    }
+    
+    @Override
+    public boolean isAccountNonLocked() {
+<span class="nc" id="L111">        return true;</span>
+    }
+    
+    @Override
+    public boolean isCredentialsNonExpired() {
+<span class="nc" id="L116">        return true;</span>
+    }
+    
+    @Override
+    public boolean isEnabled() {
+<span class="nc" id="L121">        return isActive;</span>
+    }
+    
+    // Constructors
+<span class="fc" id="L125">    public User() {}</span>
+    
+<span class="fc" id="L127">    public User(String firstName, String lastName, String email, String password, UserType userType) {</span>
+<span class="fc" id="L128">        this.firstName = firstName;</span>
+<span class="fc" id="L129">        this.lastName = lastName;</span>
+<span class="fc" id="L130">        this.email = email;</span>
+<span class="fc" id="L131">        this.password = password;</span>
+<span class="fc" id="L132">        this.userType = userType;</span>
+<span class="fc" id="L133">    }</span>
+    
+    // Getters and Setters
+    public Long getId() {
+<span class="fc" id="L137">        return id;</span>
+    }
+    
+    public void setId(Long id) {
+<span class="fc" id="L141">        this.id = id;</span>
+<span class="fc" id="L142">    }</span>
+    
+    public String getFirstName() {
+<span class="fc" id="L145">        return firstName;</span>
+    }
+    
+    public void setFirstName(String firstName) {
+<span class="nc" id="L149">        this.firstName = firstName;</span>
+<span class="nc" id="L150">    }</span>
+    
+    public String getLastName() {
+<span class="fc" id="L153">        return lastName;</span>
+    }
+    
+    public void setLastName(String lastName) {
+<span class="nc" id="L157">        this.lastName = lastName;</span>
+<span class="nc" id="L158">    }</span>
+    
+    public String getEmail() {
+<span class="fc" id="L161">        return email;</span>
+    }
+    
+    public void setEmail(String email) {
+<span class="nc" id="L165">        this.email = email;</span>
+<span class="nc" id="L166">    }</span>
+    
+    public String getPhone() {
+<span class="nc" id="L169">        return phone;</span>
+    }
+    
+    public void setPhone(String phone) {
+<span class="nc" id="L173">        this.phone = phone;</span>
+<span class="nc" id="L174">    }</span>
+    
+    @Override
+    public String getPassword() {
+<span class="nc" id="L178">        return password;</span>
+    }
+    
+    public void setPassword(String password) {
+<span class="nc" id="L182">        this.password = password;</span>
+<span class="nc" id="L183">    }</span>
+    
+    public UserType getUserType() {
+<span class="fc" id="L186">        return userType;</span>
+    }
+    
+    public void setUserType(UserType userType) {
+<span class="fc" id="L190">        this.userType = userType;</span>
+<span class="fc" id="L191">    }</span>
+    
+    public Boolean getIsActive() {
+<span class="nc" id="L194">        return isActive;</span>
+    }
+    
+    public void setIsActive(Boolean isActive) {
+<span class="nc" id="L198">        this.isActive = isActive;</span>
+<span class="nc" id="L199">    }</span>
+    
+    public LocalDateTime getCreatedAt() {
+<span class="nc" id="L202">        return createdAt;</span>
+    }
+    
+    public void setCreatedAt(LocalDateTime createdAt) {
+<span class="nc" id="L206">        this.createdAt = createdAt;</span>
+<span class="nc" id="L207">    }</span>
+    
+    public LocalDateTime getUpdatedAt() {
+<span class="nc" id="L210">        return updatedAt;</span>
+    }
+    
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+<span class="nc" id="L214">        this.updatedAt = updatedAt;</span>
+<span class="nc" id="L215">    }</span>
+    
+    public String getAddress() {
+<span class="nc" id="L218">        return address;</span>
+    }
+    
+    public void setAddress(String address) {
+<span class="nc" id="L222">        this.address = address;</span>
+<span class="nc" id="L223">    }</span>
+    
+    public String getCompanyName() {
+<span class="nc" id="L226">        return companyName;</span>
+    }
+    
+    public void setCompanyName(String companyName) {
+<span class="nc" id="L230">        this.companyName = companyName;</span>
+<span class="nc" id="L231">    }</span>
+    
+    public String getGstNumber() {
+<span class="nc" id="L234">        return gstNumber;</span>
+    }
+    
+    public void setGstNumber(String gstNumber) {
+<span class="nc" id="L238">        this.gstNumber = gstNumber;</span>
+<span class="nc" id="L239">    }</span>
+    
+    public String getBusinessAddress() {
+<span class="nc" id="L242">        return businessAddress;</span>
+    }
+    
+    public void setBusinessAddress(String businessAddress) {
+<span class="nc" id="L246">        this.businessAddress = businessAddress;</span>
+<span class="nc" id="L247">    }</span>
+
+    public String getUniqueSupplierKey() {
+<span class="fc" id="L250">        return uniqueSupplierKey;</span>
+    }
+
+    public void setUniqueSupplierKey(String uniqueSupplierKey) {
+<span class="fc" id="L254">        this.uniqueSupplierKey = uniqueSupplierKey;</span>
+<span class="fc" id="L255">    }</span>
+
+    public String getSecondaryPassword() {
+<span class="nc" id="L258">        return secondaryPassword;</span>
+    }
+
+    public void setSecondaryPassword(String secondaryPassword) {
+<span class="nc" id="L262">        this.secondaryPassword = secondaryPassword;</span>
+<span class="nc" id="L263">    }</span>
+} 
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

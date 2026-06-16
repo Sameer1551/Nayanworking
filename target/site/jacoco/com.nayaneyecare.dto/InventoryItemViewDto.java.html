@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InventoryItemViewDto.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.dto</a> &gt; <span class="el_source">InventoryItemViewDto.java</span></div><h1>InventoryItemViewDto.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.dto;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+<span class="nc" id="L9">public class InventoryItemViewDto {</span>
+
+    private Long id;
+    private String productCode;
+    private String productName;
+    private String category;
+    private String subcategory;
+    private String hsnCode;
+    private String description;
+    private Integer currentStock;
+    private Integer minimumStock;
+    private Integer maximumStock;
+    private BigDecimal unitCost;
+    private BigDecimal sellingPrice;
+    private BigDecimal totalValue;
+    private BigDecimal estimatedSalesPrice;
+    private BigDecimal totalPurchaseCost;
+    private BigDecimal totalSalesRevenue;
+    private BigDecimal netProfit;
+    private String branch;
+    private String supplier;
+    private String lastUpdated;
+    private String status;
+    private String location;
+    private LocalDate expiryDate;
+    private String batchNumber;
+<span class="nc" id="L35">    private List&lt;InventoryMovementDto&gt; movements = new ArrayList&lt;&gt;();</span>
+    private LocalDateTime updatedAt;
+
+    public Long getId() {
+<span class="nc" id="L39">        return id;</span>
+    }
+
+    public void setId(Long id) {
+<span class="nc" id="L43">        this.id = id;</span>
+<span class="nc" id="L44">    }</span>
+
+    public String getProductCode() {
+<span class="nc" id="L47">        return productCode;</span>
+    }
+
+    public void setProductCode(String productCode) {
+<span class="nc" id="L51">        this.productCode = productCode;</span>
+<span class="nc" id="L52">    }</span>
+
+    public String getProductName() {
+<span class="nc" id="L55">        return productName;</span>
+    }
+
+    public void setProductName(String productName) {
+<span class="nc" id="L59">        this.productName = productName;</span>
+<span class="nc" id="L60">    }</span>
+
+    public String getCategory() {
+<span class="nc" id="L63">        return category;</span>
+    }
+
+    public void setCategory(String category) {
+<span class="nc" id="L67">        this.category = category;</span>
+<span class="nc" id="L68">    }</span>
+
+    public String getSubcategory() {
+<span class="nc" id="L71">        return subcategory;</span>
+    }
+
+    public void setSubcategory(String subcategory) {
+<span class="nc" id="L75">        this.subcategory = subcategory;</span>
+<span class="nc" id="L76">    }</span>
+
+    public String getHsnCode() {
+<span class="nc" id="L79">        return hsnCode;</span>
+    }
+
+    public void setHsnCode(String hsnCode) {
+<span class="nc" id="L83">        this.hsnCode = hsnCode;</span>
+<span class="nc" id="L84">    }</span>
+
+    public String getDescription() {
+<span class="nc" id="L87">        return description;</span>
+    }
+
+    public void setDescription(String description) {
+<span class="nc" id="L91">        this.description = description;</span>
+<span class="nc" id="L92">    }</span>
+
+    public Integer getCurrentStock() {
+<span class="nc" id="L95">        return currentStock;</span>
+    }
+
+    public void setCurrentStock(Integer currentStock) {
+<span class="nc" id="L99">        this.currentStock = currentStock;</span>
+<span class="nc" id="L100">    }</span>
+
+    public Integer getMinimumStock() {
+<span class="nc" id="L103">        return minimumStock;</span>
+    }
+
+    public void setMinimumStock(Integer minimumStock) {
+<span class="nc" id="L107">        this.minimumStock = minimumStock;</span>
+<span class="nc" id="L108">    }</span>
+
+    public Integer getMaximumStock() {
+<span class="nc" id="L111">        return maximumStock;</span>
+    }
+
+    public void setMaximumStock(Integer maximumStock) {
+<span class="nc" id="L115">        this.maximumStock = maximumStock;</span>
+<span class="nc" id="L116">    }</span>
+
+    public BigDecimal getUnitCost() {
+<span class="nc" id="L119">        return unitCost;</span>
+    }
+
+    public void setUnitCost(BigDecimal unitCost) {
+<span class="nc" id="L123">        this.unitCost = unitCost;</span>
+<span class="nc" id="L124">    }</span>
+
+    public BigDecimal getSellingPrice() {
+<span class="nc" id="L127">        return sellingPrice;</span>
+    }
+
+    public void setSellingPrice(BigDecimal sellingPrice) {
+<span class="nc" id="L131">        this.sellingPrice = sellingPrice;</span>
+<span class="nc" id="L132">    }</span>
+
+    public BigDecimal getTotalValue() {
+<span class="nc" id="L135">        return totalValue;</span>
+    }
+
+    public void setTotalValue(BigDecimal totalValue) {
+<span class="nc" id="L139">        this.totalValue = totalValue;</span>
+<span class="nc" id="L140">    }</span>
+
+    public BigDecimal getEstimatedSalesPrice() {
+<span class="nc" id="L143">        return estimatedSalesPrice;</span>
+    }
+
+    public void setEstimatedSalesPrice(BigDecimal estimatedSalesPrice) {
+<span class="nc" id="L147">        this.estimatedSalesPrice = estimatedSalesPrice;</span>
+<span class="nc" id="L148">    }</span>
+
+    public BigDecimal getTotalPurchaseCost() {
+<span class="nc" id="L151">        return totalPurchaseCost;</span>
+    }
+
+    public void setTotalPurchaseCost(BigDecimal totalPurchaseCost) {
+<span class="nc" id="L155">        this.totalPurchaseCost = totalPurchaseCost;</span>
+<span class="nc" id="L156">    }</span>
+
+    public BigDecimal getTotalSalesRevenue() {
+<span class="nc" id="L159">        return totalSalesRevenue;</span>
+    }
+
+    public void setTotalSalesRevenue(BigDecimal totalSalesRevenue) {
+<span class="nc" id="L163">        this.totalSalesRevenue = totalSalesRevenue;</span>
+<span class="nc" id="L164">    }</span>
+
+    public BigDecimal getNetProfit() {
+<span class="nc" id="L167">        return netProfit;</span>
+    }
+
+    public void setNetProfit(BigDecimal netProfit) {
+<span class="nc" id="L171">        this.netProfit = netProfit;</span>
+<span class="nc" id="L172">    }</span>
+
+    public String getBranch() {
+<span class="nc" id="L175">        return branch;</span>
+    }
+
+    public void setBranch(String branch) {
+<span class="nc" id="L179">        this.branch = branch;</span>
+<span class="nc" id="L180">    }</span>
+
+    public String getSupplier() {
+<span class="nc" id="L183">        return supplier;</span>
+    }
+
+    public void setSupplier(String supplier) {
+<span class="nc" id="L187">        this.supplier = supplier;</span>
+<span class="nc" id="L188">    }</span>
+
+    public String getLastUpdated() {
+<span class="nc" id="L191">        return lastUpdated;</span>
+    }
+
+    public void setLastUpdated(String lastUpdated) {
+<span class="nc" id="L195">        this.lastUpdated = lastUpdated;</span>
+<span class="nc" id="L196">    }</span>
+
+    public String getStatus() {
+<span class="nc" id="L199">        return status;</span>
+    }
+
+    public void setStatus(String status) {
+<span class="nc" id="L203">        this.status = status;</span>
+<span class="nc" id="L204">    }</span>
+
+    public String getLocation() {
+<span class="nc" id="L207">        return location;</span>
+    }
+
+    public void setLocation(String location) {
+<span class="nc" id="L211">        this.location = location;</span>
+<span class="nc" id="L212">    }</span>
+
+    public LocalDate getExpiryDate() {
+<span class="nc" id="L215">        return expiryDate;</span>
+    }
+
+    public void setExpiryDate(LocalDate expiryDate) {
+<span class="nc" id="L219">        this.expiryDate = expiryDate;</span>
+<span class="nc" id="L220">    }</span>
+
+    public String getBatchNumber() {
+<span class="nc" id="L223">        return batchNumber;</span>
+    }
+
+    public void setBatchNumber(String batchNumber) {
+<span class="nc" id="L227">        this.batchNumber = batchNumber;</span>
+<span class="nc" id="L228">    }</span>
+
+    public List&lt;InventoryMovementDto&gt; getMovements() {
+<span class="nc" id="L231">        return movements;</span>
+    }
+
+    public void setMovements(List&lt;InventoryMovementDto&gt; movements) {
+<span class="nc" id="L235">        this.movements = movements;</span>
+<span class="nc" id="L236">    }</span>
+
+    public LocalDateTime getUpdatedAt() {
+<span class="nc" id="L239">        return updatedAt;</span>
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+<span class="nc" id="L243">        this.updatedAt = updatedAt;</span>
+<span class="nc" id="L244">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

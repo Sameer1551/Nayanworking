@@ -1,6 +1,7 @@
 package com.nayaneyecare.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -12,9 +13,11 @@ import java.util.Map;
 
 /**
  * PHASE 7: Security Test Endpoint.
- * Publicly accessible endpoint to demonstrate rate limits, IP extraction,
+ * Only available in dev profile. Publicly accessible endpoint to demonstrate
+ * rate limits, IP extraction, and security headers.
  * and security headers.
  */
+@Profile("dev")
 @RestController
 @RequestMapping("/api/security")
 public class SecurityTestController {

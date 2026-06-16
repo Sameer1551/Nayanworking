@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SupplierFileService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.service</a> &gt; <span class="el_source">SupplierFileService.java</span></div><h1>SupplierFileService.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.service;
+
+import com.nayaneyecare.entity.SupplierData;
+import com.nayaneyecare.entity.User;
+import com.nayaneyecare.entity.UserType;
+import com.nayaneyecare.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
+/**
+ * Service for managing supplier data — backed entirely by the MySQL {@code users} table.
+ * &lt;p&gt;
+ * The old {@code data/supplier.json} file is no longer used. All reads/writes
+ * go through {@link UserRepository} filtered by {@link UserType#SUPPLIER}.
+ */
+@Service
+<span class="fc" id="L25">public class SupplierFileService {</span>
+
+<span class="fc" id="L27">    private static final Logger logger = LoggerFactory.getLogger(SupplierFileService.class);</span>
+<span class="fc" id="L28">    private static final Pattern GST_PATTERN =</span>
+<span class="fc" id="L29">        Pattern.compile(&quot;^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$&quot;);</span>
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    // -------------------------------------------------------------------------
+    // Query helpers — all delegate to MySQL users table
+    // -------------------------------------------------------------------------
+
+    /** Return all suppliers from MySQL as SupplierData DTOs. */
+    public List&lt;SupplierData&gt; loadSuppliers() {
+<span class="nc" id="L43">        return userRepository.findAll().stream()</span>
+<span class="nc" id="L44">                .filter(u -&gt; UserType.SUPPLIER.equals(u.getUserType()))</span>
+<span class="nc" id="L45">                .map(this::toSupplierData)</span>
+<span class="nc" id="L46">                .collect(Collectors.toList());</span>
+    }
+
+    public Optional&lt;SupplierData&gt; findByEmail(String email) {
+<span class="nc bnc" id="L50" title="All 4 branches missed.">        if (email == null || email.trim().isEmpty()) return Optional.empty();</span>
+<span class="nc" id="L51">        return userRepository.findByEmailAndUserType(email.trim().toLowerCase(), UserType.SUPPLIER)</span>
+<span class="nc" id="L52">                .map(this::toSupplierData);</span>
+    }
+
+    public Optional&lt;SupplierData&gt; findByPhone(String phone) {
+<span class="nc bnc" id="L56" title="All 4 branches missed.">        if (phone == null || phone.trim().isEmpty()) return Optional.empty();</span>
+<span class="nc" id="L57">        return userRepository.findByPhoneAndUserType(phone.trim(), UserType.SUPPLIER)</span>
+<span class="nc" id="L58">                .map(this::toSupplierData);</span>
+    }
+
+    public Optional&lt;SupplierData&gt; findByGstNumber(String gstNumber) {
+<span class="nc bnc" id="L62" title="All 4 branches missed.">        if (gstNumber == null || gstNumber.trim().isEmpty()) return Optional.empty();</span>
+<span class="nc" id="L63">        return userRepository.findAll().stream()</span>
+<span class="nc" id="L64">                .filter(u -&gt; UserType.SUPPLIER.equals(u.getUserType()))</span>
+<span class="nc" id="L65">                .filter(u -&gt; gstNumber.trim().equalsIgnoreCase(u.getGstNumber()))</span>
+<span class="nc" id="L66">                .findFirst()</span>
+<span class="nc" id="L67">                .map(this::toSupplierData);</span>
+    }
+
+    public boolean existsByEmail(String email) {
+<span class="nc" id="L71">        return findByEmail(email).isPresent();</span>
+    }
+
+    public boolean existsByPhone(String phone) {
+<span class="nc" id="L75">        return findByPhone(phone).isPresent();</span>
+    }
+
+    public boolean existsByGstNumber(String gstNumber) {
+<span class="nc" id="L79">        return findByGstNumber(gstNumber).isPresent();</span>
+    }
+
+    public boolean isValidGstNumber(String gstNumber) {
+<span class="nc bnc" id="L83" title="All 4 branches missed.">        return gstNumber != null &amp;&amp; GST_PATTERN.matcher(gstNumber).matches();</span>
+    }
+
+    // -------------------------------------------------------------------------
+    // Write helpers
+    // -------------------------------------------------------------------------
+
+    /**
+     * Create a new supplier in MySQL (used where a separate ID is not pre-assigned).
+     */
+    public SupplierData createSupplier(String firstName, String lastName, String email,
+            String phone, String plainPassword, String companyName, String gstNumber,
+            String businessAddress) {
+<span class="nc" id="L96">        return createSupplier(null, firstName, lastName, email, phone, plainPassword,</span>
+<span class="nc" id="L97">                companyName, gstNumber, businessAddress);</span>
+    }
+
+    public SupplierData createSupplier(Long supplierId, String firstName, String lastName,
+            String email, String phone, String plainPassword, String companyName,
+            String gstNumber, String businessAddress) {
+
+<span class="nc" id="L104">        User supplier = new User();</span>
+<span class="nc bnc" id="L105" title="All 2 branches missed.">        if (supplierId != null) {</span>
+<span class="nc" id="L106">            supplier.setId(supplierId);</span>
+        }
+<span class="nc" id="L108">        supplier.setFirstName(firstName.trim());</span>
+<span class="nc" id="L109">        supplier.setLastName(lastName.trim());</span>
+<span class="nc" id="L110">        supplier.setEmail(email.toLowerCase().trim());</span>
+<span class="nc bnc" id="L111" title="All 2 branches missed.">        supplier.setPhone(phone != null ? phone.trim() : null);</span>
+<span class="nc" id="L112">        supplier.setPassword(passwordEncoder.encode(plainPassword));</span>
+<span class="nc" id="L113">        supplier.setUserType(UserType.SUPPLIER);</span>
+<span class="nc" id="L114">        supplier.setCompanyName(companyName.trim());</span>
+<span class="nc" id="L115">        supplier.setGstNumber(gstNumber.trim().toUpperCase());</span>
+<span class="nc" id="L116">        supplier.setBusinessAddress(businessAddress.trim());</span>
+<span class="nc" id="L117">        supplier.setIsActive(true);</span>
+
+<span class="nc" id="L119">        User saved = userRepository.save(supplier);</span>
+<span class="nc" id="L120">        logger.info(&quot;Created supplier in MySQL with id={} email={}&quot;, saved.getId(), saved.getEmail());</span>
+<span class="nc" id="L121">        return toSupplierData(saved);</span>
+    }
+
+    /** No-op: saving is purely via JPA — kept for API compatibility. */
+    public void saveSuppliers(List&lt;SupplierData&gt; suppliers) {
+<span class="nc" id="L126">        logger.debug(&quot;saveSuppliers() called — no-op, MySQL is the store&quot;);</span>
+<span class="nc" id="L127">    }</span>
+
+    public void updateSupplier(SupplierData updatedSupplier) {
+<span class="nc" id="L130">        userRepository.findById(updatedSupplier.getId()).ifPresent(user -&gt; {</span>
+<span class="nc" id="L131">            user.setFirstName(updatedSupplier.getFirstName());</span>
+<span class="nc" id="L132">            user.setLastName(updatedSupplier.getLastName());</span>
+<span class="nc" id="L133">            user.setEmail(updatedSupplier.getEmail());</span>
+<span class="nc" id="L134">            user.setPhone(updatedSupplier.getPhone());</span>
+<span class="nc" id="L135">            user.setIsActive(updatedSupplier.isActive());</span>
+<span class="nc" id="L136">            userRepository.save(user);</span>
+<span class="nc" id="L137">        });</span>
+<span class="nc" id="L138">    }</span>
+
+    public void deactivateSupplier(Long supplierId) {
+<span class="nc" id="L141">        userRepository.findById(supplierId).ifPresent(user -&gt; {</span>
+<span class="nc" id="L142">            user.setIsActive(false);</span>
+<span class="nc" id="L143">            userRepository.save(user);</span>
+<span class="nc" id="L144">        });</span>
+<span class="nc" id="L145">    }</span>
+
+    /**
+     * Verify password against stored hash.
+     */
+    public boolean verifyPassword(SupplierData supplier, String plainPassword) {
+<span class="nc" id="L151">        return passwordEncoder.matches(plainPassword, supplier.getHashedPassword());</span>
+    }
+
+    // -------------------------------------------------------------------------
+    // Mapping helper
+    // -------------------------------------------------------------------------
+
+    private SupplierData toSupplierData(User user) {
+<span class="nc" id="L159">        SupplierData sd = new SupplierData();</span>
+<span class="nc" id="L160">        sd.setId(user.getId());</span>
+<span class="nc" id="L161">        sd.setFirstName(user.getFirstName());</span>
+<span class="nc" id="L162">        sd.setLastName(user.getLastName());</span>
+<span class="nc" id="L163">        sd.setEmail(user.getEmail());</span>
+<span class="nc" id="L164">        sd.setPhone(user.getPhone());</span>
+<span class="nc" id="L165">        sd.setHashedPassword(user.getPassword());</span>
+<span class="nc" id="L166">        sd.setCompanyName(user.getCompanyName());</span>
+<span class="nc" id="L167">        sd.setGstNumber(user.getGstNumber());</span>
+<span class="nc" id="L168">        sd.setBusinessAddress(user.getBusinessAddress());</span>
+<span class="nc" id="L169">        sd.setActive(Boolean.TRUE.equals(user.getIsActive()));</span>
+<span class="nc" id="L170">        return sd;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

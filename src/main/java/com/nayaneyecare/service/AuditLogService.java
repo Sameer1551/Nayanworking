@@ -57,7 +57,7 @@ public class AuditLogService {
     @Transactional(isolation = Isolation.SERIALIZABLE)
     public void logEvent(String userEmail, String action, String details) {
         String previousHash = getLatestHash();
-        Instant timestamp = Instant.now();
+        Instant timestamp = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
 
         String dataToHash = buildDataString(userEmail, action, timestamp, previousHash);
         String currentHash = computeSha256(dataToHash);

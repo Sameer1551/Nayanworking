@@ -12,8 +12,13 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
+
 @Entity
 @Table(name = "billing_records")
+@SQLDelete(sql = "UPDATE billing_records SET deleted = true, deleted_at = NOW() WHERE id = ?")
+@SQLRestriction("deleted = false")
 public class BillingRecord {
     
     @Id
@@ -152,6 +157,7 @@ public class BillingRecord {
     @Valid
     @JsonManagedReference
     @OneToMany(mappedBy = "billingRecord", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @org.hibernate.annotations.BatchSize(size = 50)
     private List<BillingProduct> products;
     
     // Customer relationship
@@ -163,6 +169,13 @@ public class BillingRecord {
     // Unique Supplier Key for row-level data isolation
     @Column(name = "unique_key", nullable = false, length = 10)
     private String uniqueKey;
+
+    // Soft delete
+    @Column(name = "deleted", nullable = false)
+    private Boolean deleted = false;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
 
     // Constructors
     public BillingRecord() {}

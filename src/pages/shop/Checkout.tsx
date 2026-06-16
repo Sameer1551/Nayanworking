@@ -1,4 +1,4 @@
-import { ChangeEvent, useEffect, useMemo, useState } from 'react';
+import { ChangeEvent, useMemo, useState } from 'react';
 import { ChevronLeft, Lock, Truck } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import authService from '../../services/authService';
@@ -10,7 +10,6 @@ export default function CheckoutPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const couponCode = searchParams.get('coupon') ?? '';
-  const [validatedCoupon, setValidatedCoupon] = useState<any>(null);
   const user = authService.getUser();
   const cartItems = shopService.getCartItems();
   const [step, setStep] = useState(1);
@@ -27,52 +26,12 @@ export default function CheckoutPage() {
     expiryDate: '',
     cvv: '',
   });
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const validateShipping = () => {
-    const newErrors: Record<string, string> = {};
-    if (!formData.firstName) newErrors.firstName = 'First Name is required';
-    if (!formData.lastName) newErrors.lastName = 'Last Name is required';
-    if (!formData.email) newErrors.email = 'Email is required';
-    if (!formData.phone) newErrors.phone = 'Phone Number is required';
-    if (!formData.address) newErrors.address = 'Address is required';
-    if (!formData.city) newErrors.city = 'City is required';
-    if (!formData.state) newErrors.state = 'State is required';
-    if (!formData.pincode) newErrors.pincode = 'Pincode is required';
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const validatePayment = () => {
-    const newErrors: Record<string, string> = {};
-    if (!formData.cardNumber) newErrors.cardNumber = 'Card Number is required';
-    if (!formData.expiryDate) newErrors.expiryDate = 'Expiry Date is required';
-    if (!formData.cvv) newErrors.cvv = 'CVV is required';
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleStepChange = (targetStep: number) => {
-    if (targetStep > step) {
-      if (step === 1 && !validateShipping()) return;
-      if (step === 2 && !validatePayment()) return;
-    }
-    setStep(targetStep);
-  };
-
-  useEffect(() => {
-    if (couponCode) {
-      shopService.validateCouponWithBackend(couponCode).then(setValidatedCoupon);
-    }
-  }, [couponCode]);
 
   const subtotal = useMemo(
     () => cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0),
     [cartItems],
   );
-  const discount = shopService.getCouponDiscount(validatedCoupon, subtotal, user?.email);
+  const discount = shopService.getCouponDiscount(couponCode, subtotal);
   const discountedSubtotal = subtotal - discount;
   const tax = Math.round(discountedSubtotal * 0.18);
   const shipping = discountedSubtotal >= 1000 ? 0 : 150;
@@ -98,7 +57,7 @@ export default function CheckoutPage() {
         state: formData.state,
         pincode: formData.pincode,
       },
-      discount,
+      couponCode,
     );
 
     if (order) {
@@ -144,7 +103,7 @@ export default function CheckoutPage() {
                   {[1, 2, 3].map((currentStep) => (
                     <button
                       key={currentStep}
-                      onClick={() => handleStepChange(currentStep)}
+                      onClick={() => setStep(currentStep)}
                       className={`flex-1 py-4 text-center font-medium transition ${
                         step === currentStep
                           ? 'border-b-2 border-blue-600 text-blue-600'
@@ -166,99 +125,75 @@ export default function CheckoutPage() {
                   <div className="space-y-6">
                     <h2 className="text-xl font-semibold text-gray-900">Shipping Address</h2>
                     <div className="grid grid-cols-2 gap-4">
-                      <div className="flex flex-col">
-                        <input
-                          type="text"
-                          name="firstName"
-                          placeholder="First Name"
-                          value={formData.firstName}
-                          onChange={handleInputChange}
-                          className={`rounded-lg border px-4 py-2 ${errors.firstName ? 'border-red-500' : 'border-gray-300'}`}
-                        />
-                        {errors.firstName && <span className="mt-1 text-xs text-red-500">{errors.firstName}</span>}
-                      </div>
-                      <div className="flex flex-col">
-                        <input
-                          type="text"
-                          name="lastName"
-                          placeholder="Last Name"
-                          value={formData.lastName}
-                          onChange={handleInputChange}
-                          className={`rounded-lg border px-4 py-2 ${errors.lastName ? 'border-red-500' : 'border-gray-300'}`}
-                        />
-                        {errors.lastName && <span className="mt-1 text-xs text-red-500">{errors.lastName}</span>}
-                      </div>
-                    </div>
-                    <div className="flex flex-col">
-                      <input
-                        type="email"
-                        name="email"
-                        placeholder="Email"
-                        value={formData.email}
-                        onChange={handleInputChange}
-                        className={`w-full rounded-lg border px-4 py-2 ${errors.email ? 'border-red-500' : 'border-gray-300'}`}
-                      />
-                      {errors.email && <span className="mt-1 text-xs text-red-500">{errors.email}</span>}
-                    </div>
-                    <div className="flex flex-col">
-                      <input
-                        type="tel"
-                        name="phone"
-                        placeholder="Phone Number"
-                        value={formData.phone}
-                        onChange={handleInputChange}
-                        className={`w-full rounded-lg border px-4 py-2 ${errors.phone ? 'border-red-500' : 'border-gray-300'}`}
-                      />
-                      {errors.phone && <span className="mt-1 text-xs text-red-500">{errors.phone}</span>}
-                    </div>
-                    <div className="flex flex-col">
                       <input
                         type="text"
-                        name="address"
-                        placeholder="Address"
-                        value={formData.address}
+                        name="firstName"
+                        placeholder="First Name"
+                        value={formData.firstName}
                         onChange={handleInputChange}
-                        className={`w-full rounded-lg border px-4 py-2 ${errors.address ? 'border-red-500' : 'border-gray-300'}`}
+                        className="rounded-lg border border-gray-300 px-4 py-2"
                       />
-                      {errors.address && <span className="mt-1 text-xs text-red-500">{errors.address}</span>}
+                      <input
+                        type="text"
+                        name="lastName"
+                        placeholder="Last Name"
+                        value={formData.lastName}
+                        onChange={handleInputChange}
+                        className="rounded-lg border border-gray-300 px-4 py-2"
+                      />
                     </div>
+                    <input
+                      type="email"
+                      name="email"
+                      placeholder="Email"
+                      value={formData.email}
+                      onChange={handleInputChange}
+                      className="w-full rounded-lg border border-gray-300 px-4 py-2"
+                    />
+                    <input
+                      type="tel"
+                      name="phone"
+                      placeholder="Phone Number"
+                      value={formData.phone}
+                      onChange={handleInputChange}
+                      className="w-full rounded-lg border border-gray-300 px-4 py-2"
+                    />
+                    <input
+                      type="text"
+                      name="address"
+                      placeholder="Address"
+                      value={formData.address}
+                      onChange={handleInputChange}
+                      className="w-full rounded-lg border border-gray-300 px-4 py-2"
+                    />
                     <div className="grid grid-cols-3 gap-4">
-                      <div className="flex flex-col">
-                        <input
-                          type="text"
-                          name="city"
-                          placeholder="City"
-                          value={formData.city}
-                          onChange={handleInputChange}
-                          className={`rounded-lg border px-4 py-2 ${errors.city ? 'border-red-500' : 'border-gray-300'}`}
-                        />
-                        {errors.city && <span className="mt-1 text-xs text-red-500">{errors.city}</span>}
-                      </div>
-                      <div className="flex flex-col">
-                        <input
-                          type="text"
-                          name="state"
-                          placeholder="State"
-                          value={formData.state}
-                          onChange={handleInputChange}
-                          className={`rounded-lg border px-4 py-2 ${errors.state ? 'border-red-500' : 'border-gray-300'}`}
-                        />
-                        {errors.state && <span className="mt-1 text-xs text-red-500">{errors.state}</span>}
-                      </div>
-                      <div className="flex flex-col">
-                        <input
-                          type="text"
-                          name="pincode"
-                          placeholder="Pincode"
-                          value={formData.pincode}
-                          onChange={handleInputChange}
-                          className={`rounded-lg border px-4 py-2 ${errors.pincode ? 'border-red-500' : 'border-gray-300'}`}
-                        />
-                        {errors.pincode && <span className="mt-1 text-xs text-red-500">{errors.pincode}</span>}
-                      </div>
+                      <input
+                        type="text"
+                        name="city"
+                        placeholder="City"
+                        value={formData.city}
+                        onChange={handleInputChange}
+                        className="rounded-lg border border-gray-300 px-4 py-2"
+                      />
+                      <input
+                        type="text"
+                        name="state"
+                        placeholder="State"
+                        value={formData.state}
+                        onChange={handleInputChange}
+                        className="rounded-lg border border-gray-300 px-4 py-2"
+                      />
+                      <input
+                        type="text"
+                        name="pincode"
+                        placeholder="Pincode"
+                        value={formData.pincode}
+                        onChange={handleInputChange}
+                        className="rounded-lg border border-gray-300 px-4 py-2"
+                      />
                     </div>
                     <button
-                      onClick={() => handleStepChange(2)}
+                      onClick={() => setStep(2)}
                       className="w-full rounded-lg bg-blue-600 py-3 font-semibold text-white transition hover:bg-blue-700"
                     >
                       Continue to Payment
@@ -278,50 +213,41 @@ export default function CheckoutPage() {
                         information is encrypted and secure.
                       </p>
                     </div>
-                    <div className="flex flex-col">
+                    <input
+                      type="text"
+                      name="cardNumber"
+                      placeholder="Card Number (1234 5678 9012 3456)"
+                      value={formData.cardNumber}
+                      onChange={handleInputChange}
+                      className="w-full rounded-lg border border-gray-300 px-4 py-2 font-mono"
+                    />
+                    <div className="grid grid-cols-2 gap-4">
                       <input
                         type="text"
-                        name="cardNumber"
-                        placeholder="Card Number (1234 5678 9012 3456)"
-                        value={formData.cardNumber}
+                        name="expiryDate"
+                        placeholder="MM/YY"
+                        value={formData.expiryDate}
                         onChange={handleInputChange}
-                        className={`w-full rounded-lg border px-4 py-2 font-mono ${errors.cardNumber ? 'border-red-500' : 'border-gray-300'}`}
+                        className="rounded-lg border border-gray-300 px-4 py-2"
                       />
-                      {errors.cardNumber && <span className="mt-1 text-xs text-red-500">{errors.cardNumber}</span>}
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="flex flex-col">
-                        <input
-                          type="text"
-                          name="expiryDate"
-                          placeholder="MM/YY"
-                          value={formData.expiryDate}
-                          onChange={handleInputChange}
-                          className={`rounded-lg border px-4 py-2 ${errors.expiryDate ? 'border-red-500' : 'border-gray-300'}`}
-                        />
-                        {errors.expiryDate && <span className="mt-1 text-xs text-red-500">{errors.expiryDate}</span>}
-                      </div>
-                      <div className="flex flex-col">
-                        <input
-                          type="text"
-                          name="cvv"
-                          placeholder="CVV"
-                          value={formData.cvv}
-                          onChange={handleInputChange}
-                          className={`rounded-lg border px-4 py-2 ${errors.cvv ? 'border-red-500' : 'border-gray-300'}`}
-                        />
-                        {errors.cvv && <span className="mt-1 text-xs text-red-500">{errors.cvv}</span>}
-                      </div>
+                      <input
+                        type="text"
+                        name="cvv"
+                        placeholder="CVV"
+                        value={formData.cvv}
+                        onChange={handleInputChange}
+                        className="rounded-lg border border-gray-300 px-4 py-2"
+                      />
                     </div>
                     <div className="flex gap-4">
                       <button
-                        onClick={() => handleStepChange(1)}
+                        onClick={() => setStep(1)}
                         className="flex-1 rounded-lg border-2 border-gray-300 py-3 font-semibold text-gray-900 transition hover:bg-gray-50"
                       >
                         Back
                       </button>
                       <button
-                        onClick={() => handleStepChange(3)}
+                        onClick={() => setStep(3)}
                         className="flex-1 rounded-lg bg-blue-600 py-3 font-semibold text-white transition hover:bg-blue-700"
                       >
                         Review Order
@@ -398,13 +324,12 @@ export default function CheckoutPage() {
                 </div>
                 {discount > 0 ? (
                   <div className="flex justify-between">
-                    <span className="text-gray-600">First Purchase Discount (15%)</span>
+                    <span className="text-gray-600">Coupon</span>
                     <span className="font-semibold text-green-600">
                       -{formatPrice(discount)}
                     </span>
                   </div>
                 ) : null}
-
                 <div className="flex justify-between">
                   <span className="text-gray-600">Tax</span>
                   <span className="font-semibold text-gray-900">{formatPrice(tax)}</span>

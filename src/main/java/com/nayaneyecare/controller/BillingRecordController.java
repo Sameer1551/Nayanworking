@@ -2,9 +2,10 @@ package com.nayaneyecare.controller;
 
 import com.nayaneyecare.dto.BillingRecordSaveResult;
 import com.nayaneyecare.entity.BillingRecord;
+import com.nayaneyecare.repository.BillingProductRepository;
 import com.nayaneyecare.service.BillingRecordService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,19 +16,33 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+@Tag(name = "Billing", description = "Billing record management")
 @RestController
 @RequestMapping("/api/billing-records")
 public class BillingRecordController {
-    
-    @Autowired
-    private BillingRecordService billingRecordService;
-    
-    @Autowired
-    private com.nayaneyecare.repository.BillingProductRepository billingProductRepository;
-    
+
+    private final BillingRecordService billingRecordService;
+    private final BillingProductRepository billingProductRepository;
+
+    public BillingRecordController(BillingRecordService billingRecordService,
+                                   BillingProductRepository billingProductRepository) {
+        this.billingRecordService = billingRecordService;
+        this.billingProductRepository = billingProductRepository;
+    }
+
     @GetMapping
-    public ResponseEntity<List<BillingRecord>> getAllBillingRecords() {
+    public ResponseEntity<?> getAllBillingRecords(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size) {
         List<BillingRecord> billingRecords = billingRecordService.getAllBillingRecords();
+        if (page != null || size != null) {
+            int pageNum = page != null ? page : 0;
+            int pageSize = size != null ? Math.min(size, 100) : 20;
+            int start = Math.min(pageNum * pageSize, billingRecords.size());
+            int end = Math.min(start + pageSize, billingRecords.size());
+            return ResponseEntity.ok(new com.nayaneyecare.dto.PaginatedResponse<>(
+                    billingRecords.subList(start, end), pageNum, pageSize, billingRecords.size()));
+        }
         return ResponseEntity.ok(billingRecords);
     }
 

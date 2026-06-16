@@ -1,44 +1,133 @@
-# Documentation Folder
+# Nayan Eye Care Backend
 
-This folder contains all documentation files for the Nayan Eye Care project, organized by feature and functionality.
+![CI](https://github.com/nayaneyecare/nayan-backend/actions/workflows/ci.yml/badge.svg)
 
-## Documentation Files
+Multi-tenant optical retail management system built with Spring Boot 3.2 and Java 17.
 
-### Summary Files
-- `CONTACT_LENS_DISPLAY_FIX_SUMMARY.md` - Contact lens display fix summary
-- `CONTACT_LENS_TESTING_SUMMARY.md` - Contact lens testing summary
-- `LENS_CATEGORY_FIX_SUMMARY.md` - Lens category fix summary
-- `CATEGORY_MAPPING_FIX_SUMMARY.md` - Category mapping fix summary
+## Tech Stack
 
-### README Files
-- `MOVEMENT_HISTORY_README.md` - Movement history documentation
-- `INVENTORY_ENHANCEMENT_README.md` - Inventory enhancement documentation
-- `FOOTER_UPDATE_README.md` - Footer update documentation
-- `OTP_IMPLEMENTATION_README.md` - OTP implementation documentation
-- `CUSTOMER_BILLING_INTEGRATION_README.md` - Customer billing integration documentation
-- `INVENTORY_SYSTEM_README.md` - Inventory system documentation
-- `CUSTOMER_MANAGEMENT_README.md` - Customer management documentation
+- **Framework:** Spring Boot 3.2, Spring Security 6, Spring Data JPA
+- **Database:** MySQL 8.0 with Flyway migrations
+- **Auth:** JWT (access + refresh tokens) with BCrypt password hashing
+- **Rate Limiting:** Bucket4j with Caffeine cache
+- **Encryption:** AES-256-GCM for sensitive data at rest
+- **Monitoring:** Spring Actuator, Micrometer metrics
+- **Docs:** SpringDoc OpenAPI (Swagger UI)
+- **Logging:** Logstash JSON encoder with correlation IDs
+- **Containerization:** Docker + Docker Compose
 
-### Guide Files
-- `DASHBOARD_NAVIGATION_GUIDE.md` - Dashboard navigation guide
-- `DASHBOARD_ENHANCEMENT_README.md` - Dashboard enhancement documentation
+## Architecture
 
-### Enhancement Files
-- `PURCHASE_RETURN_ENHANCEMENT.md` - Purchase return enhancement documentation
+```
+┌─────────────────────────────────────────────────────┐
+│                   React Frontend                      │
+└──────────────────────┬──────────────────────────────┘
+                       │ HTTPS + JWT
+┌──────────────────────▼──────────────────────────────┐
+│              Spring Boot Backend                      │
+│  ┌─────────┐  ┌──────────┐  ┌───────────────────┐  │
+│  │ Filters │→ │Controllers│→ │    Services        │  │
+│  │(Rate/JWT)│  │  (REST)  │  │(Business Logic)   │  │
+│  └─────────┘  └──────────┘  └────────┬──────────┘  │
+│                                       │              │
+│  ┌────────────────────────────────────▼──────────┐  │
+│  │           Repositories (JPA)                   │  │
+│  └────────────────────────────────────┬──────────┘  │
+└───────────────────────────────────────┼─────────────┘
+                                        │
+                       ┌────────────────▼────────────┐
+                       │     MySQL (per-tenant       │
+                       │     row-level isolation)    │
+                       └─────────────────────────────┘
+```
 
-### Implementation Files
-- `BILLING_APPEND_IMPLEMENTATION.md` - Billing append implementation documentation
+## Multi-Tenancy
 
-### Integration Files
-- `EXCEL_INTEGRATION_README.md` - Excel integration documentation
+Each supplier gets a unique 10-character alphanumeric key. All data is filtered
+by this key at the repository level, ensuring complete data isolation between tenants.
+Admins bypass tenant filtering for global visibility.
 
-## Organization
+## Security Features
 
-All documentation files are organized in this folder to keep the project root clean and organized. The main project README.md remains in the root directory for easy access.
+- JWT access tokens (24h) + refresh token rotation (7d)
+- Admin dual-password authentication
+- AES-256-GCM encryption at rest with key rotation
+- IP-based rate limiting (5/min login, 100/min API)
+- Tamper-evident audit log (SHA-256 hash chain)
+- Structured security event logging (JSON)
+- CORS restricted to configured origins
+- BCrypt password hashing (cost factor 10)
 
-## Guidelines
+## Quick Start
 
-1. **Keep the main README.md in the project root**
-2. **Place all feature-specific documentation in this folder**
-3. **Use descriptive naming conventions**
-4. **Update this index when adding new documentation files**
+### Prerequisites
+- Java 17+
+- MySQL 8.0+
+- Maven 3.9+
+
+### Local Development
+
+```bash
+# 1. Clone and enter project
+git clone <repo-url>
+cd nayanworking-main
+
+# 2. Create MySQL database
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS \`nayan-db\`;"
+
+# 3. Run with dev profile
+mvn spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+### Docker
+
+```bash
+# Start full stack (app + MySQL + Redis)
+docker-compose up -d
+
+# View logs
+docker-compose logs -f app
+```
+
+### Environment Variables
+
+| Variable | Description | Default (dev) |
+|----------|-------------|---------------|
+| `DB_URL` | JDBC connection string | `jdbc:mysql://localhost:3306/nayan-db...` |
+| `DB_USERNAME` | Database username | `root` |
+| `DB_PASSWORD` | Database password | `root` |
+| `JWT_SECRET` | JWT signing key (min 64 chars) | dev default |
+| `JWT_EXPIRATION` | Access token TTL (ms) | `86400000` (24h) |
+| `JWT_REFRESH_EXPIRATION` | Refresh token TTL (ms) | `604800000` (7d) |
+| `ENCRYPTION_KEY` | AES-256 key (exactly 32 chars) | dev default |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated origins | `http://localhost:5173` |
+
+## API Documentation
+
+When running in dev/staging, Swagger UI is available at:
+```
+http://localhost:8080/swagger-ui.html
+```
+
+## Running Tests
+
+```bash
+mvn test
+```
+
+## Project Structure
+
+```
+src/main/java/com/nayaneyecare/
+├── config/          # Security, filters, async, OpenAPI config
+├── controller/      # REST API endpoints
+├── dto/             # Request/response data transfer objects
+├── entity/          # JPA entities (database models)
+├── repository/      # Spring Data JPA repositories
+├── service/         # Business logic layer
+└── util/            # JWT, encryption, security utilities
+```
+
+## License
+
+Proprietary — All rights reserved.

@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BulkPurchaseResponse.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.dto</a> &gt; <span class="el_source">BulkPurchaseResponse.java</span></div><h1>BulkPurchaseResponse.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.dto;
+
+import com.nayaneyecare.entity.BulkPurchase;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.stream.Collectors;
+
+public class BulkPurchaseResponse {
+    
+    private Long id;
+    private String purchaseBillNo;
+    private LocalDate purchaseDate;
+    private String branch;
+    private String supplierName;
+    private String supplierAddress;
+    private String supplierGstin;
+    private String remarks;
+    private BigDecimal totalBillAmount;
+    private BigDecimal totalGstAmount;
+    private LocalDate createdAt;
+    private LocalDate updatedAt;
+    private List&lt;PurchaseItemResponse&gt; purchaseItems;
+    
+    // Constructors
+<span class="nc" id="L27">    public BulkPurchaseResponse() {}</span>
+    
+<span class="nc" id="L29">    public BulkPurchaseResponse(BulkPurchase bulkPurchase) {</span>
+<span class="nc" id="L30">        this.id = bulkPurchase.getId();</span>
+<span class="nc" id="L31">        this.purchaseBillNo = bulkPurchase.getPurchaseBillNo();</span>
+<span class="nc" id="L32">        this.purchaseDate = bulkPurchase.getPurchaseDate();</span>
+<span class="nc" id="L33">        this.branch = bulkPurchase.getBranch();</span>
+<span class="nc" id="L34">        this.supplierName = bulkPurchase.getSupplierName();</span>
+<span class="nc" id="L35">        this.supplierAddress = bulkPurchase.getSupplierAddress();</span>
+<span class="nc" id="L36">        this.supplierGstin = bulkPurchase.getSupplierGstin();</span>
+<span class="nc" id="L37">        this.remarks = bulkPurchase.getRemarks();</span>
+<span class="nc" id="L38">        this.totalBillAmount = bulkPurchase.getTotalBillAmount();</span>
+<span class="nc" id="L39">        this.totalGstAmount = bulkPurchase.getTotalGstAmount();</span>
+<span class="nc" id="L40">        this.createdAt = bulkPurchase.getCreatedAt();</span>
+<span class="nc" id="L41">        this.updatedAt = bulkPurchase.getUpdatedAt();</span>
+        
+<span class="nc bnc" id="L43" title="All 2 branches missed.">        if (bulkPurchase.getPurchaseItems() != null) {</span>
+<span class="nc" id="L44">            this.purchaseItems = bulkPurchase.getPurchaseItems().stream()</span>
+<span class="nc" id="L45">                    .map(PurchaseItemResponse::new)</span>
+<span class="nc" id="L46">                    .collect(Collectors.toList());</span>
+        }
+<span class="nc" id="L48">    }</span>
+    
+    // Getters and Setters
+    public Long getId() {
+<span class="nc" id="L52">        return id;</span>
+    }
+    
+    public void setId(Long id) {
+<span class="nc" id="L56">        this.id = id;</span>
+<span class="nc" id="L57">    }</span>
+    
+    public String getPurchaseBillNo() {
+<span class="nc" id="L60">        return purchaseBillNo;</span>
+    }
+    
+    public void setPurchaseBillNo(String purchaseBillNo) {
+<span class="nc" id="L64">        this.purchaseBillNo = purchaseBillNo;</span>
+<span class="nc" id="L65">    }</span>
+    
+    public LocalDate getPurchaseDate() {
+<span class="nc" id="L68">        return purchaseDate;</span>
+    }
+    
+    public void setPurchaseDate(LocalDate purchaseDate) {
+<span class="nc" id="L72">        this.purchaseDate = purchaseDate;</span>
+<span class="nc" id="L73">    }</span>
+    
+    public String getBranch() {
+<span class="nc" id="L76">        return branch;</span>
+    }
+    
+    public void setBranch(String branch) {
+<span class="nc" id="L80">        this.branch = branch;</span>
+<span class="nc" id="L81">    }</span>
+    
+    public String getSupplierName() {
+<span class="nc" id="L84">        return supplierName;</span>
+    }
+    
+    public void setSupplierName(String supplierName) {
+<span class="nc" id="L88">        this.supplierName = supplierName;</span>
+<span class="nc" id="L89">    }</span>
+    
+    public String getSupplierAddress() {
+<span class="nc" id="L92">        return supplierAddress;</span>
+    }
+    
+    public void setSupplierAddress(String supplierAddress) {
+<span class="nc" id="L96">        this.supplierAddress = supplierAddress;</span>
+<span class="nc" id="L97">    }</span>
+    
+    public String getSupplierGstin() {
+<span class="nc" id="L100">        return supplierGstin;</span>
+    }
+    
+    public void setSupplierGstin(String supplierGstin) {
+<span class="nc" id="L104">        this.supplierGstin = supplierGstin;</span>
+<span class="nc" id="L105">    }</span>
+    
+    public String getRemarks() {
+<span class="nc" id="L108">        return remarks;</span>
+    }
+    
+    public void setRemarks(String remarks) {
+<span class="nc" id="L112">        this.remarks = remarks;</span>
+<span class="nc" id="L113">    }</span>
+    
+    public BigDecimal getTotalBillAmount() {
+<span class="nc" id="L116">        return totalBillAmount;</span>
+    }
+    
+    public void setTotalBillAmount(BigDecimal totalBillAmount) {
+<span class="nc" id="L120">        this.totalBillAmount = totalBillAmount;</span>
+<span class="nc" id="L121">    }</span>
+    
+    public BigDecimal getTotalGstAmount() {
+<span class="nc" id="L124">        return totalGstAmount;</span>
+    }
+    
+    public void setTotalGstAmount(BigDecimal totalGstAmount) {
+<span class="nc" id="L128">        this.totalGstAmount = totalGstAmount;</span>
+<span class="nc" id="L129">    }</span>
+    
+    public LocalDate getCreatedAt() {
+<span class="nc" id="L132">        return createdAt;</span>
+    }
+    
+    public void setCreatedAt(LocalDate createdAt) {
+<span class="nc" id="L136">        this.createdAt = createdAt;</span>
+<span class="nc" id="L137">    }</span>
+    
+    public LocalDate getUpdatedAt() {
+<span class="nc" id="L140">        return updatedAt;</span>
+    }
+    
+    public void setUpdatedAt(LocalDate updatedAt) {
+<span class="nc" id="L144">        this.updatedAt = updatedAt;</span>
+<span class="nc" id="L145">    }</span>
+    
+    public List&lt;PurchaseItemResponse&gt; getPurchaseItems() {
+<span class="nc" id="L148">        return purchaseItems;</span>
+    }
+    
+    public void setPurchaseItems(List&lt;PurchaseItemResponse&gt; purchaseItems) {
+<span class="nc" id="L152">        this.purchaseItems = purchaseItems;</span>
+<span class="nc" id="L153">    }</span>
+    
+    @Override
+    public String toString() {
+<span class="nc" id="L157">        return &quot;BulkPurchaseResponse{&quot; +</span>
+<span class="nc" id="L158">                &quot;id=&quot; + id +</span>
+<span class="nc" id="L159">                &quot;, purchaseBillNo='&quot; + purchaseBillNo + '\'' +</span>
+<span class="nc" id="L160">                &quot;, purchaseDate=&quot; + purchaseDate +</span>
+<span class="nc" id="L161">                &quot;, branch='&quot; + branch + '\'' +</span>
+<span class="nc" id="L162">                &quot;, supplierName='&quot; + supplierName + '\'' +</span>
+<span class="nc" id="L163">                &quot;, supplierAddress='&quot; + supplierAddress + '\'' +</span>
+<span class="nc" id="L164">                &quot;, supplierGstin='&quot; + supplierGstin + '\'' +</span>
+<span class="nc" id="L165">                &quot;, remarks='&quot; + remarks + '\'' +</span>
+<span class="nc" id="L166">                &quot;, totalBillAmount=&quot; + totalBillAmount +</span>
+<span class="nc" id="L167">                &quot;, totalGstAmount=&quot; + totalGstAmount +</span>
+<span class="nc" id="L168">                &quot;, createdAt=&quot; + createdAt +</span>
+<span class="nc" id="L169">                &quot;, updatedAt=&quot; + updatedAt +</span>
+<span class="nc" id="L170">                &quot;, purchaseItems=&quot; + purchaseItems +</span>
+                '}';
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SupplierKeyAuthenticationToken.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.config</a> &gt; <span class="el_source">SupplierKeyAuthenticationToken.java</span></div><h1>SupplierKeyAuthenticationToken.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.config;
+
+import org.springframework.security.authentication.AbstractAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
+
+import java.util.Collection;
+
+/**
+ * Custom authentication token that holds the unique supplier key in addition to standard auth info.
+ * This token is used to store the supplier key in Spring Security Context after JWT validation.
+ */
+public class SupplierKeyAuthenticationToken extends AbstractAuthenticationToken {
+
+    private final String username;
+    private final String uniqueSupplierKey;
+    private final String userType;
+
+    /**
+     * Creates an unauthenticated token with supplier key details.
+     */
+    public SupplierKeyAuthenticationToken(String username, String uniqueSupplierKey, String userType,
+                                         Collection&lt;? extends GrantedAuthority&gt; authorities) {
+<span class="nc" id="L23">        super(authorities);</span>
+<span class="nc" id="L24">        this.username = username;</span>
+<span class="nc" id="L25">        this.uniqueSupplierKey = uniqueSupplierKey;</span>
+<span class="nc" id="L26">        this.userType = userType;</span>
+<span class="nc" id="L27">        setAuthenticated(false);</span>
+<span class="nc" id="L28">    }</span>
+
+    /**
+     * Creates an authenticated token with full details.
+     */
+    public SupplierKeyAuthenticationToken(String username, String uniqueSupplierKey, String userType,
+                                         Collection&lt;? extends GrantedAuthority&gt; authorities, boolean authenticated) {
+<span class="fc" id="L35">        super(authorities);</span>
+<span class="fc" id="L36">        this.username = username;</span>
+<span class="fc" id="L37">        this.uniqueSupplierKey = uniqueSupplierKey;</span>
+<span class="fc" id="L38">        this.userType = userType;</span>
+<span class="fc" id="L39">        setAuthenticated(authenticated);</span>
+<span class="fc" id="L40">    }</span>
+
+    @Override
+    public Object getCredentials() {
+<span class="nc" id="L44">        return null;</span>
+    }
+
+    @Override
+    public Object getPrincipal() {
+<span class="fc" id="L49">        return username;</span>
+    }
+
+    /**
+     * Gets the unique supplier key associated with this authentication.
+     *
+     * @return The unique 10-character supplier key
+     */
+    public String getUniqueSupplierKey() {
+<span class="fc" id="L58">        return uniqueSupplierKey;</span>
+    }
+
+    /**
+     * Gets the username (email) associated with this authentication.
+     *
+     * @return The username
+     */
+    public String getUsername() {
+<span class="nc" id="L67">        return username;</span>
+    }
+
+    /**
+     * Gets the user type associated with this authentication.
+     *
+     * @return The user type (SUPPLIER, CUSTOMER, ADMIN)
+     */
+    public String getUserType() {
+<span class="nc" id="L76">        return userType;</span>
+    }
+
+    @Override
+    public boolean equals(Object o) {
+<span class="nc bnc" id="L81" title="All 2 branches missed.">        if (this == o) return true;</span>
+<span class="nc bnc" id="L82" title="All 4 branches missed.">        if (o == null || getClass() != o.getClass()) return false;</span>
+
+<span class="nc" id="L84">        SupplierKeyAuthenticationToken that = (SupplierKeyAuthenticationToken) o;</span>
+
+<span class="nc bnc" id="L86" title="All 6 branches missed.">        if (username != null ? !username.equals(that.username) : that.username != null) return false;</span>
+<span class="nc bnc" id="L87" title="All 6 branches missed.">        if (uniqueSupplierKey != null ? !uniqueSupplierKey.equals(that.uniqueSupplierKey) : that.uniqueSupplierKey != null)</span>
+<span class="nc" id="L88">            return false;</span>
+<span class="nc bnc" id="L89" title="All 4 branches missed.">        return userType != null ? userType.equals(that.userType) : that.userType == null;</span>
+    }
+
+    @Override
+    public int hashCode() {
+<span class="nc bnc" id="L94" title="All 2 branches missed.">        int result = username != null ? username.hashCode() : 0;</span>
+<span class="nc bnc" id="L95" title="All 2 branches missed.">        result = 31 * result + (uniqueSupplierKey != null ? uniqueSupplierKey.hashCode() : 0);</span>
+<span class="nc bnc" id="L96" title="All 2 branches missed.">        result = 31 * result + (userType != null ? userType.hashCode() : 0);</span>
+<span class="nc" id="L97">        return result;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

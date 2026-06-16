@@ -1,0 +1,305 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CustomerService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.service</a> &gt; <span class="el_source">CustomerService.java</span></div><h1>CustomerService.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.service;
+
+import com.nayaneyecare.entity.Customer;
+import com.nayaneyecare.repository.CustomerRepository;
+import com.nayaneyecare.util.SecurityUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Service for managing customers with row-level data isolation.
+ * All methods automatically filter by the current supplier's unique key.
+ */
+@Service
+<span class="fc" id="L19">public class CustomerService {</span>
+
+    @Autowired
+    private CustomerRepository customerRepository;
+
+    /**
+     * Gets all customers for the current supplier.
+     * Automatically filtered by unique key from security context.
+     */
+    public List&lt;Customer&gt; getAllCustomers() {
+<span class="nc bnc" id="L29" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) return customerRepository.queryAllGlobal();</span>
+<span class="nc" id="L30">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L31">        return customerRepository.findAllByUniqueKey(uniqueKey);</span>
+    }
+
+    /**
+     * Gets a customer by ID, ensuring it belongs to the current supplier.
+     */
+    public Optional&lt;Customer&gt; getCustomerById(Long id) {
+<span class="nc bnc" id="L38" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) return customerRepository.findById(id);</span>
+<span class="nc" id="L39">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L40">        return customerRepository.findById(id)</span>
+<span class="nc" id="L41">                .filter(customer -&gt; uniqueKey.equals(customer.getUniqueKey()));</span>
+    }
+
+    /**
+     * Gets a customer by mobile number within the current supplier's data.
+     */
+    public Optional&lt;Customer&gt; getCustomerByMobileNo(String mobileNo) {
+<span class="nc bnc" id="L48" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) return customerRepository.findByMobileNo(mobileNo);</span>
+<span class="nc" id="L49">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L50">        return customerRepository.findByMobileNoAndUniqueKey(mobileNo, uniqueKey);</span>
+    }
+
+    /**
+     * Gets a customer by email within the current supplier's data.
+     */
+    public Optional&lt;Customer&gt; getCustomerByEmail(String email) {
+<span class="nc bnc" id="L57" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) return customerRepository.findByEmail(email);</span>
+<span class="nc" id="L58">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L59">        return customerRepository.findByEmailAndUniqueKey(email, uniqueKey);</span>
+    }
+
+    /**
+     * Gets customers by branch, filtered by the current supplier's unique key.
+     */
+    public List&lt;Customer&gt; getCustomersByBranch(String branchName) {
+<span class="nc bnc" id="L66" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) return customerRepository.findByBranchName(branchName);</span>
+<span class="nc" id="L67">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L68">        return customerRepository.findByBranchNameAndUniqueKey(branchName, uniqueKey);</span>
+    }
+
+    /**
+     * Gets customers by branch code, filtered by the current supplier's unique key.
+     */
+    public List&lt;Customer&gt; getCustomersByBranchCode(String branchCode) {
+<span class="nc" id="L75">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L76">        return customerRepository.findByBranchCodeAndUniqueKey(branchCode, uniqueKey);</span>
+    }
+
+    /**
+     * Searches customers by various criteria, filtered by the current supplier's unique key.
+     */
+    public List&lt;Customer&gt; searchCustomers(String searchTerm) {
+<span class="nc bnc" id="L83" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) return customerRepository.queryAllGlobal().stream()</span>
+<span class="nc bnc" id="L84" title="All 8 branches missed.">            .filter(c -&gt; c.getFullName().contains(searchTerm) || c.getMobileNo().contains(searchTerm) || (c.getEmail() != null &amp;&amp; c.getEmail().contains(searchTerm)))</span>
+<span class="nc" id="L85">            .toList();</span>
+<span class="nc" id="L86">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L87">        return customerRepository.findBySearchTerm(searchTerm, uniqueKey);</span>
+    }
+
+    /**
+     * Gets top customers by visit count, filtered by the current supplier's unique key.
+     */
+    public List&lt;Customer&gt; getTopCustomersByVisitCount() {
+<span class="nc bnc" id="L94" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) return customerRepository.findTopCustomersByVisitCountGlobal();</span>
+<span class="nc" id="L95">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L96">        return customerRepository.findTopCustomersByVisitCount(uniqueKey);</span>
+    }
+
+    /**
+     * Gets top customers by total spent, filtered by the current supplier's unique key.
+     */
+    public List&lt;Customer&gt; getTopCustomersByTotalSpent() {
+<span class="nc" id="L103">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L104">        return customerRepository.findTopCustomersByTotalSpent(uniqueKey);</span>
+    }
+
+    /**
+     * Gets customers by date range, filtered by the current supplier's unique key.
+     */
+    public List&lt;Customer&gt; getCustomersByDateRange(String startDate, String endDate) {
+<span class="nc" id="L111">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L112">        return customerRepository.findByDateRange(startDate, endDate, uniqueKey);</span>
+    }
+
+    /**
+     * Creates a new customer, automatically assigning the current supplier's unique key.
+     * Data isolation is enforced by stamping the unique key from the security context.
+     */
+    public Customer createCustomer(Customer customer) {
+<span class="nc bnc" id="L120" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc bnc" id="L121" title="All 4 branches missed.">            if (customer.getUniqueKey() == null || customer.getUniqueKey().isBlank()) {</span>
+<span class="nc" id="L122">                customer.setUniqueKey(com.nayaneyecare.util.Constants.GLOBAL_ADMIN_KEY);</span>
+            }
+<span class="nc" id="L124">        } else {</span>
+<span class="nc" id="L125">            String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L126">            customer.setUniqueKey(uniqueKey);</span>
+        }
+<span class="nc" id="L128">        return customerRepository.save(customer);</span>
+    }
+
+    /**
+     * Updates a customer, ensuring it belongs to the current supplier.
+     * The unique key cannot be changed once set.
+     */
+    public Optional&lt;Customer&gt; updateCustomer(Long id, Customer customerDetails) {
+<span class="nc" id="L136">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L137">        Optional&lt;Customer&gt; customerOpt = customerRepository.findById(id);</span>
+
+<span class="nc bnc" id="L139" title="All 2 branches missed.">        if (customerOpt.isPresent()) {</span>
+<span class="nc" id="L140">            Customer customer = customerOpt.get();</span>
+
+            // Enforce data isolation - ensure customer belongs to current supplier
+<span class="nc bnc" id="L143" title="All 4 branches missed.">            if (!SecurityUtils.isAdmin() &amp;&amp; !uniqueKey.equals(customer.getUniqueKey())) {</span>
+<span class="nc" id="L144">                return Optional.empty();</span>
+            }
+
+            // Update fields
+<span class="nc bnc" id="L148" title="All 2 branches missed.">            if (customerDetails.getBranchName() != null) {</span>
+<span class="nc" id="L149">                customer.setBranchName(customerDetails.getBranchName());</span>
+            }
+<span class="nc bnc" id="L151" title="All 2 branches missed.">            if (customerDetails.getTitle() != null) {</span>
+<span class="nc" id="L152">                customer.setTitle(customerDetails.getTitle());</span>
+            }
+<span class="nc bnc" id="L154" title="All 2 branches missed.">            if (customerDetails.getFullName() != null) {</span>
+<span class="nc" id="L155">                customer.setFullName(customerDetails.getFullName());</span>
+            }
+<span class="nc bnc" id="L157" title="All 2 branches missed.">            if (customerDetails.getMobileNo() != null) {</span>
+<span class="nc" id="L158">                customer.setMobileNo(customerDetails.getMobileNo());</span>
+            }
+<span class="nc bnc" id="L160" title="All 2 branches missed.">            if (customerDetails.getMobileNo2() != null) {</span>
+<span class="nc" id="L161">                customer.setMobileNo2(customerDetails.getMobileNo2());</span>
+            }
+<span class="nc bnc" id="L163" title="All 2 branches missed.">            if (customerDetails.getGender() != null) {</span>
+<span class="nc" id="L164">                customer.setGender(customerDetails.getGender());</span>
+            }
+<span class="nc bnc" id="L166" title="All 2 branches missed.">            if (customerDetails.getGstinNo() != null) {</span>
+<span class="nc" id="L167">                customer.setGstinNo(customerDetails.getGstinNo());</span>
+            }
+<span class="nc bnc" id="L169" title="All 2 branches missed.">            if (customerDetails.getDateOfBirth() != null) {</span>
+<span class="nc" id="L170">                customer.setDateOfBirth(customerDetails.getDateOfBirth());</span>
+            }
+<span class="nc bnc" id="L172" title="All 2 branches missed.">            if (customerDetails.getAge() != null) {</span>
+<span class="nc" id="L173">                customer.setAge(customerDetails.getAge());</span>
+            }
+<span class="nc bnc" id="L175" title="All 2 branches missed.">            if (customerDetails.getNotes() != null) {</span>
+<span class="nc" id="L176">                customer.setNotes(customerDetails.getNotes());</span>
+            }
+<span class="nc bnc" id="L178" title="All 2 branches missed.">            if (customerDetails.getEmail() != null) {</span>
+<span class="nc" id="L179">                customer.setEmail(customerDetails.getEmail());</span>
+            }
+<span class="nc bnc" id="L181" title="All 2 branches missed.">            if (customerDetails.getAddress() != null) {</span>
+<span class="nc" id="L182">                customer.setAddress(customerDetails.getAddress());</span>
+            }
+<span class="nc bnc" id="L184" title="All 2 branches missed.">            if (customerDetails.getCity() != null) {</span>
+<span class="nc" id="L185">                customer.setCity(customerDetails.getCity());</span>
+            }
+<span class="nc bnc" id="L187" title="All 2 branches missed.">            if (customerDetails.getAnniversary() != null) {</span>
+<span class="nc" id="L188">                customer.setAnniversary(customerDetails.getAnniversary());</span>
+            }
+<span class="nc bnc" id="L190" title="All 2 branches missed.">            if (customerDetails.getDateOfVisit() != null) {</span>
+<span class="nc" id="L191">                customer.setDateOfVisit(customerDetails.getDateOfVisit());</span>
+            }
+<span class="nc bnc" id="L193" title="All 2 branches missed.">            if (customerDetails.getBranchCode() != null) {</span>
+<span class="nc" id="L194">                customer.setBranchCode(customerDetails.getBranchCode());</span>
+            }
+<span class="nc bnc" id="L196" title="All 2 branches missed.">            if (customerDetails.getLastVisitDate() != null) {</span>
+<span class="nc" id="L197">                customer.setLastVisitDate(customerDetails.getLastVisitDate());</span>
+            }
+<span class="nc bnc" id="L199" title="All 2 branches missed.">            if (customerDetails.getVisitCount() != null) {</span>
+<span class="nc" id="L200">                customer.setVisitCount(customerDetails.getVisitCount());</span>
+            }
+<span class="nc bnc" id="L202" title="All 2 branches missed.">            if (customerDetails.getTotalSpent() != null) {</span>
+<span class="nc" id="L203">                customer.setTotalSpent(customerDetails.getTotalSpent());</span>
+            }
+<span class="nc bnc" id="L205" title="All 2 branches missed.">            if (customerDetails.getAverageBillAmount() != null) {</span>
+<span class="nc" id="L206">                customer.setAverageBillAmount(customerDetails.getAverageBillAmount());</span>
+            }
+<span class="nc bnc" id="L208" title="All 2 branches missed.">            if (customerDetails.getLastBillNumber() != null) {</span>
+<span class="nc" id="L209">                customer.setLastBillNumber(customerDetails.getLastBillNumber());</span>
+            }
+<span class="nc bnc" id="L211" title="All 2 branches missed.">            if (customerDetails.getLastBillDate() != null) {</span>
+<span class="nc" id="L212">                customer.setLastBillDate(customerDetails.getLastBillDate());</span>
+            }
+<span class="nc bnc" id="L214" title="All 2 branches missed.">            if (customerDetails.getSource() != null) {</span>
+<span class="nc" id="L215">                customer.setSource(customerDetails.getSource());</span>
+            }
+
+            // uniqueKey cannot be changed for security reasons
+<span class="nc" id="L219">            return Optional.of(customerRepository.save(customer));</span>
+        }
+<span class="nc" id="L221">        return Optional.empty();</span>
+    }
+
+    /**
+     * Deletes a customer, ensuring it belongs to the current supplier.
+     */
+    public boolean deleteCustomer(Long id) {
+<span class="nc" id="L228">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L229">        Optional&lt;Customer&gt; customerOpt = customerRepository.findById(id);</span>
+
+<span class="nc bnc" id="L231" title="All 2 branches missed.">        if (customerOpt.isPresent()) {</span>
+<span class="nc" id="L232">            Customer customer = customerOpt.get();</span>
+            // Enforce data isolation
+<span class="nc bnc" id="L234" title="All 4 branches missed.">            if (!SecurityUtils.isAdmin() &amp;&amp; !uniqueKey.equals(customer.getUniqueKey())) {</span>
+<span class="nc" id="L235">                return false;</span>
+            }
+<span class="nc" id="L237">            customerRepository.deleteById(id);</span>
+<span class="nc" id="L238">            return true;</span>
+        }
+<span class="nc" id="L240">        return false;</span>
+    }
+
+    /**
+     * Updates customer billing info, ensuring data isolation.
+     */
+    public Customer updateCustomerBillingInfo(String mobileNo, String billNumber, String billDate, Double amount) {
+<span class="nc" id="L247">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L248">        Optional&lt;Customer&gt; customerOpt = customerRepository.findByMobileNoAndUniqueKey(mobileNo, uniqueKey);</span>
+
+<span class="nc bnc" id="L250" title="All 2 branches missed.">        if (customerOpt.isPresent()) {</span>
+<span class="nc" id="L251">            Customer customer = customerOpt.get();</span>
+
+            // Update visit count
+<span class="nc bnc" id="L254" title="All 2 branches missed.">            Integer currentVisitCount = customer.getVisitCount() != null ? customer.getVisitCount() : 0;</span>
+<span class="nc" id="L255">            customer.setVisitCount(currentVisitCount + 1);</span>
+
+            // Update last visit date
+            try {
+<span class="nc" id="L259">                LocalDate parsedBillDate = LocalDate.parse(billDate, DateTimeFormatter.ISO_LOCAL_DATE);</span>
+<span class="nc" id="L260">                customer.setLastVisitDate(parsedBillDate);</span>
+<span class="nc" id="L261">                customer.setDateOfVisit(parsedBillDate);</span>
+<span class="nc" id="L262">            } catch (Exception e) {</span>
+                // Handle date parsing error
+            }
+
+            // Update total spent
+<span class="nc bnc" id="L267" title="All 2 branches missed.">            Double currentTotalSpent = customer.getTotalSpent() != null ? customer.getTotalSpent() : 0.0;</span>
+<span class="nc" id="L268">            customer.setTotalSpent(currentTotalSpent + amount);</span>
+
+            // Update average bill amount
+<span class="nc" id="L271">            customer.setAverageBillAmount(customer.getTotalSpent() / customer.getVisitCount());</span>
+
+            // Update last bill info
+<span class="nc" id="L274">            customer.setLastBillNumber(billNumber);</span>
+            try {
+<span class="nc" id="L276">                LocalDate parsedBillDate = LocalDate.parse(billDate, DateTimeFormatter.ISO_LOCAL_DATE);</span>
+<span class="nc" id="L277">                customer.setLastBillDate(parsedBillDate);</span>
+<span class="nc" id="L278">            } catch (Exception e) {</span>
+                // Handle date parsing error
+            }
+
+<span class="nc" id="L282">            return customerRepository.save(customer);</span>
+        }
+<span class="nc" id="L284">        return null;</span>
+    }
+
+    /**
+     * Gets the next available customer ID.
+     * Note: This should be replaced with database sequence in production.
+     */
+    public Long getNextAvailableCustomerId() {
+<span class="nc" id="L292">        List&lt;Customer&gt; customers = customerRepository.findAll();</span>
+<span class="nc" id="L293">        long nextId = 1L;</span>
+<span class="nc" id="L294">        while (true) {</span>
+<span class="nc" id="L295">            final long candidate = nextId;</span>
+<span class="nc" id="L296">            boolean exists = customers.stream()</span>
+<span class="nc bnc" id="L297" title="All 4 branches missed.">                    .anyMatch(customer -&gt; customer.getId() != null &amp;&amp; customer.getId().equals(candidate));</span>
+<span class="nc bnc" id="L298" title="All 2 branches missed.">            if (!exists) {</span>
+<span class="nc" id="L299">                return nextId;</span>
+            }
+<span class="nc" id="L301">            nextId++;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

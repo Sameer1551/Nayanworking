@@ -58,7 +58,7 @@ public class BranchService {
      */
     @Transactional
     public Branch createBranch(Branch branch) {
-        String uniqueKey = SecurityUtils.isAdmin() ? "GLOBAL_ADMIN" : SecurityUtils.getCurrentSupplierKey();
+        String uniqueKey = SecurityUtils.getEffectiveWriteKey();
         if (!SecurityUtils.isAdmin() && branchRepository.existsByCodeAndUniqueKey(branch.getCode(), uniqueKey)) {
             throw new RuntimeException("Branch code already exists: " + branch.getCode());
         }
@@ -75,7 +75,7 @@ public class BranchService {
      */
     @Transactional
     public Branch updateBranch(Long id, Branch branchDetails) {
-        String uniqueKey = SecurityUtils.isAdmin() ? "GLOBAL_ADMIN" : SecurityUtils.getCurrentSupplierKey();
+        String uniqueKey = SecurityUtils.getEffectiveWriteKey();
         Branch branch = branchRepository.findById(id)
                 .filter(b -> SecurityUtils.isAdmin() || uniqueKey.equals(b.getUniqueKey()))
                 .orElseThrow(() -> new RuntimeException("Branch not found with id: " + id));
@@ -107,7 +107,7 @@ public class BranchService {
      */
     @Transactional
     public void deleteBranch(Long id) {
-        String uniqueKey = SecurityUtils.isAdmin() ? "GLOBAL_ADMIN" : SecurityUtils.getCurrentSupplierKey();
+        String uniqueKey = SecurityUtils.getEffectiveWriteKey();
         Branch branch = branchRepository.findById(id)
                 .filter(b -> SecurityUtils.isAdmin() || uniqueKey.equals(b.getUniqueKey()))
                 .orElseThrow(() -> new RuntimeException("Branch not found with id: " + id));

@@ -1,0 +1,510 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PurchaseReturnService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.service</a> &gt; <span class="el_source">PurchaseReturnService.java</span></div><h1>PurchaseReturnService.java</h1><pre class="source lang-java linenums"><span class="nc" id="L1">package com.nayaneyecare.service;</span>
+
+import com.nayaneyecare.entity.BulkPurchase;
+import com.nayaneyecare.entity.InventoryItem;
+import com.nayaneyecare.entity.Purchase;
+import com.nayaneyecare.entity.PurchaseItem;
+import com.nayaneyecare.entity.PurchaseReturn;
+import com.nayaneyecare.repository.BulkPurchaseRepository;
+import com.nayaneyecare.repository.PurchaseItemRepository;
+import com.nayaneyecare.repository.PurchaseRepository;
+import com.nayaneyecare.repository.PurchaseReturnRepository;
+import com.nayaneyecare.util.SecurityUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Optional;
+
+@Service
+public class PurchaseReturnService {
+
+<span class="fc" id="L29">    private static final Logger logger = LoggerFactory.getLogger(PurchaseReturnService.class);</span>
+
+    private final PurchaseReturnRepository purchaseReturnRepository;
+    private final PurchaseRepository purchaseRepository;
+    private final BulkPurchaseRepository bulkPurchaseRepository;
+    private final PurchaseItemRepository purchaseItemRepository;
+    private final NumberingService numberingService;
+    private final InventoryItemService inventoryItemService;
+
+    @Autowired
+<span class="fc" id="L39">    public PurchaseReturnService(</span>
+            PurchaseReturnRepository purchaseReturnRepository,
+            PurchaseRepository purchaseRepository,
+            BulkPurchaseRepository bulkPurchaseRepository,
+            PurchaseItemRepository purchaseItemRepository,
+            NumberingService numberingService,
+            InventoryItemService inventoryItemService) {
+<span class="fc" id="L46">        this.purchaseReturnRepository = purchaseReturnRepository;</span>
+<span class="fc" id="L47">        this.purchaseRepository = purchaseRepository;</span>
+<span class="fc" id="L48">        this.bulkPurchaseRepository = bulkPurchaseRepository;</span>
+<span class="fc" id="L49">        this.purchaseItemRepository = purchaseItemRepository;</span>
+<span class="fc" id="L50">        this.numberingService = numberingService;</span>
+<span class="fc" id="L51">        this.inventoryItemService = inventoryItemService;</span>
+<span class="fc" id="L52">    }</span>
+
+    /**
+     * Get all purchase returns for the current supplier.
+     * Automatically filtered by unique key from security context.
+     */
+    public List&lt;PurchaseReturn&gt; loadAllReturns() {
+<span class="nc bnc" id="L59" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L60">            List&lt;PurchaseReturn&gt; returns = purchaseReturnRepository.findAll();</span>
+<span class="nc" id="L61">            returns.sort((a, b) -&gt; b.getReturnDate().compareTo(a.getReturnDate()));</span>
+<span class="nc" id="L62">            return returns;</span>
+        }
+<span class="nc" id="L64">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L65">        return purchaseReturnRepository.findAllByOrderByReturnDateDesc(uniqueKey);</span>
+    }
+
+    /**
+     * Create a new purchase return.
+     * Automatically assigns the current supplier's unique key.
+     */
+    @Transactional
+    public PurchaseReturn createReturn(PurchaseReturn purchaseReturn) {
+<span class="nc" id="L74">        String uniqueKey = SecurityUtils.getEffectiveWriteKey();</span>
+
+<span class="nc bnc" id="L76" title="All 4 branches missed.">        if (purchaseReturn.getReturnNumber() == null || purchaseReturn.getReturnNumber().isEmpty()) {</span>
+<span class="nc" id="L77">            purchaseReturn.setReturnNumber(numberingService.generatePurchaseReturnNumber());</span>
+        }
+
+<span class="nc bnc" id="L80" title="All 4 branches missed.">        if (purchaseReturn.getSerialNo() == null || purchaseReturn.getSerialNo().isEmpty()) {</span>
+<span class="nc" id="L81">            purchaseReturn.setSerialNo(purchaseReturn.getReturnNumber());</span>
+        }
+
+<span class="nc bnc" id="L84" title="All 2 branches missed.">        if (purchaseReturn.getReturnDate() == null) {</span>
+<span class="nc" id="L85">            purchaseReturn.setReturnDate(LocalDate.now());</span>
+        }
+
+        // Set unique key for row-level isolation
+<span class="nc" id="L89">        purchaseReturn.setUniqueKey(uniqueKey);</span>
+
+<span class="nc" id="L91">        validateAndPopulateReturn(purchaseReturn, null, uniqueKey);</span>
+<span class="nc" id="L92">        adjustInventoryForReturn(purchaseReturn.getProductCode(), purchaseReturn.getReturnQuantity(), false);</span>
+
+<span class="nc" id="L94">        PurchaseReturn saved = purchaseReturnRepository.save(purchaseReturn);</span>
+
+<span class="nc" id="L96">        logger.info(&quot;Created purchase return {} for bill {} and product {}&quot;,</span>
+<span class="nc" id="L97">                saved.getReturnNumber(), saved.getOriginalPurchaseBillNo(), saved.getProductCode());</span>
+
+<span class="nc" id="L99">        return saved;</span>
+    }
+
+    /**
+     * Get purchase return by ID for the current supplier.
+     */
+    public Optional&lt;PurchaseReturn&gt; findById(Long id) {
+<span class="nc bnc" id="L106" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) return purchaseReturnRepository.findById(id);</span>
+<span class="nc" id="L107">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L108">        return purchaseReturnRepository.findById(id)</span>
+<span class="nc" id="L109">                .filter(pr -&gt; uniqueKey.equals(pr.getUniqueKey()));</span>
+    }
+
+    /**
+     * Get purchase return by return number for the current supplier.
+     */
+    public Optional&lt;PurchaseReturn&gt; findByReturnNumber(String returnNumber) {
+<span class="nc bnc" id="L116" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) return purchaseReturnRepository.findByReturnNumber(returnNumber);</span>
+<span class="nc" id="L117">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L118">        return purchaseReturnRepository.findByReturnNumberAndUniqueKey(returnNumber, uniqueKey);</span>
+    }
+
+    /**
+     * Find purchase returns by bill number for the current supplier.
+     */
+    public List&lt;PurchaseReturn&gt; findByBillNumber(String billNumber) {
+<span class="nc bnc" id="L125" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L126">            return purchaseReturnRepository.findAll().stream()</span>
+<span class="nc" id="L127">                .filter(pr -&gt; billNumber.equals(pr.getOriginalPurchaseBillNo()))</span>
+<span class="nc" id="L128">                .toList();</span>
+        }
+<span class="nc" id="L130">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L131">        return purchaseReturnRepository.findByOriginalPurchaseBillNoAndUniqueKey(billNumber, uniqueKey);</span>
+    }
+
+    /**
+     * Find purchase returns by product code for the current supplier.
+     */
+    public List&lt;PurchaseReturn&gt; findByProductCode(String productCode) {
+<span class="nc bnc" id="L138" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L139">            return purchaseReturnRepository.findAll().stream()</span>
+<span class="nc" id="L140">                .filter(pr -&gt; productCode.equals(pr.getProductCode()))</span>
+<span class="nc" id="L141">                .toList();</span>
+        }
+<span class="nc" id="L143">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L144">        return purchaseReturnRepository.findByProductCodeAndUniqueKey(productCode, uniqueKey);</span>
+    }
+
+    /**
+     * Find purchase returns by date range for the current supplier.
+     */
+    public List&lt;PurchaseReturn&gt; findByDateRange(LocalDate dateFrom, LocalDate dateTo) {
+<span class="nc bnc" id="L151" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L152">            return purchaseReturnRepository.findAll().stream()</span>
+<span class="nc bnc" id="L153" title="All 6 branches missed.">                .filter(pr -&gt; pr.getReturnDate() != null &amp;&amp; !pr.getReturnDate().isBefore(dateFrom) &amp;&amp; !pr.getReturnDate().isAfter(dateTo))</span>
+<span class="nc" id="L154">                .toList();</span>
+        }
+<span class="nc" id="L156">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L157">        return purchaseReturnRepository.findByDateRange(dateFrom, dateTo, uniqueKey);</span>
+    }
+
+    /**
+     * Find purchase returns by branch for the current supplier.
+     */
+    public List&lt;PurchaseReturn&gt; findByBranch(String branch) {
+<span class="nc bnc" id="L164" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L165">            return purchaseReturnRepository.findAll().stream()</span>
+<span class="nc" id="L166">                .filter(pr -&gt; branch.equals(pr.getBranchName()))</span>
+<span class="nc" id="L167">                .toList();</span>
+        }
+<span class="nc" id="L169">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L170">        return purchaseReturnRepository.findByBranchNameAndUniqueKey(branch, uniqueKey);</span>
+    }
+
+    /**
+     * Delete a purchase return.
+     * Enforces data isolation.
+     */
+    @Transactional
+    public boolean deleteReturn(Long id) {
+<span class="nc" id="L179">        String uniqueKey = SecurityUtils.getEffectiveWriteKey();</span>
+<span class="nc" id="L180">        Optional&lt;PurchaseReturn&gt; returnToDelete = purchaseReturnRepository.findById(id)</span>
+<span class="nc bnc" id="L181" title="All 4 branches missed.">                .filter(pr -&gt; SecurityUtils.isAdmin() || uniqueKey.equals(pr.getUniqueKey()));</span>
+<span class="nc bnc" id="L182" title="All 2 branches missed.">        if (returnToDelete.isEmpty()) {</span>
+<span class="nc" id="L183">            return false;</span>
+        }
+
+<span class="nc" id="L186">        PurchaseReturn purchaseReturn = returnToDelete.get();</span>
+<span class="nc" id="L187">        adjustInventoryForReturn(purchaseReturn.getProductCode(), purchaseReturn.getReturnQuantity(), true);</span>
+<span class="nc" id="L188">        purchaseReturnRepository.deleteById(id);</span>
+
+<span class="nc" id="L190">        logger.info(&quot;Deleted purchase return {} and restored inventory for {}&quot;,</span>
+<span class="nc" id="L191">                purchaseReturn.getReturnNumber(), purchaseReturn.getProductCode());</span>
+<span class="nc" id="L192">        return true;</span>
+    }
+
+    /**
+     * Update a purchase return.
+     * Enforces data isolation.
+     */
+    @Transactional
+    public Optional&lt;PurchaseReturn&gt; updateReturn(Long id, PurchaseReturn updatedReturn) {
+<span class="nc" id="L201">        String uniqueKey = SecurityUtils.getEffectiveWriteKey();</span>
+
+<span class="nc" id="L203">        return purchaseReturnRepository.findById(id)</span>
+<span class="nc bnc" id="L204" title="All 4 branches missed.">                .filter(pr -&gt; SecurityUtils.isAdmin() || uniqueKey.equals(pr.getUniqueKey()))</span>
+<span class="nc" id="L205">                .map(existing -&gt; {</span>
+<span class="nc" id="L206">                    adjustInventoryForReturn(existing.getProductCode(), existing.getReturnQuantity(), true);</span>
+
+                    try {
+<span class="nc bnc" id="L209" title="All 4 branches missed.">                        if (updatedReturn.getReturnNumber() == null || updatedReturn.getReturnNumber().isBlank()) {</span>
+<span class="nc" id="L210">                            updatedReturn.setReturnNumber(existing.getReturnNumber());</span>
+                        }
+<span class="nc bnc" id="L212" title="All 4 branches missed.">                        if (updatedReturn.getSerialNo() == null || updatedReturn.getSerialNo().isBlank()) {</span>
+<span class="nc" id="L213">                            updatedReturn.setSerialNo(existing.getSerialNo());</span>
+                        }
+<span class="nc" id="L215">                        validateAndPopulateReturn(updatedReturn, id, uniqueKey);</span>
+
+<span class="nc" id="L217">                        existing.setReturnNumber(updatedReturn.getReturnNumber());</span>
+<span class="nc" id="L218">                        existing.setSerialNo(updatedReturn.getSerialNo());</span>
+<span class="nc" id="L219">                        existing.setSourceRecordType(updatedReturn.getSourceRecordType());</span>
+<span class="nc" id="L220">                        existing.setSourceRecordId(updatedReturn.getSourceRecordId());</span>
+<span class="nc" id="L221">                        existing.setReturnDate(updatedReturn.getReturnDate());</span>
+<span class="nc" id="L222">                        existing.setOriginalPurchaseBillNo(updatedReturn.getOriginalPurchaseBillNo());</span>
+<span class="nc" id="L223">                        existing.setBranchName(updatedReturn.getBranchName());</span>
+<span class="nc" id="L224">                        existing.setSupplierName(updatedReturn.getSupplierName());</span>
+<span class="nc" id="L225">                        existing.setSupplierContact(updatedReturn.getSupplierContact());</span>
+<span class="nc" id="L226">                        existing.setSupplierGstin(updatedReturn.getSupplierGstin());</span>
+<span class="nc" id="L227">                        existing.setSupplierAddress(updatedReturn.getSupplierAddress());</span>
+<span class="nc" id="L228">                        existing.setProductName(updatedReturn.getProductName());</span>
+<span class="nc" id="L229">                        existing.setProductCode(updatedReturn.getProductCode());</span>
+<span class="nc" id="L230">                        existing.setProductDescription(updatedReturn.getProductDescription());</span>
+<span class="nc" id="L231">                        existing.setCategory(updatedReturn.getCategory());</span>
+<span class="nc" id="L232">                        existing.setSubcategory(updatedReturn.getSubcategory());</span>
+<span class="nc" id="L233">                        existing.setHsn(updatedReturn.getHsn());</span>
+<span class="nc" id="L234">                        existing.setReturnQuantity(updatedReturn.getReturnQuantity());</span>
+<span class="nc" id="L235">                        existing.setOriginalQuantity(updatedReturn.getOriginalQuantity());</span>
+<span class="nc" id="L236">                        existing.setPurchasePrice(updatedReturn.getPurchasePrice());</span>
+<span class="nc" id="L237">                        existing.setInputGSTPercent(updatedReturn.getInputGSTPercent());</span>
+<span class="nc" id="L238">                        existing.setInputGSTAmount(updatedReturn.getInputGSTAmount());</span>
+<span class="nc" id="L239">                        existing.setTotalAmount(updatedReturn.getTotalAmount());</span>
+<span class="nc" id="L240">                        existing.setReturnReason(updatedReturn.getReturnReason());</span>
+<span class="nc" id="L241">                        existing.setRemarks(updatedReturn.getRemarks());</span>
+
+<span class="nc" id="L243">                        adjustInventoryForReturn(existing.getProductCode(), existing.getReturnQuantity(), false);</span>
+<span class="nc" id="L244">                        logger.info(&quot;Updated purchase return {} for bill {} and product {}&quot;,</span>
+<span class="nc" id="L245">                                existing.getReturnNumber(), existing.getOriginalPurchaseBillNo(), existing.getProductCode());</span>
+<span class="nc" id="L246">                        return purchaseReturnRepository.save(existing);</span>
+<span class="nc" id="L247">                    } catch (RuntimeException ex) {</span>
+<span class="nc" id="L248">                        adjustInventoryForReturn(existing.getProductCode(), existing.getReturnQuantity(), false);</span>
+<span class="nc" id="L249">                        throw ex;</span>
+                    }
+                });
+    }
+
+    /**
+     * Get total count of purchase returns for the current supplier.
+     */
+    public long getTotalCount() {
+<span class="nc bnc" id="L258" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) return purchaseReturnRepository.count();</span>
+<span class="nc" id="L259">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L260">        return purchaseReturnRepository.findAllByUniqueKey(uniqueKey).stream().count();</span>
+    }
+
+    /**
+     * Get total value of purchase returns for the current supplier.
+     */
+    public BigDecimal getTotalValue() {
+<span class="nc bnc" id="L267" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L268">            return purchaseReturnRepository.findAll().stream()</span>
+<span class="nc" id="L269">                    .map(PurchaseReturn::getTotalAmount)</span>
+<span class="nc" id="L270">                    .reduce(BigDecimal.ZERO, BigDecimal::add);</span>
+        }
+<span class="nc" id="L272">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L273">        return purchaseReturnRepository.findAllByUniqueKey(uniqueKey).stream()</span>
+<span class="nc" id="L274">                .map(PurchaseReturn::getTotalAmount)</span>
+<span class="nc" id="L275">                .reduce(BigDecimal.ZERO, BigDecimal::add);</span>
+    }
+
+    private PurchaseSourceDetails validateAndPopulateReturn(PurchaseReturn purchaseReturn, Long excludeReturnId, String uniqueKey) {
+<span class="nc bnc" id="L279" title="All 4 branches missed.">        if (purchaseReturn.getReturnQuantity() == null || purchaseReturn.getReturnQuantity() &lt;= 0) {</span>
+<span class="nc" id="L280">            throw new RuntimeException(&quot;Return quantity must be greater than 0&quot;);</span>
+        }
+<span class="nc bnc" id="L282" title="All 4 branches missed.">        if (purchaseReturn.getReturnReason() == null || purchaseReturn.getReturnReason().isBlank()) {</span>
+<span class="nc" id="L283">            throw new RuntimeException(&quot;Return reason is required&quot;);</span>
+        }
+
+<span class="nc" id="L286">        PurchaseSourceDetails sourceDetails = resolvePurchaseSource(purchaseReturn, uniqueKey);</span>
+<span class="nc" id="L287">        long alreadyReturned = getAlreadyReturnedQuantity(sourceDetails, excludeReturnId, uniqueKey);</span>
+<span class="nc" id="L288">        long requestedTotal = alreadyReturned + purchaseReturn.getReturnQuantity();</span>
+
+<span class="nc bnc" id="L290" title="All 2 branches missed.">        if (requestedTotal &gt; sourceDetails.originalQuantity()) {</span>
+<span class="nc" id="L291">            throw new RuntimeException(</span>
+<span class="nc" id="L292">                    &quot;Return quantity exceeds available purchase quantity. Purchased: &quot; +</span>
+<span class="nc" id="L293">                            sourceDetails.originalQuantity() + &quot;, already returned: &quot; + alreadyReturned);</span>
+        }
+
+<span class="nc" id="L296">        populateReturnFromSource(purchaseReturn, sourceDetails);</span>
+<span class="nc" id="L297">        return sourceDetails;</span>
+    }
+
+    private long getAlreadyReturnedQuantity(PurchaseSourceDetails sourceDetails, Long excludeReturnId, String uniqueKey) {
+<span class="nc bnc" id="L301" title="All 4 branches missed.">        if (sourceDetails.sourceRecordType() != null &amp;&amp; sourceDetails.sourceRecordId() != null) {</span>
+<span class="nc" id="L302">            Long total = purchaseReturnRepository.getReturnedQuantityForSource(</span>
+<span class="nc" id="L303">                    sourceDetails.sourceRecordType(),</span>
+<span class="nc" id="L304">                    sourceDetails.sourceRecordId(),</span>
+<span class="nc" id="L305">                    uniqueKey,</span>
+<span class="nc" id="L306">                    excludeReturnId</span>
+            );
+<span class="nc bnc" id="L308" title="All 2 branches missed.">            return total != null ? total : 0L;</span>
+        }
+
+<span class="nc" id="L311">        Long total = purchaseReturnRepository.getReturnedQuantityForBillAndProduct(</span>
+<span class="nc" id="L312">                sourceDetails.purchaseBillNo(),</span>
+<span class="nc" id="L313">                sourceDetails.productCode(),</span>
+<span class="nc" id="L314">                uniqueKey,</span>
+<span class="nc" id="L315">                excludeReturnId</span>
+        );
+<span class="nc bnc" id="L317" title="All 2 branches missed.">        return total != null ? total : 0L;</span>
+    }
+
+    private void populateReturnFromSource(PurchaseReturn purchaseReturn, PurchaseSourceDetails sourceDetails) {
+<span class="nc" id="L321">        purchaseReturn.setSourceRecordType(sourceDetails.sourceRecordType());</span>
+<span class="nc" id="L322">        purchaseReturn.setSourceRecordId(sourceDetails.sourceRecordId());</span>
+<span class="nc" id="L323">        purchaseReturn.setOriginalPurchaseBillNo(sourceDetails.purchaseBillNo());</span>
+<span class="nc" id="L324">        purchaseReturn.setBranchName(sourceDetails.branchName());</span>
+<span class="nc" id="L325">        purchaseReturn.setSupplierName(sourceDetails.supplierName());</span>
+<span class="nc" id="L326">        purchaseReturn.setSupplierAddress(sourceDetails.supplierAddress());</span>
+<span class="nc" id="L327">        purchaseReturn.setSupplierGstin(sourceDetails.supplierGstin());</span>
+<span class="nc" id="L328">        purchaseReturn.setProductName(sourceDetails.productName());</span>
+<span class="nc" id="L329">        purchaseReturn.setProductCode(sourceDetails.productCode());</span>
+<span class="nc" id="L330">        purchaseReturn.setProductDescription(sourceDetails.productDescription());</span>
+<span class="nc" id="L331">        purchaseReturn.setCategory(sourceDetails.category());</span>
+<span class="nc" id="L332">        purchaseReturn.setSubcategory(sourceDetails.subcategory());</span>
+<span class="nc" id="L333">        purchaseReturn.setHsn(sourceDetails.hsn());</span>
+<span class="nc" id="L334">        purchaseReturn.setOriginalQuantity(sourceDetails.originalQuantity());</span>
+<span class="nc" id="L335">        purchaseReturn.setPurchasePrice(sourceDetails.purchasePrice());</span>
+<span class="nc" id="L336">        purchaseReturn.setInputGSTPercent(sourceDetails.inputGstPercent());</span>
+
+<span class="nc" id="L338">        BigDecimal quantity = BigDecimal.valueOf(purchaseReturn.getReturnQuantity());</span>
+<span class="nc" id="L339">        BigDecimal subtotal = sourceDetails.purchasePrice().multiply(quantity);</span>
+<span class="nc" id="L340">        BigDecimal gstAmount = subtotal.multiply(sourceDetails.inputGstPercent()).divide(BigDecimal.valueOf(100));</span>
+
+<span class="nc" id="L342">        purchaseReturn.setInputGSTAmount(gstAmount);</span>
+<span class="nc" id="L343">        purchaseReturn.setTotalAmount(subtotal);</span>
+<span class="nc" id="L344">    }</span>
+
+    private PurchaseSourceDetails resolvePurchaseSource(PurchaseReturn purchaseReturn, String uniqueKey) {
+<span class="nc" id="L347">        String sourceType = normalizeSourceType(purchaseReturn.getSourceRecordType());</span>
+
+<span class="nc bnc" id="L349" title="All 4 branches missed.">        if (sourceType != null &amp;&amp; purchaseReturn.getSourceRecordId() != null) {</span>
+<span class="nc bnc" id="L350" title="All 2 branches missed.">            if (&quot;SINGLE&quot;.equals(sourceType)) {</span>
+<span class="nc" id="L351">                Purchase purchase = purchaseRepository.findById(purchaseReturn.getSourceRecordId())</span>
+<span class="nc" id="L352">                        .filter(p -&gt; uniqueKey.equals(p.getUniqueKey()))</span>
+<span class="nc" id="L353">                        .orElseThrow(() -&gt; new RuntimeException(&quot;Source purchase not found&quot;));</span>
+<span class="nc" id="L354">                return fromPurchase(purchase);</span>
+            }
+
+<span class="nc" id="L357">            PurchaseItem purchaseItem = purchaseItemRepository.findById(purchaseReturn.getSourceRecordId())</span>
+<span class="nc" id="L358">                    .filter(pi -&gt; uniqueKey.equals(pi.getUniqueKey()))</span>
+<span class="nc" id="L359">                    .orElseThrow(() -&gt; new RuntimeException(&quot;Source bulk purchase item not found&quot;));</span>
+<span class="nc" id="L360">            return fromPurchaseItem(purchaseItem);</span>
+        }
+
+<span class="nc bnc" id="L363" title="All 4 branches missed.">        if (purchaseReturn.getOriginalPurchaseBillNo() == null || purchaseReturn.getOriginalPurchaseBillNo().isBlank()</span>
+<span class="nc bnc" id="L364" title="All 4 branches missed.">                || purchaseReturn.getProductCode() == null || purchaseReturn.getProductCode().isBlank()) {</span>
+<span class="nc" id="L365">            throw new RuntimeException(&quot;Purchase bill number and product code are required&quot;);</span>
+        }
+
+<span class="nc" id="L368">        Optional&lt;Purchase&gt; purchase = purchaseRepository.findByPurchaseBillNoAndUniqueKey(purchaseReturn.getOriginalPurchaseBillNo(), uniqueKey);</span>
+<span class="nc bnc" id="L369" title="All 4 branches missed.">        if (purchase.isPresent() &amp;&amp; purchaseReturn.getProductCode().equalsIgnoreCase(purchase.get().getProductCode())) {</span>
+<span class="nc" id="L370">            return fromPurchase(purchase.get());</span>
+        }
+
+<span class="nc" id="L373">        Optional&lt;BulkPurchase&gt; bulkPurchase = bulkPurchaseRepository.findByPurchaseBillNoAndUniqueKey(purchaseReturn.getOriginalPurchaseBillNo(), uniqueKey);</span>
+<span class="nc bnc" id="L374" title="All 2 branches missed.">        if (bulkPurchase.isPresent()) {</span>
+<span class="nc" id="L375">            PurchaseItem matchingItem = bulkPurchase.get().getPurchaseItems().stream()</span>
+<span class="nc" id="L376">                    .filter(item -&gt; purchaseReturn.getProductCode().equalsIgnoreCase(item.getProductCode()))</span>
+<span class="nc" id="L377">                    .findFirst()</span>
+<span class="nc" id="L378">                    .orElse(null);</span>
+
+<span class="nc bnc" id="L380" title="All 2 branches missed.">            if (matchingItem != null) {</span>
+<span class="nc" id="L381">                return fromPurchaseItem(matchingItem);</span>
+            }
+        }
+
+<span class="nc" id="L385">        throw new RuntimeException(&quot;Original purchase record not found for the provided bill and product&quot;);</span>
+    }
+
+    private PurchaseSourceDetails fromPurchase(Purchase purchase) {
+<span class="nc" id="L389">        return new PurchaseSourceDetails(</span>
+<span class="nc" id="L390">                &quot;SINGLE&quot;,</span>
+<span class="nc" id="L391">                Objects.requireNonNull(purchase.getId(), &quot;Purchase id must not be null&quot;),</span>
+<span class="nc" id="L392">                purchase.getPurchaseBillNo(),</span>
+<span class="nc" id="L393">                purchase.getBranch(),</span>
+<span class="nc" id="L394">                purchase.getSupplierName(),</span>
+<span class="nc" id="L395">                purchase.getSupplierAddress(),</span>
+<span class="nc" id="L396">                purchase.getSupplierGstin(),</span>
+<span class="nc" id="L397">                purchase.getMaterialName(),</span>
+<span class="nc" id="L398">                purchase.getProductCode(),</span>
+<span class="nc" id="L399">                purchase.getProductDescription(),</span>
+<span class="nc bnc" id="L400" title="All 2 branches missed.">                mapCategoryToFrontend(purchase.getCategory() != null ? purchase.getCategory().name() : null),</span>
+<span class="nc" id="L401">                purchase.getSubcategory(),</span>
+<span class="nc" id="L402">                purchase.getHsn(),</span>
+<span class="nc" id="L403">                purchase.getQuantity(),</span>
+<span class="nc" id="L404">                purchase.getPurchasePrice(),</span>
+<span class="nc" id="L405">                purchase.getInputGSTPercent()</span>
+        );
+    }
+
+    private PurchaseSourceDetails fromPurchaseItem(PurchaseItem purchaseItem) {
+<span class="nc" id="L410">        BulkPurchase bulkPurchase = purchaseItem.getBulkPurchase();</span>
+<span class="nc" id="L411">        return new PurchaseSourceDetails(</span>
+<span class="nc" id="L412">                &quot;BULK&quot;,</span>
+<span class="nc" id="L413">                Objects.requireNonNull(purchaseItem.getId(), &quot;Purchase item id must not be null&quot;),</span>
+<span class="nc" id="L414">                bulkPurchase.getPurchaseBillNo(),</span>
+<span class="nc" id="L415">                bulkPurchase.getBranch(),</span>
+<span class="nc" id="L416">                bulkPurchase.getSupplierName(),</span>
+<span class="nc" id="L417">                bulkPurchase.getSupplierAddress(),</span>
+<span class="nc" id="L418">                bulkPurchase.getSupplierGstin(),</span>
+<span class="nc" id="L419">                purchaseItem.getMaterialName(),</span>
+<span class="nc" id="L420">                purchaseItem.getProductCode(),</span>
+<span class="nc" id="L421">                purchaseItem.getProductDescription(),</span>
+<span class="nc bnc" id="L422" title="All 2 branches missed.">                mapCategoryToFrontend(purchaseItem.getCategory() != null ? purchaseItem.getCategory().name() : null),</span>
+<span class="nc" id="L423">                purchaseItem.getSubcategory(),</span>
+<span class="nc" id="L424">                purchaseItem.getHsn(),</span>
+<span class="nc" id="L425">                purchaseItem.getQuantity(),</span>
+<span class="nc" id="L426">                purchaseItem.getPurchasePrice(),</span>
+<span class="nc" id="L427">                purchaseItem.getInputGSTPercent()</span>
+        );
+    }
+
+    private void adjustInventoryForReturn(String productCode, Integer quantity, boolean restoreStock) {
+<span class="nc bnc" id="L432" title="All 8 branches missed.">        if (productCode == null || productCode.isBlank() || quantity == null || quantity &lt;= 0) {</span>
+<span class="nc" id="L433">            return;</span>
+        }
+
+<span class="nc bnc" id="L436" title="All 2 branches missed.">        if (restoreStock) {</span>
+<span class="nc" id="L437">            boolean added = inventoryItemService.addStockByProductCode(productCode, quantity);</span>
+<span class="nc bnc" id="L438" title="All 2 branches missed.">            if (!added) {</span>
+<span class="nc" id="L439">                throw new RuntimeException(&quot;Failed to restore inventory for product code: &quot; + productCode);</span>
+            }
+<span class="nc" id="L441">            return;</span>
+        }
+
+<span class="nc" id="L444">        InventoryItem inventoryItem = inventoryItemService.getInventoryItemByProductCode(productCode)</span>
+<span class="nc" id="L445">                .orElseThrow(() -&gt; new RuntimeException(&quot;Inventory item not found for product code: &quot; + productCode));</span>
+
+<span class="nc bnc" id="L447" title="All 2 branches missed.">        int currentQuantity = inventoryItem.getQuantity() != null ? inventoryItem.getQuantity() : 0;</span>
+<span class="nc bnc" id="L448" title="All 2 branches missed.">        if (currentQuantity &lt; quantity) {</span>
+<span class="nc" id="L449">            throw new RuntimeException(&quot;Not enough stock available to process purchase return for product code: &quot; + productCode);</span>
+        }
+
+<span class="nc" id="L452">        boolean removed = inventoryItemService.removeStockByProductCode(productCode, quantity);</span>
+<span class="nc bnc" id="L453" title="All 2 branches missed.">        if (!removed) {</span>
+<span class="nc" id="L454">            throw new RuntimeException(&quot;Failed to update inventory for product code: &quot; + productCode);</span>
+        }
+<span class="nc" id="L456">    }</span>
+
+    private String normalizeSourceType(String sourceRecordType) {
+<span class="nc bnc" id="L459" title="All 4 branches missed.">        if (sourceRecordType == null || sourceRecordType.isBlank()) {</span>
+<span class="nc" id="L460">            return null;</span>
+        }
+
+<span class="nc" id="L463">        String normalized = sourceRecordType.trim().toUpperCase(Locale.ROOT);</span>
+<span class="nc bnc" id="L464" title="All 2 branches missed.">        if (&quot;PURCHASE&quot;.equals(normalized)) {</span>
+<span class="nc" id="L465">            return &quot;SINGLE&quot;;</span>
+        }
+<span class="nc bnc" id="L467" title="All 2 branches missed.">        if (&quot;BULK_PURCHASE&quot;.equals(normalized)) {</span>
+<span class="nc" id="L468">            return &quot;BULK&quot;;</span>
+        }
+<span class="nc" id="L470">        return normalized;</span>
+    }
+
+    private String mapCategoryToFrontend(String backendCategory) {
+<span class="nc bnc" id="L474" title="All 2 branches missed.">        if (backendCategory == null) {</span>
+<span class="nc" id="L475">            return null;</span>
+        }
+
+<span class="nc bnc" id="L478" title="All 8 branches missed.">        return switch (backendCategory) {</span>
+<span class="nc" id="L479">            case &quot;SPECTACLES&quot; -&gt; &quot;Spectacles&quot;;</span>
+<span class="nc" id="L480">            case &quot;SUNGLASSES&quot; -&gt; &quot;Sunglasses&quot;;</span>
+<span class="nc" id="L481">            case &quot;LENS&quot; -&gt; &quot;Lens&quot;;</span>
+<span class="nc" id="L482">            case &quot;CONTACT_LENSES&quot; -&gt; &quot;Contact Lens&quot;;</span>
+<span class="nc" id="L483">            case &quot;FRAMES&quot; -&gt; &quot;Frame&quot;;</span>
+<span class="nc" id="L484">            case &quot;SOLUTIONS&quot; -&gt; &quot;Solution&quot;;</span>
+<span class="nc" id="L485">            case &quot;NON_CHARGEABLE&quot; -&gt; &quot;Non-Chargeable&quot;;</span>
+<span class="nc" id="L486">            default -&gt; &quot;Other&quot;;</span>
+        };
+    }
+
+    private record PurchaseSourceDetails(
+            String sourceRecordType,
+            Long sourceRecordId,
+            String purchaseBillNo,
+            String branchName,
+            String supplierName,
+            String supplierAddress,
+            String supplierGstin,
+            String productName,
+            String productCode,
+            String productDescription,
+            String category,
+            String subcategory,
+            String hsn,
+            Integer originalQuantity,
+            BigDecimal purchasePrice,
+            BigDecimal inputGstPercent
+    ) {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

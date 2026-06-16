@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuditActions.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.util</a> &gt; <span class="el_source">AuditActions.java</span></div><h1>AuditActions.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.util;
+
+/**
+ * Enumeration of all audit log action types.
+ * Use these constants instead of hardcoded strings when logging audit events.
+ */
+<span class="nc" id="L7">public enum AuditActions {</span>
+
+<span class="nc" id="L9">    // Authentication</span>
+<span class="nc" id="L10">    LOGIN_SUCCESS,</span>
+<span class="nc" id="L11">    LOGIN_FAILED,</span>
+<span class="nc" id="L12">    LOGOUT,</span>
+<span class="nc" id="L13">    TOKEN_REFRESH,</span>
+<span class="nc" id="L14">    SIGNUP_SUCCESS,</span>
+<span class="nc" id="L15">    SIGNUP_FAILED,</span>
+
+<span class="nc" id="L17">    // Admin operations</span>
+<span class="nc" id="L18">    SUPPLIER_CREATED,</span>
+<span class="nc" id="L19">    SUPPLIER_DEACTIVATED,</span>
+<span class="nc" id="L20">    SUPPLIER_REACTIVATED,</span>
+<span class="nc" id="L21">    SUPPLIER_DELETED,</span>
+<span class="nc" id="L22">    ADMIN_CREATED,</span>
+
+<span class="nc" id="L24">    // Data operations</span>
+<span class="nc" id="L25">    INVENTORY_CREATED,</span>
+<span class="nc" id="L26">    INVENTORY_UPDATED,</span>
+<span class="nc" id="L27">    INVENTORY_DELETED,</span>
+<span class="nc" id="L28">    BILLING_RECORD_CREATED,</span>
+<span class="nc" id="L29">    BILLING_RECORD_UPDATED,</span>
+<span class="nc" id="L30">    BILLING_RECORD_DELETED,</span>
+<span class="nc" id="L31">    PURCHASE_CREATED,</span>
+<span class="nc" id="L32">    PURCHASE_UPDATED,</span>
+<span class="nc" id="L33">    PURCHASE_DELETED,</span>
+
+<span class="nc" id="L35">    // Security events</span>
+<span class="nc" id="L36">    RATE_LIMIT_EXCEEDED,</span>
+<span class="nc" id="L37">    ACCESS_DENIED,</span>
+<span class="nc" id="L38">    INVALID_TOKEN,</span>
+<span class="nc" id="L39">    SUSPICIOUS_ACTIVITY,</span>
+
+<span class="nc" id="L41">    // System events</span>
+<span class="nc" id="L42">    SYSTEM_STARTUP,</span>
+<span class="nc" id="L43">    AUDIT_CHAIN_VERIFIED,</span>
+<span class="nc" id="L44">    AUDIT_CHAIN_BROKEN,</span>
+<span class="nc" id="L45">    KEY_ROTATION;</span>
+
+    /**
+     * Returns the enum name as the action string for audit logging.
+     */
+    public String action() {
+<span class="nc" id="L51">        return this.name();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

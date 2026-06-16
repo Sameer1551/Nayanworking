@@ -11,15 +11,15 @@ import com.nayaneyecare.entity.PurchaseReturn;
 import com.nayaneyecare.entity.SalesReturn;
 import com.nayaneyecare.entity.SalesReturnItem;
 import com.nayaneyecare.repository.BillingRecordRepository;
-import com.nayaneyecare.repository.BulkPurchaseRepository;
 import com.nayaneyecare.repository.InventoryItemRepository;
 import com.nayaneyecare.repository.PurchaseItemRepository;
 import com.nayaneyecare.repository.PurchaseRepository;
 import com.nayaneyecare.repository.PurchaseReturnRepository;
 import com.nayaneyecare.repository.SalesReturnRepository;
+import com.nayaneyecare.util.Constants;
 import com.nayaneyecare.util.SecurityUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -41,34 +41,39 @@ import java.util.Set;
 @Service
 public class InventoryItemService {
 
-    @Autowired
-    private InventoryItemRepository inventoryItemRepository;
+    private final InventoryItemRepository inventoryItemRepository;
+    private final PurchaseRepository purchaseRepository;
+    private final PurchaseItemRepository purchaseItemRepository;
+    private final BillingRecordRepository billingRecordRepository;
+    private final PurchaseReturnRepository purchaseReturnRepository;
+    private final SalesReturnRepository salesReturnRepository;
 
-    @Autowired
-    private PurchaseRepository purchaseRepository;
-
-    @Autowired
-    private PurchaseItemRepository purchaseItemRepository;
-
-    @Autowired
-    private BillingRecordRepository billingRecordRepository;
-
-    @Autowired
-    private PurchaseReturnRepository purchaseReturnRepository;
-
-    @Autowired
-    private SalesReturnRepository salesReturnRepository;
+    public InventoryItemService(InventoryItemRepository inventoryItemRepository,
+                                PurchaseRepository purchaseRepository,
+                                PurchaseItemRepository purchaseItemRepository,
+                                BillingRecordRepository billingRecordRepository,
+                                PurchaseReturnRepository purchaseReturnRepository,
+                                SalesReturnRepository salesReturnRepository) {
+        this.inventoryItemRepository = inventoryItemRepository;
+        this.purchaseRepository = purchaseRepository;
+        this.purchaseItemRepository = purchaseItemRepository;
+        this.billingRecordRepository = billingRecordRepository;
+        this.purchaseReturnRepository = purchaseReturnRepository;
+        this.salesReturnRepository = salesReturnRepository;
+    }
 
     /**
      * Gets all inventory items for the current supplier.
      * Automatically filtered by unique key from security context.
      */
+    @Transactional(readOnly = true)
     public List<InventoryItem> getAllInventoryItems() {
         if (SecurityUtils.isAdmin()) return inventoryItemRepository.findAll();
         String uniqueKey = SecurityUtils.getCurrentSupplierKey();
         return inventoryItemRepository.findAllByUniqueKey(uniqueKey);
     }
 
+    @Transactional(readOnly = true)
     public List<InventoryItemViewDto> getAllInventoryItemViews() {
         String uniqueKey = SecurityUtils.isAdmin() ? null : SecurityUtils.getCurrentSupplierKey();
         InventoryContext context = buildInventoryContext(uniqueKey);
@@ -80,6 +85,7 @@ public class InventoryItemService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public Optional<InventoryItemViewDto> getInventoryItemViewById(Long id) {
         String uniqueKey = SecurityUtils.isAdmin() ? null : SecurityUtils.getCurrentSupplierKey();
         InventoryContext context = buildInventoryContext(uniqueKey);
@@ -256,7 +262,7 @@ public class InventoryItemService {
      * Data isolation is enforced by stamping the unique key from the security context.
      */
     public InventoryItem createInventoryItem(InventoryItem inventoryItem) {
-        String uniqueKey = SecurityUtils.isAdmin() ? "GLOBAL_ADMIN" : SecurityUtils.getCurrentSupplierKey();
+        String uniqueKey = SecurityUtils.getEffectiveWriteKey();
         inventoryItem.setUniqueKey(uniqueKey);
         return inventoryItemRepository.save(inventoryItem);
     }
@@ -362,7 +368,7 @@ public class InventoryItemService {
      * Updates stock quantity with data isolation check.
      */
     public InventoryItem updateStockQuantity(Long id, Integer newQuantity) {
-        String uniqueKey = SecurityUtils.isAdmin() ? "GLOBAL_ADMIN" : SecurityUtils.getCurrentSupplierKey();
+        String uniqueKey = SecurityUtils.getEffectiveWriteKey();
         Optional<InventoryItem> inventoryItemOpt = inventoryItemRepository.findById(id)
                 .filter(item -> SecurityUtils.isAdmin() || uniqueKey.equals(item.getUniqueKey()));
 
@@ -378,7 +384,7 @@ public class InventoryItemService {
      * Adds stock with data isolation check.
      */
     public InventoryItem addStock(Long id, Integer quantityToAdd) {
-        String uniqueKey = SecurityUtils.isAdmin() ? "GLOBAL_ADMIN" : SecurityUtils.getCurrentSupplierKey();
+        String uniqueKey = SecurityUtils.getEffectiveWriteKey();
         Optional<InventoryItem> inventoryItemOpt = inventoryItemRepository.findById(id)
                 .filter(item -> SecurityUtils.isAdmin() || uniqueKey.equals(item.getUniqueKey()));
 
@@ -395,7 +401,7 @@ public class InventoryItemService {
      * Removes stock with data isolation check.
      */
     public InventoryItem removeStock(Long id, Integer quantityToRemove) {
-        String uniqueKey = SecurityUtils.isAdmin() ? "GLOBAL_ADMIN" : SecurityUtils.getCurrentSupplierKey();
+        String uniqueKey = SecurityUtils.getEffectiveWriteKey();
         Optional<InventoryItem> inventoryItemOpt = inventoryItemRepository.findById(id)
                 .filter(item -> SecurityUtils.isAdmin() || uniqueKey.equals(item.getUniqueKey()));
 
@@ -464,9 +470,9 @@ public class InventoryItemService {
      */
     public InventoryItem createOrUpdateFromPurchase(String productCode, String productName, String category,
             String subcategory, String hsnCode, Integer quantity, BigDecimal purchasePrice) {
-        String uniqueKey = SecurityUtils.isAdmin() ? "GLOBAL_ADMIN" : SecurityUtils.getCurrentSupplierKey();
+        String uniqueKey = SecurityUtils.getEffectiveWriteKey();
         Optional<InventoryItem> existingItem = SecurityUtils.isAdmin() 
-                ? inventoryItemRepository.findByProductCodeAndUniqueKey(productCode, "GLOBAL_ADMIN") 
+                ? inventoryItemRepository.findByProductCodeAndUniqueKey(productCode, Constants.GLOBAL_ADMIN_KEY) 
                 : inventoryItemRepository.findByProductCodeAndUniqueKey(productCode, uniqueKey);
 
         if (existingItem.isPresent()) {
@@ -574,6 +580,8 @@ public class InventoryItemService {
             ? totalPurchaseIncGst.divide(BigDecimal.valueOf(purchasedQty), 4, RoundingMode.HALF_UP)
             : unitCostWithGst;
 
+        @SuppressWarnings("unused")
+        int purchaseReturnQty = countPurchaseReturnedQuantity(item, context);
         int salesQty = countSalesQuantity(item, context);
         int salesReturnQty = countSalesReturnedQuantity(item, context);
         int netSoldQty = Math.max(0, salesQty - salesReturnQty);
@@ -771,6 +779,22 @@ public class InventoryItemService {
         }
 
         return new MovementSummary(firstNonBlank(branch, "Unassigned"), supplier, batchNumber, lastUpdated);
+    }
+
+    @SuppressWarnings("unused")
+    private int countPurchasedQuantity(InventoryItem item, InventoryContext context) {
+        int total = 0;
+        for (Purchase purchase : context.purchases()) {
+            if (matchesInventoryItem(item, purchase.getProductCode(), purchase.getMaterialName(), purchase.getHsn())) {
+                total += safeInt(purchase.getQuantity());
+            }
+        }
+        for (PurchaseItem purchaseItem : context.purchaseItems()) {
+            if (matchesInventoryItem(item, purchaseItem.getProductCode(), purchaseItem.getMaterialName(), purchaseItem.getHsn())) {
+                total += safeInt(purchaseItem.getQuantity());
+            }
+        }
+        return total;
     }
 
     private int countPurchaseReturnedQuantity(InventoryItem item, InventoryContext context) {

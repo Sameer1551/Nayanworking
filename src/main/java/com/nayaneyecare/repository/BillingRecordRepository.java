@@ -51,6 +51,7 @@ public interface BillingRecordRepository extends JpaRepository<BillingRecord, Lo
     @Query("SELECT DISTINCT br FROM BillingRecord br LEFT JOIN FETCH br.products WHERE br.billDate >= :startDate AND br.billDate <= :endDate AND br.uniqueKey = :uniqueKey ORDER BY br.billDate DESC")
     List<BillingRecord> findByYearWithProducts(@Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate, @Param("uniqueKey") String uniqueKey);
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "products")
     @Query("SELECT DISTINCT br FROM BillingRecord br LEFT JOIN FETCH br.products WHERE br.uniqueKey = :uniqueKey ORDER BY br.billDate DESC")
     List<BillingRecord> findAllWithProducts(@Param("uniqueKey") String uniqueKey);
 
@@ -84,4 +85,11 @@ public interface BillingRecordRepository extends JpaRepository<BillingRecord, Lo
 
     @Query("SELECT COUNT(br) FROM BillingRecord br WHERE br.billDate >= :startDate AND br.billDate <= :endDate")
     Long getTotalBillsForPeriodGlobal(@Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
+
+    // Paginated queries
+    org.springframework.data.domain.Page<BillingRecord> findAllByUniqueKey(String uniqueKey, org.springframework.data.domain.Pageable pageable);
+
+    // Find billing records by product code (for inventory context)
+    @Query("SELECT DISTINCT br FROM BillingRecord br LEFT JOIN FETCH br.products p WHERE p.productCode = :productCode AND br.uniqueKey = :uniqueKey")
+    List<BillingRecord> findByProductCodeAndUniqueKey(@Param("productCode") String productCode, @Param("uniqueKey") String uniqueKey);
 }

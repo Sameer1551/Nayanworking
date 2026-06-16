@@ -71,6 +71,7 @@ public class SalesReturn {
     private LocalDateTime updatedAt;
 
     @OneToMany(mappedBy = "salesReturn", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
+    @org.hibernate.annotations.BatchSize(size = 50)
     private List<SalesReturnItem> items = new ArrayList<>();
 
     // Unique Supplier Key for row-level data isolation

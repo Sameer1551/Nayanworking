@@ -1,8 +1,6 @@
 package com.nayaneyecare.repository;
 
 import com.nayaneyecare.entity.Customer;
-import com.nayaneyecare.entity.User;
-import com.nayaneyecare.entity.UserType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -64,4 +62,7 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
 
     @Query("SELECT c FROM Customer c WHERE c.dateOfVisit >= :startDate AND c.dateOfVisit <= :endDate")
     List<Customer> findByDateRangeGlobal(@Param("startDate") String startDate, @Param("endDate") String endDate);
+
+    // Paginated queries
+    org.springframework.data.domain.Page<Customer> findAllByUniqueKey(String uniqueKey, org.springframework.data.domain.Pageable pageable);
 }

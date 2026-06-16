@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SalesReturn.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.entity</a> &gt; <span class="el_source">SalesReturn.java</span></div><h1>SalesReturn.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.entity;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+@Table(name = &quot;sales_returns&quot;)
+public class SalesReturn {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotBlank
+    @Column(name = &quot;return_number&quot;, unique = true)
+    private String returnNumber;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = &quot;billing_record_id&quot;)
+    private BillingRecord billingRecord;
+
+    @NotBlank
+    @Column(name = &quot;bill_number&quot;)
+    private String billNumber;
+
+    @NotNull
+    @Column(name = &quot;return_date&quot;)
+    private LocalDate returnDate;
+
+    @Column(name = &quot;serial_no&quot;)
+    private String serialNo;
+
+    @NotBlank
+    @Column(name = &quot;branch_name&quot;)
+    private String branchName;
+
+    @NotBlank
+    @Column(name = &quot;customer_name&quot;)
+    private String customerName;
+
+    @NotBlank
+    @Column(name = &quot;customer_contact&quot;)
+    private String customerContact;
+
+    @Column(name = &quot;customer_email&quot;)
+    private String customerEmail;
+
+    @Column(name = &quot;customer_address&quot;, columnDefinition = &quot;TEXT&quot;)
+    private String customerAddress;
+
+    @Column(columnDefinition = &quot;TEXT&quot;)
+    private String notes;
+
+    @NotNull
+    @PositiveOrZero
+    @Column(name = &quot;total_return_amount&quot;)
+    private BigDecimal totalReturnAmount;
+
+    @Column(name = &quot;created_at&quot;)
+    private LocalDateTime createdAt;
+
+    @Column(name = &quot;updated_at&quot;)
+    private LocalDateTime updatedAt;
+
+    @OneToMany(mappedBy = &quot;salesReturn&quot;, cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
+    @org.hibernate.annotations.BatchSize(size = 50)
+<span class="fc" id="L75">    private List&lt;SalesReturnItem&gt; items = new ArrayList&lt;&gt;();</span>
+
+    // Unique Supplier Key for row-level data isolation
+    @Column(name = &quot;unique_key&quot;, nullable = false, length = 10)
+    private String uniqueKey;
+
+<span class="fc" id="L81">    public SalesReturn() {}</span>
+
+    @PrePersist
+    protected void onCreate() {
+<span class="nc" id="L85">        createdAt = LocalDateTime.now();</span>
+<span class="nc" id="L86">        updatedAt = LocalDateTime.now();</span>
+<span class="nc" id="L87">    }</span>
+
+    @PreUpdate
+    protected void onUpdate() {
+<span class="nc" id="L91">        updatedAt = LocalDateTime.now();</span>
+<span class="nc" id="L92">    }</span>
+
+    public void addItem(SalesReturnItem item) {
+<span class="nc" id="L95">        items.add(item);</span>
+<span class="nc" id="L96">        item.setSalesReturn(this);</span>
+<span class="nc" id="L97">    }</span>
+
+    public void removeItem(SalesReturnItem item) {
+<span class="nc" id="L100">        items.remove(item);</span>
+<span class="nc" id="L101">        item.setSalesReturn(null);</span>
+<span class="nc" id="L102">    }</span>
+
+    // Getters and Setters
+    public Long getId() {
+<span class="nc" id="L106">        return id;</span>
+    }
+
+    public void setId(Long id) {
+<span class="nc" id="L110">        this.id = id;</span>
+<span class="nc" id="L111">    }</span>
+
+    public String getReturnNumber() {
+<span class="nc" id="L114">        return returnNumber;</span>
+    }
+
+    public void setReturnNumber(String returnNumber) {
+<span class="nc" id="L118">        this.returnNumber = returnNumber;</span>
+<span class="nc" id="L119">    }</span>
+
+    public BillingRecord getBillingRecord() {
+<span class="nc" id="L122">        return billingRecord;</span>
+    }
+
+    public void setBillingRecord(BillingRecord billingRecord) {
+<span class="nc" id="L126">        this.billingRecord = billingRecord;</span>
+<span class="nc" id="L127">    }</span>
+
+    public String getBillNumber() {
+<span class="nc" id="L130">        return billNumber;</span>
+    }
+
+    public void setBillNumber(String billNumber) {
+<span class="nc" id="L134">        this.billNumber = billNumber;</span>
+<span class="nc" id="L135">    }</span>
+
+    public LocalDate getReturnDate() {
+<span class="nc" id="L138">        return returnDate;</span>
+    }
+
+    public void setReturnDate(LocalDate returnDate) {
+<span class="nc" id="L142">        this.returnDate = returnDate;</span>
+<span class="nc" id="L143">    }</span>
+
+    public String getSerialNo() {
+<span class="nc" id="L146">        return serialNo;</span>
+    }
+
+    public void setSerialNo(String serialNo) {
+<span class="nc" id="L150">        this.serialNo = serialNo;</span>
+<span class="nc" id="L151">    }</span>
+
+    public String getBranchName() {
+<span class="nc" id="L154">        return branchName;</span>
+    }
+
+    public void setBranchName(String branchName) {
+<span class="nc" id="L158">        this.branchName = branchName;</span>
+<span class="nc" id="L159">    }</span>
+
+    public String getCustomerName() {
+<span class="nc" id="L162">        return customerName;</span>
+    }
+
+    public void setCustomerName(String customerName) {
+<span class="nc" id="L166">        this.customerName = customerName;</span>
+<span class="nc" id="L167">    }</span>
+
+    public String getCustomerContact() {
+<span class="nc" id="L170">        return customerContact;</span>
+    }
+
+    public void setCustomerContact(String customerContact) {
+<span class="nc" id="L174">        this.customerContact = customerContact;</span>
+<span class="nc" id="L175">    }</span>
+
+    public String getCustomerEmail() {
+<span class="nc" id="L178">        return customerEmail;</span>
+    }
+
+    public void setCustomerEmail(String customerEmail) {
+<span class="nc" id="L182">        this.customerEmail = customerEmail;</span>
+<span class="nc" id="L183">    }</span>
+
+    public String getCustomerAddress() {
+<span class="nc" id="L186">        return customerAddress;</span>
+    }
+
+    public void setCustomerAddress(String customerAddress) {
+<span class="nc" id="L190">        this.customerAddress = customerAddress;</span>
+<span class="nc" id="L191">    }</span>
+
+    public String getNotes() {
+<span class="nc" id="L194">        return notes;</span>
+    }
+
+    public void setNotes(String notes) {
+<span class="nc" id="L198">        this.notes = notes;</span>
+<span class="nc" id="L199">    }</span>
+
+    public BigDecimal getTotalReturnAmount() {
+<span class="nc" id="L202">        return totalReturnAmount;</span>
+    }
+
+    public void setTotalReturnAmount(BigDecimal totalReturnAmount) {
+<span class="nc" id="L206">        this.totalReturnAmount = totalReturnAmount;</span>
+<span class="nc" id="L207">    }</span>
+
+    public LocalDateTime getCreatedAt() {
+<span class="nc" id="L210">        return createdAt;</span>
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+<span class="nc" id="L214">        this.createdAt = createdAt;</span>
+<span class="nc" id="L215">    }</span>
+
+    public LocalDateTime getUpdatedAt() {
+<span class="nc" id="L218">        return updatedAt;</span>
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+<span class="nc" id="L222">        this.updatedAt = updatedAt;</span>
+<span class="nc" id="L223">    }</span>
+
+    public List&lt;SalesReturnItem&gt; getItems() {
+<span class="nc" id="L226">        return items;</span>
+    }
+
+    public void setItems(List&lt;SalesReturnItem&gt; items) {
+<span class="nc" id="L230">        this.items = items;</span>
+<span class="nc" id="L231">    }</span>
+
+    public String getUniqueKey() {
+<span class="nc" id="L234">        return uniqueKey;</span>
+    }
+
+    public void setUniqueKey(String uniqueKey) {
+<span class="nc" id="L238">        this.uniqueKey = uniqueKey;</span>
+<span class="nc" id="L239">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

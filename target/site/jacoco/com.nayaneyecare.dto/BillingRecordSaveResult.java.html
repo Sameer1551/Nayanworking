@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BillingRecordSaveResult.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.dto</a> &gt; <span class="el_source">BillingRecordSaveResult.java</span></div><h1>BillingRecordSaveResult.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.dto;
+
+import com.nayaneyecare.entity.BillingRecord;
+
+public class BillingRecordSaveResult {
+
+    private final BillingRecord billingRecord;
+    private final boolean duplicate;
+
+<span class="nc" id="L10">    public BillingRecordSaveResult(BillingRecord billingRecord, boolean duplicate) {</span>
+<span class="nc" id="L11">        this.billingRecord = billingRecord;</span>
+<span class="nc" id="L12">        this.duplicate = duplicate;</span>
+<span class="nc" id="L13">    }</span>
+
+    public BillingRecord getBillingRecord() {
+<span class="nc" id="L16">        return billingRecord;</span>
+    }
+
+    public boolean isDuplicate() {
+<span class="nc" id="L20">        return duplicate;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

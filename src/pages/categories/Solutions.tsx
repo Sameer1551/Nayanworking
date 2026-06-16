@@ -1,8 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import Breadcrumbs from '../../components/Breadcrumbs';
-import authService from '../../services/authService';
-import shopService from '../../services/shopService';
 
 type SolutionProduct = {
   id: number;
@@ -105,41 +102,6 @@ const SolutionsPage: React.FC = () => {
   const [brands, setBrands] = useState<string[]>([]);
   const [price, setPrice] = useState<{ min: number; max: number }>({ min: 0, max: 2000 });
   const [sortBy, setSortBy] = useState<'price-asc' | 'price-desc' | 'best' | 'newest'>('newest');
-  const [addedItems, setAddedItems] = useState<Record<number, boolean>>({});
-  const navigate = useNavigate();
-
-  const handleAction = (e: React.MouseEvent, p: SolutionProduct, action: 'cart' | 'buy') => {
-    if (!authService.isAuthenticated()) {
-      e.preventDefault();
-      navigate('/customer/login?redirect=' + encodeURIComponent(window.location.pathname));
-      return;
-    }
-
-    // Map dummy product to ShopProduct format
-    const shopProduct: any = {
-      id: `SOL-${p.id}`,
-      productCode: `SOL-${p.id}`,
-      name: p.name,
-      category: 'solutions',
-      categoryLabel: 'Solutions',
-      price: p.price,
-      gst: p.gst,
-      stock: p.inStock ? 10 : 0,
-      image: p.image,
-      brand: p.brand
-    };
-
-    if (action === 'cart') {
-      shopService.addToCart(shopProduct, 1);
-      setAddedItems(prev => ({ ...prev, [p.id]: true }));
-      setTimeout(() => {
-        setAddedItems(prev => ({ ...prev, [p.id]: false }));
-      }, 2000);
-    } else {
-      shopService.buyNow(shopProduct, 1);
-      navigate('/checkout');
-    }
-  };
 
   useEffect(() => {
     document.title = 'Solutions | Nayan Eye Care';
@@ -333,17 +295,14 @@ const SolutionsPage: React.FC = () => {
                   </span>
                 </div>
                 <button
-                  onClick={(e) => handleAction(e, product, 'cart')}
-                  className={`w-full py-2 px-4 rounded-md font-medium transition-all ${
+                  className={`w-full py-2 px-4 rounded-md font-medium transition-colors ${
                     product.inStock
-                      ? addedItems[product.id]
-                        ? 'bg-green-600 text-white'
-                        : 'bg-blue-600 text-white hover:bg-blue-700'
+                      ? 'bg-blue-600 text-white hover:bg-blue-700'
                       : 'bg-gray-400 text-gray-200 cursor-not-allowed'
                   }`}
                   disabled={!product.inStock}
                 >
-                  {product.inStock ? (addedItems[product.id] ? 'Added!' : 'Add to Cart') : 'Out of Stock'}
+                  {product.inStock ? 'Add to Cart' : 'Out of Stock'}
                 </button>
               </div>
             </div>

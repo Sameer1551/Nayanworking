@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PurchaseController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.controller</a> &gt; <span class="el_source">PurchaseController.java</span></div><h1>PurchaseController.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.controller;
+
+import com.nayaneyecare.dto.ErrorResponse;
+import com.nayaneyecare.dto.PurchaseRequest;
+import com.nayaneyecare.dto.PurchaseResponse;
+import com.nayaneyecare.service.PurchaseService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import jakarta.validation.Valid;
+import java.time.LocalDate;
+import java.util.List;
+
+@RestController
+@RequestMapping(&quot;/api/purchases&quot;)
+@CrossOrigin(origins = &quot;*&quot;)
+@PreAuthorize(&quot;hasAnyRole('SUPPLIER', 'ADMIN')&quot;)
+<span class="fc" id="L21">public class PurchaseController {</span>
+    
+    @Autowired
+    private PurchaseService purchaseService;
+    
+    /**
+     * Create a new purchase record
+     */
+    @PostMapping
+    public ResponseEntity&lt;?&gt; createPurchase(@Valid @RequestBody PurchaseRequest request) {
+<span class="nc" id="L31">        System.out.println(&quot;Received purchase request: &quot; + request);</span>
+<span class="nc" id="L32">        System.out.println(&quot;Request details - Bill No: &quot; + request.getPurchaseBillNo() +</span>
+<span class="nc" id="L33">                          &quot;, Category: &quot; + request.getCategory() +</span>
+<span class="nc" id="L34">                          &quot;, Price: &quot; + request.getPurchasePrice() +</span>
+<span class="nc" id="L35">                          &quot;, Total: &quot; + request.getTotalAmount());</span>
+
+        try {
+<span class="nc" id="L38">            PurchaseResponse response = purchaseService.createPurchase(request);</span>
+<span class="nc" id="L39">            System.out.println(&quot;Purchase created successfully: &quot; + response);</span>
+<span class="nc" id="L40">            return ResponseEntity.ok(response);</span>
+<span class="nc" id="L41">        } catch (RuntimeException e) {</span>
+<span class="nc" id="L42">            System.err.println(&quot;Business logic error: &quot; + e.getMessage());</span>
+<span class="nc" id="L43">            return ResponseEntity.badRequest().body(new ErrorResponse(&quot;BAD_REQUEST&quot;, e.getMessage()));</span>
+<span class="nc" id="L44">        } catch (Exception e) {</span>
+<span class="nc" id="L45">            System.err.println(&quot;Unexpected error: &quot; + e.getMessage());</span>
+<span class="nc" id="L46">            e.printStackTrace();</span>
+<span class="nc" id="L47">            return ResponseEntity.internalServerError().body(new ErrorResponse(&quot;INTERNAL_ERROR&quot;, e.getMessage()));</span>
+        }
+    }
+
+    @Autowired
+    private com.nayaneyecare.repository.PurchaseItemRepository purchaseItemRepository;
+
+    /**
+     * Get all purchase records
+     */
+    @GetMapping
+    public ResponseEntity&lt;List&lt;PurchaseResponse&gt;&gt; getAllPurchases() {
+<span class="nc" id="L59">        List&lt;PurchaseResponse&gt; purchases = purchaseService.getAllPurchases();</span>
+<span class="nc" id="L60">        return ResponseEntity.ok(purchases);</span>
+    }
+
+    @GetMapping(&quot;/items&quot;)
+    public ResponseEntity&lt;List&lt;com.nayaneyecare.entity.PurchaseItem&gt;&gt; getAllPurchaseItems() {
+<span class="nc" id="L65">        return ResponseEntity.ok(purchaseItemRepository.findAll());</span>
+    }
+    
+    /**
+     * Get purchase by ID
+     */
+    @GetMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;PurchaseResponse&gt; getPurchaseById(@PathVariable @org.springframework.lang.NonNull Long id) {
+<span class="nc" id="L73">        return purchaseService.getPurchaseById(id)</span>
+<span class="nc" id="L74">                .map(ResponseEntity::ok)</span>
+<span class="nc" id="L75">                .orElse(ResponseEntity.notFound().build());</span>
+    }
+    
+    /**
+     * Get purchase by purchase bill number
+     */
+    @GetMapping(&quot;/bill/{purchaseBillNo}&quot;)
+    public ResponseEntity&lt;PurchaseResponse&gt; getPurchaseByBillNo(@PathVariable String purchaseBillNo) {
+<span class="nc" id="L83">        return purchaseService.getPurchaseByBillNo(purchaseBillNo)</span>
+<span class="nc" id="L84">                .map(ResponseEntity::ok)</span>
+<span class="nc" id="L85">                .orElse(ResponseEntity.notFound().build());</span>
+    }
+    
+    /**
+     * Update purchase record
+     */
+    @PutMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;?&gt; updatePurchase(@PathVariable @org.springframework.lang.NonNull Long id, @Valid @RequestBody PurchaseRequest request) {
+        try {
+<span class="nc" id="L94">            System.out.println(&quot;Received update request for purchase ID: &quot; + id);</span>
+<span class="nc" id="L95">            System.out.println(&quot;Request details: &quot; + request);</span>
+
+<span class="nc" id="L97">            PurchaseResponse response = purchaseService.updatePurchase(id, request);</span>
+<span class="nc" id="L98">            System.out.println(&quot;Purchase updated successfully: &quot; + response);</span>
+<span class="nc" id="L99">            return ResponseEntity.ok(response);</span>
+<span class="nc" id="L100">        } catch (RuntimeException e) {</span>
+<span class="nc" id="L101">            System.err.println(&quot;Business logic error: &quot; + e.getMessage());</span>
+<span class="nc" id="L102">            return ResponseEntity.badRequest().body(new ErrorResponse(&quot;BAD_REQUEST&quot;, e.getMessage()));</span>
+<span class="nc" id="L103">        } catch (Exception e) {</span>
+<span class="nc" id="L104">            System.err.println(&quot;Unexpected error: &quot; + e.getMessage());</span>
+<span class="nc" id="L105">            e.printStackTrace();</span>
+<span class="nc" id="L106">            return ResponseEntity.internalServerError().body(new ErrorResponse(&quot;INTERNAL_ERROR&quot;, e.getMessage()));</span>
+        }
+    }
+
+    /**
+     * Delete purchase record
+     */
+    @DeleteMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;?&gt; deletePurchase(@PathVariable @org.springframework.lang.NonNull Long id) {
+        try {
+<span class="nc" id="L116">            System.out.println(&quot;Attempting to delete purchase with ID: &quot; + id);</span>
+<span class="nc" id="L117">            purchaseService.deletePurchase(id);</span>
+<span class="nc" id="L118">            System.out.println(&quot;Purchase deleted successfully&quot;);</span>
+<span class="nc" id="L119">            return ResponseEntity.ok(&quot;Purchase deleted successfully&quot;);</span>
+<span class="nc" id="L120">        } catch (RuntimeException e) {</span>
+<span class="nc" id="L121">            System.err.println(&quot;Purchase not found: &quot; + e.getMessage());</span>
+<span class="nc" id="L122">            return ResponseEntity.notFound().build();</span>
+<span class="nc" id="L123">        } catch (Exception e) {</span>
+<span class="nc" id="L124">            System.err.println(&quot;Error deleting purchase: &quot; + e.getMessage());</span>
+<span class="nc" id="L125">            e.printStackTrace();</span>
+<span class="nc" id="L126">            return ResponseEntity.internalServerError().body(new ErrorResponse(&quot;INTERNAL_ERROR&quot;, e.getMessage()));</span>
+        }
+    }
+    
+    /**
+     * Search purchases with filters
+     */
+    @GetMapping(&quot;/search&quot;)
+    public ResponseEntity&lt;List&lt;PurchaseResponse&gt;&gt; searchPurchases(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo,
+            @RequestParam(required = false) String productName,
+            @RequestParam(required = false) String hsn,
+            @RequestParam(required = false) String supplierName,
+            @RequestParam(required = false) String purchaseBillNo,
+            @RequestParam(required = false) String productCode,
+            @RequestParam(required = false) String branchName,
+            @RequestParam(required = false) String importRef) {
+        
+<span class="nc" id="L145">        List&lt;PurchaseResponse&gt; purchases = purchaseService.searchPurchases(</span>
+<span class="nc" id="L146">            dateFrom, dateTo, productName, hsn, supplierName, purchaseBillNo,</span>
+<span class="nc" id="L147">            productCode, branchName, importRef</span>
+        );
+        
+<span class="nc" id="L150">        return ResponseEntity.ok(purchases);</span>
+    }
+    
+    /**
+     * Get purchases by date range
+     */
+    @GetMapping(&quot;/date-range&quot;)
+    public ResponseEntity&lt;List&lt;PurchaseResponse&gt;&gt; getPurchasesByDateRange(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+        
+<span class="nc" id="L161">        List&lt;PurchaseResponse&gt; purchases = purchaseService.getPurchasesByDateRange(startDate, endDate);</span>
+<span class="nc" id="L162">        return ResponseEntity.ok(purchases);</span>
+    }
+    
+    /**
+     * Get purchases by category
+     */
+    @GetMapping(&quot;/category/{category}&quot;)
+    public ResponseEntity&lt;?&gt; getPurchasesByCategory(@PathVariable String category) {
+        try {
+<span class="nc" id="L171">            List&lt;PurchaseResponse&gt; purchases = purchaseService.getPurchasesByCategory(category);</span>
+<span class="nc" id="L172">            return ResponseEntity.ok(purchases);</span>
+<span class="nc" id="L173">        } catch (Exception e) {</span>
+<span class="nc" id="L174">            return ResponseEntity.badRequest().body(new ErrorResponse(&quot;BAD_REQUEST&quot;, e.getMessage()));</span>
+        }
+    }
+
+    /**
+     * Get purchases by supplier
+     */
+    @GetMapping(&quot;/supplier/{supplierName}&quot;)
+    public ResponseEntity&lt;List&lt;PurchaseResponse&gt;&gt; getPurchasesBySupplier(@PathVariable String supplierName) {
+<span class="nc" id="L183">        List&lt;PurchaseResponse&gt; purchases = purchaseService.getPurchasesBySupplier(supplierName);</span>
+<span class="nc" id="L184">        return ResponseEntity.ok(purchases);</span>
+    }
+    
+    /**
+     * Get purchases by branch
+     */
+    @GetMapping(&quot;/branch/{branch}&quot;)
+    public ResponseEntity&lt;List&lt;PurchaseResponse&gt;&gt; getPurchasesByBranch(@PathVariable String branch) {
+<span class="nc" id="L192">        List&lt;PurchaseResponse&gt; purchases = purchaseService.getPurchasesByBranch(branch);</span>
+<span class="nc" id="L193">        return ResponseEntity.ok(purchases);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

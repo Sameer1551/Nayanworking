@@ -11,8 +11,13 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Locale;
 
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
+
 @Entity
 @Table(name = "customers")
+@SQLDelete(sql = "UPDATE customers SET deleted = true, deleted_at = NOW() WHERE id = ?")
+@SQLRestriction("deleted = false")
 public class Customer {
 
     @Id
@@ -120,16 +125,15 @@ public class Customer {
     private User user;
 
     // Unique Supplier Key for row-level data isolation
-    @Convert(converter = com.nayaneyecare.util.AttributeEncryptor.class)
-    @Column(name = "unique_key", nullable = false, length = 255)
+    @Column(name = "unique_key", nullable = false, length = 10)
     private String uniqueKey;
 
-    // PHASE 4: Brute force protection - Account Lockout
-    @Column(name = "failed_login_attempts")
-    private Integer failedLoginAttempts = 0;
+    // Soft delete
+    @Column(name = "deleted", nullable = false)
+    private Boolean deleted = false;
 
-    @Column(name = "lockout_until")
-    private LocalDateTime lockoutUntil;
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
 
     public enum Gender {
         MALE, FEMALE, OTHER;
@@ -413,28 +417,5 @@ public class Customer {
 
     public void setUniqueKey(String uniqueKey) {
         this.uniqueKey = uniqueKey;
-    }
-
-    public boolean isAccountNonLocked() {
-        if (lockoutUntil == null) {
-            return true;
-        }
-        return LocalDateTime.now().isAfter(lockoutUntil);
-    }
-
-    public Integer getFailedLoginAttempts() {
-        return failedLoginAttempts != null ? failedLoginAttempts : 0;
-    }
-
-    public void setFailedLoginAttempts(Integer failedLoginAttempts) {
-        this.failedLoginAttempts = failedLoginAttempts != null ? failedLoginAttempts : 0;
-    }
-
-    public LocalDateTime getLockoutUntil() {
-        return lockoutUntil;
-    }
-
-    public void setLockoutUntil(LocalDateTime lockoutUntil) {
-        this.lockoutUntil = lockoutUntil;
     }
 }

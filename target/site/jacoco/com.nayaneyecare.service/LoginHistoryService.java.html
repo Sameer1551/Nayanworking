@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LoginHistoryService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.service</a> &gt; <span class="el_source">LoginHistoryService.java</span></div><h1>LoginHistoryService.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.service;
+
+import com.nayaneyecare.entity.LoginHistory;
+import com.nayaneyecare.repository.LoginHistoryRepository;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * PHASE 6: Login Tracking &amp; &quot;Wow&quot; UI Features.
+ */
+@Service
+<span class="fc" id="L18">public class LoginHistoryService {</span>
+
+    @Autowired
+    private LoginHistoryRepository loginHistoryRepository;
+
+    /**
+     * Extracts IP and User-Agent from the request and saves the login history.
+     */
+    public void recordLogin(String email, HttpServletRequest request) {
+<span class="nc bnc" id="L27" title="All 2 branches missed.">        if (request == null) return;</span>
+
+<span class="nc" id="L29">        String ipAddress = getClientIP(request);</span>
+<span class="nc" id="L30">        String userAgent = request.getHeader(&quot;User-Agent&quot;);</span>
+<span class="nc" id="L31">        String deviceInfo = parseDeviceInfo(userAgent);</span>
+        
+        // In a real app, you'd use a GeoIP library (like MaxMind) to resolve IP to location.
+        // For Phase 6 &quot;Wow&quot; effect, we use a placeholder that can be hooked up later.
+<span class="nc" id="L35">        String location = resolveLocation(ipAddress);</span>
+
+<span class="nc" id="L37">        LoginHistory history = new LoginHistory(email, ipAddress, userAgent, deviceInfo, location);</span>
+<span class="nc" id="L38">        loginHistoryRepository.save(history);</span>
+<span class="nc" id="L39">    }</span>
+
+    /**
+     * Returns a formatted string for the UI widget, e.g.,
+     * &quot;Last login: Gujarat, India (Chrome) - 2 hours ago&quot;
+     */
+    public String getLastLoginDetails(String email) {
+        // We fetch the top 2. The first one (index 0) is the *current* login that just happened.
+        // The second one (index 1) is the *previous* login we want to show.
+<span class="nc" id="L48">        List&lt;LoginHistory&gt; historyList = loginHistoryRepository.findByUserEmailOrderByLoginTimeDesc(email, PageRequest.of(0, 2));</span>
+
+<span class="nc bnc" id="L50" title="All 2 branches missed.">        if (historyList.size() &lt; 2) {</span>
+<span class="nc" id="L51">            return &quot;This is your first time logging in!&quot;;</span>
+        }
+
+<span class="nc" id="L54">        LoginHistory lastLogin = historyList.get(1);</span>
+<span class="nc" id="L55">        String timeAgo = formatTimeAgo(lastLogin.getLoginTime());</span>
+        
+<span class="nc" id="L57">        return String.format(&quot;Last login: %s (%s) - %s&quot;, </span>
+<span class="nc" id="L58">                lastLogin.getLocation(), </span>
+<span class="nc" id="L59">                lastLogin.getDeviceInfo(), </span>
+<span class="nc" id="L60">                timeAgo);</span>
+    }
+
+    private String getClientIP(HttpServletRequest request) {
+<span class="nc" id="L64">        String xfHeader = request.getHeader(&quot;X-Forwarded-For&quot;);</span>
+<span class="nc bnc" id="L65" title="All 4 branches missed.">        if (xfHeader == null || xfHeader.isEmpty()) {</span>
+<span class="nc" id="L66">            return request.getRemoteAddr();</span>
+        }
+<span class="nc" id="L68">        return xfHeader.split(&quot;,&quot;)[0].trim();</span>
+    }
+
+    /**
+     * Extremely basic User-Agent parser for the &quot;Wow&quot; UI feature.
+     */
+    private String parseDeviceInfo(String userAgent) {
+<span class="nc bnc" id="L75" title="All 4 branches missed.">        if (userAgent == null || userAgent.isEmpty()) return &quot;Unknown Device&quot;;</span>
+        
+<span class="nc" id="L77">        String browser = &quot;Unknown Browser&quot;;</span>
+<span class="nc" id="L78">        String os = &quot;Unknown OS&quot;;</span>
+
+<span class="nc bnc" id="L80" title="All 2 branches missed.">        if (userAgent.contains(&quot;Edg/&quot;)) browser = &quot;Edge&quot;;</span>
+<span class="nc bnc" id="L81" title="All 2 branches missed.">        else if (userAgent.contains(&quot;Chrome/&quot;)) browser = &quot;Chrome&quot;;</span>
+<span class="nc bnc" id="L82" title="All 2 branches missed.">        else if (userAgent.contains(&quot;Firefox/&quot;)) browser = &quot;Firefox&quot;;</span>
+<span class="nc bnc" id="L83" title="All 4 branches missed.">        else if (userAgent.contains(&quot;Safari/&quot;) &amp;&amp; !userAgent.contains(&quot;Chrome&quot;)) browser = &quot;Safari&quot;;</span>
+
+<span class="nc bnc" id="L85" title="All 2 branches missed.">        if (userAgent.contains(&quot;Windows&quot;)) os = &quot;Windows&quot;;</span>
+<span class="nc bnc" id="L86" title="All 2 branches missed.">        else if (userAgent.contains(&quot;Mac OS X&quot;)) os = &quot;MacOS&quot;;</span>
+<span class="nc bnc" id="L87" title="All 2 branches missed.">        else if (userAgent.contains(&quot;Linux&quot;)) os = &quot;Linux&quot;;</span>
+<span class="nc bnc" id="L88" title="All 2 branches missed.">        else if (userAgent.contains(&quot;Android&quot;)) os = &quot;Android&quot;;</span>
+<span class="nc bnc" id="L89" title="All 4 branches missed.">        else if (userAgent.contains(&quot;iPhone&quot;) || userAgent.contains(&quot;iPad&quot;)) os = &quot;iOS&quot;;</span>
+
+<span class="nc" id="L91">        return browser + &quot; on &quot; + os;</span>
+    }
+
+    /**
+     * Placeholder for GeoIP lookup.
+     */
+    private String resolveLocation(String ip) {
+<span class="nc bnc" id="L98" title="All 8 branches missed.">        if (ip.equals(&quot;127.0.0.1&quot;) || ip.equals(&quot;0:0:0:0:0:0:0:1&quot;) || ip.startsWith(&quot;192.168.&quot;) || ip.startsWith(&quot;10.&quot;)) {</span>
+<span class="nc" id="L99">            return &quot;Local Network&quot;;</span>
+        }
+        // Hook up MaxMind GeoIP here later
+<span class="nc" id="L102">        return &quot;Unknown Location&quot;;</span>
+    }
+
+    private String formatTimeAgo(LocalDateTime pastTime) {
+<span class="nc" id="L106">        Duration duration = Duration.between(pastTime, LocalDateTime.now());</span>
+<span class="nc" id="L107">        long seconds = duration.getSeconds();</span>
+
+<span class="nc bnc" id="L109" title="All 2 branches missed.">        if (seconds &lt; 60) return &quot;just now&quot;;</span>
+<span class="nc bnc" id="L110" title="All 2 branches missed.">        if (seconds &lt; 3600) return (seconds / 60) + &quot; minutes ago&quot;;</span>
+<span class="nc bnc" id="L111" title="All 2 branches missed.">        if (seconds &lt; 86400) return (seconds / 3600) + &quot; hours ago&quot;;</span>
+<span class="nc" id="L112">        return (seconds / 86400) + &quot; days ago&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

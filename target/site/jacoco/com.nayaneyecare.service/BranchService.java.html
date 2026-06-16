@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BranchService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.service</a> &gt; <span class="el_source">BranchService.java</span></div><h1>BranchService.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.service;
+
+import com.nayaneyecare.entity.Branch;
+import com.nayaneyecare.repository.BranchRepository;
+import com.nayaneyecare.util.SecurityUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Optional;
+
+@Service
+<span class="fc" id="L14">public class BranchService {</span>
+
+    @Autowired
+    private BranchRepository branchRepository;
+
+    /**
+     * Get all active branches
+     */
+    public List&lt;Branch&gt; getAllActiveBranches() {
+<span class="nc bnc" id="L23" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L24">            return branchRepository.findAll().stream().filter(Branch::isActive).toList();</span>
+        }
+<span class="nc" id="L26">        return branchRepository.findActiveBranches(SecurityUtils.getCurrentSupplierKey());</span>
+    }
+
+    /**
+     * Get all branches (including inactive)
+     */
+    public List&lt;Branch&gt; getAllBranches() {
+<span class="nc bnc" id="L33" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) return branchRepository.findAll();</span>
+<span class="nc" id="L34">        return branchRepository.findAllByUniqueKey(SecurityUtils.getCurrentSupplierKey());</span>
+    }
+
+    /**
+     * Get branch by ID
+     */
+    public Optional&lt;Branch&gt; getBranchById(Long id) {
+<span class="nc bnc" id="L41" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) return branchRepository.findById(id);</span>
+<span class="nc" id="L42">        String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L43">        return branchRepository.findById(id).filter(b -&gt; uniqueKey.equals(b.getUniqueKey()));</span>
+    }
+
+    /**
+     * Get branch by code
+     */
+    public Optional&lt;Branch&gt; findByCode(String code) {
+<span class="nc bnc" id="L50" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L51">            return branchRepository.findAll().stream().filter(b -&gt; code.equals(b.getCode())).findFirst();</span>
+        }
+<span class="nc" id="L53">        return branchRepository.findByCodeAndUniqueKey(code, SecurityUtils.getCurrentSupplierKey());</span>
+    }
+
+    /**
+     * Create a new branch
+     */
+    @Transactional
+    public Branch createBranch(Branch branch) {
+<span class="nc" id="L61">        String uniqueKey = SecurityUtils.getEffectiveWriteKey();</span>
+<span class="nc bnc" id="L62" title="All 4 branches missed.">        if (!SecurityUtils.isAdmin() &amp;&amp; branchRepository.existsByCodeAndUniqueKey(branch.getCode(), uniqueKey)) {</span>
+<span class="nc" id="L63">            throw new RuntimeException(&quot;Branch code already exists: &quot; + branch.getCode());</span>
+        }
+<span class="nc bnc" id="L65" title="All 4 branches missed.">        if (!SecurityUtils.isAdmin() &amp;&amp; branchRepository.existsByNameAndUniqueKey(branch.getName(), uniqueKey)) {</span>
+<span class="nc" id="L66">            throw new RuntimeException(&quot;Branch name already exists: &quot; + branch.getName());</span>
+        }
+<span class="nc" id="L68">        branch.setUniqueKey(uniqueKey);</span>
+<span class="nc" id="L69">        branch.setIsActive(true);</span>
+<span class="nc" id="L70">        return branchRepository.save(branch);</span>
+    }
+
+    /**
+     * Update an existing branch
+     */
+    @Transactional
+    public Branch updateBranch(Long id, Branch branchDetails) {
+<span class="nc" id="L78">        String uniqueKey = SecurityUtils.getEffectiveWriteKey();</span>
+<span class="nc" id="L79">        Branch branch = branchRepository.findById(id)</span>
+<span class="nc bnc" id="L80" title="All 4 branches missed.">                .filter(b -&gt; SecurityUtils.isAdmin() || uniqueKey.equals(b.getUniqueKey()))</span>
+<span class="nc" id="L81">                .orElseThrow(() -&gt; new RuntimeException(&quot;Branch not found with id: &quot; + id));</span>
+
+        // Check for duplicate code (excluding current branch)
+<span class="nc bnc" id="L84" title="All 4 branches missed.">        if (!SecurityUtils.isAdmin() &amp;&amp; !branch.getCode().equals(branchDetails.getCode()) &amp;&amp;</span>
+<span class="nc bnc" id="L85" title="All 2 branches missed.">            branchRepository.existsByCodeAndUniqueKey(branchDetails.getCode(), uniqueKey)) {</span>
+<span class="nc" id="L86">            throw new RuntimeException(&quot;Branch code already exists: &quot; + branchDetails.getCode());</span>
+        }
+
+        // Check for duplicate name (excluding current branch)
+<span class="nc bnc" id="L90" title="All 4 branches missed.">        if (!SecurityUtils.isAdmin() &amp;&amp; !branch.getName().equals(branchDetails.getName()) &amp;&amp;</span>
+<span class="nc bnc" id="L91" title="All 2 branches missed.">            branchRepository.existsByNameAndUniqueKey(branchDetails.getName(), uniqueKey)) {</span>
+<span class="nc" id="L92">            throw new RuntimeException(&quot;Branch name already exists: &quot; + branchDetails.getName());</span>
+        }
+
+<span class="nc" id="L95">        branch.setName(branchDetails.getName());</span>
+<span class="nc" id="L96">        branch.setCode(branchDetails.getCode());</span>
+<span class="nc" id="L97">        branch.setAddress(branchDetails.getAddress());</span>
+<span class="nc bnc" id="L98" title="All 2 branches missed.">        if (branchDetails.getIsActive() != null) {</span>
+<span class="nc" id="L99">            branch.setIsActive(branchDetails.getIsActive());</span>
+        }
+
+<span class="nc" id="L102">        return branchRepository.save(branch);</span>
+    }
+
+    /**
+     * Soft delete a branch (set isActive to false)
+     */
+    @Transactional
+    public void deleteBranch(Long id) {
+<span class="nc" id="L110">        String uniqueKey = SecurityUtils.getEffectiveWriteKey();</span>
+<span class="nc" id="L111">        Branch branch = branchRepository.findById(id)</span>
+<span class="nc bnc" id="L112" title="All 4 branches missed.">                .filter(b -&gt; SecurityUtils.isAdmin() || uniqueKey.equals(b.getUniqueKey()))</span>
+<span class="nc" id="L113">                .orElseThrow(() -&gt; new RuntimeException(&quot;Branch not found with id: &quot; + id));</span>
+<span class="nc" id="L114">        branch.setIsActive(false);</span>
+<span class="nc" id="L115">        branchRepository.save(branch);</span>
+<span class="nc" id="L116">    }</span>
+
+    /**
+     * Seed initial branches if none exist
+     */
+    @Transactional
+    public void seedInitialBranches() {
+        // When using supplier isolation, seeding initial universal branches doesn't make much sense anymore
+        // However, if we need a default branch per supplier, that should be done at User registration.
+<span class="fc" id="L125">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

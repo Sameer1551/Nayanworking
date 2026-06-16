@@ -117,20 +117,14 @@ public class CustomerService {
      * Data isolation is enforced by stamping the unique key from the security context.
      */
     public Customer createCustomer(Customer customer) {
-        // If an admin is logged in, use the provided key or default to GLOBAL_ADMIN
         if (SecurityUtils.isAdmin()) {
             if (customer.getUniqueKey() == null || customer.getUniqueKey().isBlank()) {
-                customer.setUniqueKey("GLOBAL_ADMIN");
+                customer.setUniqueKey(com.nayaneyecare.util.Constants.GLOBAL_ADMIN_KEY);
             }
-        } 
-        // If a supplier is logged in, force the customer to belong to that supplier
-        else if (SecurityUtils.isAuthenticated()) {
+        } else {
             String uniqueKey = SecurityUtils.getCurrentSupplierKey();
             customer.setUniqueKey(uniqueKey);
         }
-        // If this is a public signup (no one authenticated), 
-        // keep the uniqueKey that was generated during the signup process.
-        
         return customerRepository.save(customer);
     }
 

@@ -45,15 +45,6 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 String email = claims.getSubject();
                 String userType = jwtUtils.getUserTypeFromToken(token);
                 String supplierKey = jwtUtils.getSupplierKeyFromToken(token);
-                
-                // PHASE 8: Device Binding Validation
-                String tokenFingerprint = claims.get(JwtUtils.CLAIM_DEVICE_FINGERPRINT, String.class);
-                String currentFingerprint = jwtUtils.generateDeviceFingerprint(request.getHeader("User-Agent"));
-                if (tokenFingerprint != null && !tokenFingerprint.equals(currentFingerprint)) {
-                    log.warn("Token rejected: Device fingerprint mismatch (Replay Attack Mitigation)");
-                    response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid device footprint");
-                    return;
-                }
 
                 if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                     // Map userType to a Spring Security role

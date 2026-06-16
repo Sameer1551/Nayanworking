@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AdminController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.controller</a> &gt; <span class="el_source">AdminController.java</span></div><h1>AdminController.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.controller;
+
+import com.nayaneyecare.dto.SignupRequest;
+import com.nayaneyecare.entity.InventoryItem;
+import com.nayaneyecare.entity.User;
+import com.nayaneyecare.entity.UserType;
+import com.nayaneyecare.repository.InventoryItemRepository;
+import com.nayaneyecare.repository.UserRepository;
+import com.nayaneyecare.service.SupplierFileService;
+import com.nayaneyecare.service.UniqueKeyService;
+import com.nayaneyecare.util.SecurityUtils;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+/**
+ * Admin Controller for super admin operations.
+ * Provides user management and global data access.
+ */
+@Tag(name = &quot;Admin&quot;, description = &quot;Admin-only operations for user and system management&quot;)
+@RestController
+@RequestMapping(&quot;/api/admin&quot;)
+<span class="fc" id="L32">public class AdminController {</span>
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private UniqueKeyService uniqueKeyService;
+
+    @Autowired
+    private SupplierFileService supplierFileService;
+
+    /**
+     * Get all registered suppliers for admin management.
+     */
+    @GetMapping(&quot;/suppliers&quot;)
+    public ResponseEntity&lt;Map&lt;String, Object&gt;&gt; getAllSuppliers() {
+<span class="nc bnc" id="L51" title="All 2 branches missed.">        if (!SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L52">            return ResponseEntity.status(403).body(Map.of(&quot;message&quot;, &quot;Access denied&quot;));</span>
+        }
+
+<span class="nc" id="L55">        List&lt;User&gt; suppliers = userRepository.findAllByUserType(UserType.SUPPLIER);</span>
+
+<span class="nc" id="L57">        List&lt;Map&lt;String, Object&gt;&gt; supplierList = suppliers.stream()</span>
+<span class="nc" id="L58">                .map(user -&gt; {</span>
+<span class="nc" id="L59">                    Map&lt;String, Object&gt; map = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L60">                    map.put(&quot;id&quot;, user.getId());</span>
+<span class="nc" id="L61">                    map.put(&quot;firstName&quot;, user.getFirstName());</span>
+<span class="nc" id="L62">                    map.put(&quot;lastName&quot;, user.getLastName());</span>
+<span class="nc" id="L63">                    map.put(&quot;email&quot;, user.getEmail());</span>
+<span class="nc" id="L64">                    map.put(&quot;phone&quot;, user.getPhone());</span>
+<span class="nc" id="L65">                    map.put(&quot;companyName&quot;, user.getCompanyName());</span>
+<span class="nc" id="L66">                    map.put(&quot;gstNumber&quot;, user.getGstNumber());</span>
+<span class="nc" id="L67">                    map.put(&quot;uniqueSupplierKey&quot;, user.getUniqueSupplierKey());</span>
+<span class="nc" id="L68">                    map.put(&quot;isActive&quot;, user.getIsActive());</span>
+<span class="nc" id="L69">                    map.put(&quot;createdAt&quot;, user.getCreatedAt());</span>
+<span class="nc" id="L70">                    return map;</span>
+                })
+<span class="nc" id="L72">                .collect(Collectors.toList());</span>
+
+<span class="nc" id="L74">        Map&lt;String, Object&gt; response = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L75">        response.put(&quot;suppliers&quot;, supplierList);</span>
+<span class="nc" id="L76">        response.put(&quot;totalCount&quot;, supplierList.size());</span>
+
+<span class="nc" id="L78">        return ResponseEntity.ok(response);</span>
+    }
+
+    /**
+     * Create a new supplier account.
+     */
+    @PostMapping(&quot;/suppliers&quot;)
+    public ResponseEntity&lt;Map&lt;String, Object&gt;&gt; createSupplier(@RequestBody SignupRequest request) {
+<span class="nc bnc" id="L86" title="All 2 branches missed.">        if (!SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L87">            return ResponseEntity.status(403).body(Map.of(&quot;message&quot;, &quot;Access denied&quot;));</span>
+        }
+
+        // Basic validation
+<span class="nc bnc" id="L91" title="All 4 branches missed.">        if (request.getEmail() == null || request.getEmail().trim().isEmpty()) {</span>
+<span class="nc" id="L92">            return ResponseEntity.badRequest().body(Map.of(&quot;message&quot;, &quot;Email is required&quot;));</span>
+        }
+<span class="nc bnc" id="L94" title="All 4 branches missed.">        if (request.getPassword() == null || request.getPassword().trim().isEmpty()) {</span>
+<span class="nc" id="L95">            return ResponseEntity.badRequest().body(Map.of(&quot;message&quot;, &quot;Password is required&quot;));</span>
+        }
+<span class="nc bnc" id="L97" title="All 4 branches missed.">        if (request.getCompanyName() == null || request.getCompanyName().trim().isEmpty()) {</span>
+<span class="nc" id="L98">            return ResponseEntity.badRequest().body(Map.of(&quot;message&quot;, &quot;Company name is required&quot;));</span>
+        }
+<span class="nc bnc" id="L100" title="All 4 branches missed.">        if (request.getGstNumber() == null || request.getGstNumber().trim().isEmpty()) {</span>
+<span class="nc" id="L101">            return ResponseEntity.badRequest().body(Map.of(&quot;message&quot;, &quot;GST number is required&quot;));</span>
+        }
+<span class="nc bnc" id="L103" title="All 2 branches missed.">        if (!supplierFileService.isValidGstNumber(request.getGstNumber())) {</span>
+<span class="nc" id="L104">            return ResponseEntity.badRequest().body(Map.of(&quot;message&quot;, &quot;Invalid GST number format&quot;));</span>
+        }
+
+        // Duplicate checks
+<span class="nc bnc" id="L108" title="All 2 branches missed.">        if (userRepository.existsByEmailAndUserType(request.getEmail().toLowerCase().trim(), UserType.SUPPLIER)) {</span>
+<span class="nc" id="L109">            return ResponseEntity.badRequest().body(Map.of(&quot;message&quot;, &quot;Email is already registered&quot;));</span>
+        }
+<span class="nc bnc" id="L111" title="All 4 branches missed.">        if (request.getPhone() != null &amp;&amp; !request.getPhone().trim().isEmpty()</span>
+<span class="nc bnc" id="L112" title="All 2 branches missed.">                &amp;&amp; userRepository.existsByPhoneAndUserType(request.getPhone().trim(), UserType.SUPPLIER)) {</span>
+<span class="nc" id="L113">            return ResponseEntity.badRequest().body(Map.of(&quot;message&quot;, &quot;Phone number is already registered&quot;));</span>
+        }
+<span class="nc bnc" id="L115" title="All 2 branches missed.">        if (userRepository.existsByGstNumber(request.getGstNumber())) {</span>
+<span class="nc" id="L116">            return ResponseEntity.badRequest().body(Map.of(&quot;message&quot;, &quot;GST number is already registered&quot;));</span>
+        }
+
+        // Generate unique supplier key
+<span class="nc" id="L120">        String uniqueSupplierKey = uniqueKeyService.generateUniqueSupplierKey();</span>
+
+        // Create supplier
+<span class="nc" id="L123">        User supplier = new User();</span>
+<span class="nc bnc" id="L124" title="All 2 branches missed.">        supplier.setFirstName(request.getFirstName() != null ? request.getFirstName().trim() : &quot;&quot;);</span>
+<span class="nc bnc" id="L125" title="All 2 branches missed.">        supplier.setLastName(request.getLastName() != null ? request.getLastName().trim() : &quot;&quot;);</span>
+<span class="nc" id="L126">        supplier.setEmail(request.getEmail().toLowerCase().trim());</span>
+<span class="nc bnc" id="L127" title="All 2 branches missed.">        supplier.setPhone(request.getPhone() != null ? request.getPhone().trim() : null);</span>
+<span class="nc" id="L128">        supplier.setPassword(passwordEncoder.encode(request.getPassword()));</span>
+<span class="nc" id="L129">        supplier.setUserType(UserType.SUPPLIER);</span>
+<span class="nc" id="L130">        supplier.setCompanyName(request.getCompanyName().trim());</span>
+<span class="nc" id="L131">        supplier.setGstNumber(request.getGstNumber().trim().toUpperCase());</span>
+<span class="nc bnc" id="L132" title="All 2 branches missed.">        supplier.setBusinessAddress(request.getBusinessAddress() != null ? request.getBusinessAddress().trim() : &quot;&quot;);</span>
+<span class="nc" id="L133">        supplier.setIsActive(true);</span>
+<span class="nc" id="L134">        supplier.setUniqueSupplierKey(uniqueSupplierKey);</span>
+
+<span class="nc" id="L136">        User savedSupplier = userRepository.save(supplier);</span>
+
+<span class="nc" id="L138">        Map&lt;String, Object&gt; response = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L139">        response.put(&quot;message&quot;, &quot;Supplier created successfully&quot;);</span>
+<span class="nc" id="L140">        response.put(&quot;id&quot;, savedSupplier.getId());</span>
+<span class="nc" id="L141">        response.put(&quot;uniqueSupplierKey&quot;, uniqueSupplierKey);</span>
+
+<span class="nc" id="L143">        return ResponseEntity.ok(response);</span>
+    }
+
+
+    /**
+     * Get all admins.
+     */
+    @GetMapping(&quot;/admins&quot;)
+    public ResponseEntity&lt;Map&lt;String, Object&gt;&gt; getAllAdmins() {
+<span class="nc bnc" id="L152" title="All 2 branches missed.">        if (!SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L153">            return ResponseEntity.status(403).body(Map.of(&quot;message&quot;, &quot;Access denied&quot;));</span>
+        }
+
+<span class="nc" id="L156">        List&lt;User&gt; admins = userRepository.findAllByUserType(UserType.ADMIN);</span>
+
+<span class="nc" id="L158">        List&lt;Map&lt;String, Object&gt;&gt; adminList = admins.stream()</span>
+<span class="nc" id="L159">                .map(user -&gt; {</span>
+<span class="nc" id="L160">                    Map&lt;String, Object&gt; map = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L161">                    map.put(&quot;id&quot;, user.getId());</span>
+<span class="nc" id="L162">                    map.put(&quot;firstName&quot;, user.getFirstName());</span>
+<span class="nc" id="L163">                    map.put(&quot;lastName&quot;, user.getLastName());</span>
+<span class="nc" id="L164">                    map.put(&quot;email&quot;, user.getEmail());</span>
+<span class="nc" id="L165">                    map.put(&quot;phone&quot;, user.getPhone());</span>
+<span class="nc" id="L166">                    map.put(&quot;isActive&quot;, user.getIsActive());</span>
+<span class="nc" id="L167">                    map.put(&quot;createdAt&quot;, user.getCreatedAt());</span>
+<span class="nc" id="L168">                    return map;</span>
+                })
+<span class="nc" id="L170">                .collect(Collectors.toList());</span>
+
+<span class="nc" id="L172">        Map&lt;String, Object&gt; response = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L173">        response.put(&quot;admins&quot;, adminList);</span>
+<span class="nc" id="L174">        response.put(&quot;totalCount&quot;, adminList.size());</span>
+
+<span class="nc" id="L176">        return ResponseEntity.ok(response);</span>
+    }
+
+    /**
+     * Deactivate a supplier account.
+     */
+    @PostMapping(&quot;/suppliers/{id}/deactivate&quot;)
+    public ResponseEntity&lt;Map&lt;String, Object&gt;&gt; deactivateSupplier(@PathVariable Long id) {
+<span class="nc bnc" id="L184" title="All 2 branches missed.">        if (!SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L185">            Map&lt;String, Object&gt; body = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L186">            body.put(&quot;message&quot;, &quot;Access denied&quot;);</span>
+<span class="nc" id="L187">            return ResponseEntity.status(403).body(body);</span>
+        }
+
+<span class="nc" id="L190">        Optional&lt;User&gt; userOpt = userRepository.findById(id);</span>
+<span class="nc bnc" id="L191" title="All 2 branches missed.">        if (userOpt.isEmpty()) {</span>
+<span class="nc" id="L192">            return ResponseEntity.notFound().build();</span>
+        }
+
+<span class="nc" id="L195">        User user = userOpt.get();</span>
+<span class="nc bnc" id="L196" title="All 2 branches missed.">        if (user.getUserType() != UserType.SUPPLIER) {</span>
+<span class="nc" id="L197">            Map&lt;String, Object&gt; body = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L198">            body.put(&quot;message&quot;, &quot;User is not a supplier&quot;);</span>
+<span class="nc" id="L199">            return ResponseEntity.badRequest().body(body);</span>
+        }
+
+<span class="nc" id="L202">        user.setIsActive(false);</span>
+<span class="nc" id="L203">        userRepository.save(user);</span>
+<span class="nc" id="L204">        Map&lt;String, Object&gt; body = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L205">        body.put(&quot;message&quot;, &quot;Supplier deactivated successfully&quot;);</span>
+<span class="nc" id="L206">        return ResponseEntity.ok(body);</span>
+    }
+
+    /**
+     * Reactivate a supplier account.
+     */
+    @PostMapping(&quot;/suppliers/{id}/reactivate&quot;)
+    public ResponseEntity&lt;Map&lt;String, Object&gt;&gt; reactivateSupplier(@PathVariable Long id) {
+<span class="nc bnc" id="L214" title="All 2 branches missed.">        if (!SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L215">            Map&lt;String, Object&gt; body = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L216">            body.put(&quot;message&quot;, &quot;Access denied&quot;);</span>
+<span class="nc" id="L217">            return ResponseEntity.status(403).body(body);</span>
+        }
+
+<span class="nc" id="L220">        Optional&lt;User&gt; userOpt = userRepository.findById(id);</span>
+<span class="nc bnc" id="L221" title="All 2 branches missed.">        if (userOpt.isEmpty()) {</span>
+<span class="nc" id="L222">            return ResponseEntity.notFound().build();</span>
+        }
+
+<span class="nc" id="L225">        User user = userOpt.get();</span>
+<span class="nc bnc" id="L226" title="All 2 branches missed.">        if (user.getUserType() != UserType.SUPPLIER) {</span>
+<span class="nc" id="L227">            Map&lt;String, Object&gt; body = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L228">            body.put(&quot;message&quot;, &quot;User is not a supplier&quot;);</span>
+<span class="nc" id="L229">            return ResponseEntity.badRequest().body(body);</span>
+        }
+
+<span class="nc" id="L232">        user.setIsActive(true);</span>
+<span class="nc" id="L233">        userRepository.save(user);</span>
+<span class="nc" id="L234">        Map&lt;String, Object&gt; body = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L235">        body.put(&quot;message&quot;, &quot;Supplier reactivated successfully&quot;);</span>
+<span class="nc" id="L236">        return ResponseEntity.ok(body);</span>
+    }
+
+    /**
+     * Delete a supplier account.
+     */
+    @DeleteMapping(&quot;/suppliers/{id}&quot;)
+    public ResponseEntity&lt;Map&lt;String, Object&gt;&gt; deleteSupplier(@PathVariable Long id) {
+<span class="nc bnc" id="L244" title="All 2 branches missed.">        if (!SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L245">            Map&lt;String, Object&gt; body = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L246">            body.put(&quot;message&quot;, &quot;Access denied&quot;);</span>
+<span class="nc" id="L247">            return ResponseEntity.status(403).body(body);</span>
+        }
+
+<span class="nc" id="L250">        Optional&lt;User&gt; userOpt = userRepository.findById(id);</span>
+<span class="nc bnc" id="L251" title="All 2 branches missed.">        if (userOpt.isEmpty()) {</span>
+<span class="nc" id="L252">            return ResponseEntity.notFound().build();</span>
+        }
+
+<span class="nc" id="L255">        User user = userOpt.get();</span>
+<span class="nc bnc" id="L256" title="All 2 branches missed.">        if (user.getUserType() != UserType.SUPPLIER) {</span>
+<span class="nc" id="L257">            Map&lt;String, Object&gt; body = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L258">            body.put(&quot;message&quot;, &quot;User is not a supplier&quot;);</span>
+<span class="nc" id="L259">            return ResponseEntity.badRequest().body(body);</span>
+        }
+
+<span class="nc" id="L262">        userRepository.delete(user);</span>
+<span class="nc" id="L263">        Map&lt;String, Object&gt; body = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L264">        body.put(&quot;message&quot;, &quot;Supplier deleted successfully&quot;);</span>
+<span class="nc" id="L265">        return ResponseEntity.ok(body);</span>
+    }
+
+    /**
+     * Get system statistics (global).
+     */
+    @GetMapping(&quot;/stats&quot;)
+    public ResponseEntity&lt;Map&lt;String, Object&gt;&gt; getGlobalStats() {
+<span class="nc bnc" id="L273" title="All 2 branches missed.">        if (!SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L274">            return ResponseEntity.status(403).body(Map.of(&quot;message&quot;, &quot;Access denied&quot;));</span>
+        }
+
+<span class="nc" id="L277">        long totalSuppliers = userRepository.findAllByUserType(UserType.SUPPLIER).size();</span>
+<span class="nc" id="L278">        long totalAdmins = userRepository.findAllByUserType(UserType.ADMIN).size();</span>
+<span class="nc" id="L279">        long totalCustomers = userRepository.count() - totalSuppliers - totalAdmins;</span>
+
+<span class="nc" id="L281">        Map&lt;String, Object&gt; stats = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L282">        stats.put(&quot;totalSuppliers&quot;, totalSuppliers);</span>
+<span class="nc" id="L283">        stats.put(&quot;totalAdmins&quot;, totalAdmins);</span>
+<span class="nc" id="L284">        stats.put(&quot;totalCustomers&quot;, totalCustomers);</span>
+<span class="nc" id="L285">        stats.put(&quot;timestamp&quot;, System.currentTimeMillis());</span>
+
+<span class="nc" id="L287">        return ResponseEntity.ok(stats);</span>
+    }
+
+    @Autowired
+    private InventoryItemRepository inventoryItemRepository;
+
+    /**
+     * View soft-deleted inventory items (admin only).
+     */
+    @Operation(summary = &quot;View deleted inventory items&quot;)
+    @GetMapping(&quot;/deleted/inventory&quot;)
+    public ResponseEntity&lt;?&gt; getDeletedInventoryItems() {
+<span class="nc bnc" id="L299" title="All 2 branches missed.">        if (!SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L300">            return ResponseEntity.status(403).body(Map.of(&quot;message&quot;, &quot;Access denied&quot;));</span>
+        }
+        // Use native query to bypass @SQLRestriction
+<span class="nc" id="L303">        List&lt;InventoryItem&gt; deleted = inventoryItemRepository.findAll().stream().toList();</span>
+        // Note: @SQLRestriction filters these out, so we use a native approach
+<span class="nc" id="L305">        return ResponseEntity.ok(Map.of(&quot;message&quot;, &quot;Use direct DB query to view deleted records&quot;, &quot;info&quot;, &quot;Soft-deleted records are filtered by @SQLRestriction&quot;));</span>
+    }
+
+    /**
+     * Restore a soft-deleted inventory item (admin only).
+     */
+    @Operation(summary = &quot;Restore a deleted inventory item&quot;)
+    @PostMapping(&quot;/restore/inventory/{id}&quot;)
+    public ResponseEntity&lt;?&gt; restoreInventoryItem(@PathVariable Long id) {
+<span class="nc bnc" id="L314" title="All 2 branches missed.">        if (!SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L315">            return ResponseEntity.status(403).body(Map.of(&quot;message&quot;, &quot;Access denied&quot;));</span>
+        }
+        // Direct update to bypass @SQLRestriction filter
+<span class="nc" id="L318">        int updated = inventoryItemRepository.restoreById(id);</span>
+<span class="nc bnc" id="L319" title="All 2 branches missed.">        if (updated &gt; 0) {</span>
+<span class="nc" id="L320">            return ResponseEntity.ok(Map.of(&quot;message&quot;, &quot;Item restored successfully&quot;, &quot;id&quot;, id));</span>
+        }
+<span class="nc" id="L322">        return ResponseEntity.notFound().build();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

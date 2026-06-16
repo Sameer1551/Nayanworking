@@ -8,6 +8,7 @@ import com.nayaneyecare.entity.PurchaseItem;
 import com.nayaneyecare.entity.InventoryItem;
 import com.nayaneyecare.repository.BulkPurchaseRepository;
 import com.nayaneyecare.repository.InventoryItemRepository;
+import com.nayaneyecare.util.Constants;
 import com.nayaneyecare.util.SecurityUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -18,6 +19,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
+
 
 @Service
 public class BulkPurchaseService {
@@ -36,7 +38,7 @@ public class BulkPurchaseService {
     public BulkPurchaseResponse createBulkPurchase(BulkPurchaseRequest request) {
         System.out.println("Creating bulk purchase with request: " + request);
 
-        String uniqueKey = SecurityUtils.isAdmin() ? "GLOBAL_ADMIN" : SecurityUtils.getCurrentSupplierKey();
+        String uniqueKey = SecurityUtils.getEffectiveWriteKey();
 
         // Check if purchase bill number already exists for this supplier
         if (!SecurityUtils.isAdmin() && bulkPurchaseRepository.existsByPurchaseBillNoAndUniqueKey(request.getPurchaseBillNo(), uniqueKey)) {
@@ -136,7 +138,7 @@ public class BulkPurchaseService {
             System.out.println("Updating inventory for product: " + productCode);
 
             Optional<InventoryItem> existingItemOpt = SecurityUtils.isAdmin()
-                ? inventoryItemRepository.findByProductCodeAndUniqueKey(productCode, "GLOBAL_ADMIN")
+                ? inventoryItemRepository.findByProductCodeAndUniqueKey(productCode, Constants.GLOBAL_ADMIN_KEY)
                 : inventoryItemRepository.findByProductCodeAndUniqueKey(productCode, uniqueKey);
 
             if (existingItemOpt.isPresent()) {
@@ -383,7 +385,7 @@ public class BulkPurchaseService {
     public BulkPurchaseResponse updateBulkPurchase(@org.springframework.lang.NonNull Long id, @org.springframework.lang.NonNull BulkPurchaseRequest request) {
         System.out.println("Updating bulk purchase with ID: " + id);
 
-        String uniqueKey = SecurityUtils.isAdmin() ? "GLOBAL_ADMIN" : SecurityUtils.getCurrentSupplierKey();
+        String uniqueKey = SecurityUtils.getEffectiveWriteKey();
 
         Optional<BulkPurchase> existingBulkPurchase = bulkPurchaseRepository.findById(id);
         if (existingBulkPurchase.isEmpty()) {
@@ -649,7 +651,7 @@ public class BulkPurchaseService {
      */
     @Transactional
     public void deleteBulkPurchase(@org.springframework.lang.NonNull Long id) {
-        String uniqueKey = SecurityUtils.isAdmin() ? "GLOBAL_ADMIN" : SecurityUtils.getCurrentSupplierKey();
+        String uniqueKey = SecurityUtils.getEffectiveWriteKey();
         BulkPurchase bulkPurchase = bulkPurchaseRepository.findById(id)
             .filter(bp -> SecurityUtils.isAdmin() || uniqueKey.equals(bp.getUniqueKey()))
             .orElseThrow(() -> new RuntimeException("Bulk purchase not found with ID: " + id));

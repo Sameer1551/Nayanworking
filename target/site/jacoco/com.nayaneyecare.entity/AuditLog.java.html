@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuditLog.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.entity</a> &gt; <span class="el_source">AuditLog.java</span></div><h1>AuditLog.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.entity;
+
+import jakarta.persistence.*;
+import java.time.Instant;
+
+/**
+ * PHASE 3: Tamper-Evident Audit Log entry.
+ *
+ * Each record includes a SHA-256 hash computed from its own content
+ * PLUS the hash of the previous record. This creates a &quot;hash chain&quot;:
+ * if anyone alters a past entry in the database, all subsequent hashes
+ * become invalid and the chain breaks — making tampering detectable.
+ *
+ * Hash formula: SHA-256( userEmail + &quot;|&quot; + action + &quot;|&quot; + timestamp + &quot;|&quot; + previousHash )
+ */
+@Entity
+@Table(name = &quot;audit_logs&quot;, indexes = {
+    @Index(name = &quot;idx_audit_user&quot;, columnList = &quot;user_email&quot;),
+    @Index(name = &quot;idx_audit_action&quot;, columnList = &quot;action&quot;),
+    @Index(name = &quot;idx_audit_timestamp&quot;, columnList = &quot;timestamp&quot;)
+})
+public class AuditLog {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    /** Who performed the action (email or &quot;SYSTEM&quot;). */
+    @Column(name = &quot;user_email&quot;, nullable = false)
+    private String userEmail;
+
+    /** Action type, e.g. LOGIN_SUCCESS, LOGIN_FAILED, LOGOUT, SUPPLIER_DELETED. */
+    @Column(nullable = false, length = 100)
+    private String action;
+
+    /** Optional human-readable details, e.g. IP address, affected resource. */
+    @Column(length = 1000)
+    private String details;
+
+    /** Exact timestamp of the event. */
+    @Column(nullable = false, updatable = false)
+<span class="fc" id="L42">    private Instant timestamp = Instant.now();</span>
+
+    /** Hash of the PREVIOUS audit log entry (null for the first entry = &quot;GENESIS&quot;). */
+    @Column(name = &quot;previous_hash&quot;, length = 64)
+    private String previousHash;
+
+    /**
+     * SHA-256 hash of: userEmail + &quot;|&quot; + action + &quot;|&quot; + timestamp + &quot;|&quot; + previousHash
+     * This ties this record to the chain.
+     */
+    @Column(name = &quot;current_hash&quot;, nullable = false, length = 64)
+    private String currentHash;
+
+<span class="fc" id="L55">    public AuditLog() {}</span>
+
+<span class="fc" id="L57">    public AuditLog(String userEmail, String action, String details,</span>
+                    String previousHash, String currentHash) {
+<span class="fc" id="L59">        this.userEmail = userEmail;</span>
+<span class="fc" id="L60">        this.action = action;</span>
+<span class="fc" id="L61">        this.details = details;</span>
+<span class="fc" id="L62">        this.previousHash = previousHash;</span>
+<span class="fc" id="L63">        this.currentHash = currentHash;</span>
+<span class="fc" id="L64">    }</span>
+
+    // ---- Getters &amp; Setters ----
+
+<span class="fc" id="L68">    public Long getId() { return id; }</span>
+
+<span class="fc" id="L70">    public String getUserEmail() { return userEmail; }</span>
+<span class="nc" id="L71">    public void setUserEmail(String userEmail) { this.userEmail = userEmail; }</span>
+
+<span class="fc" id="L73">    public String getAction() { return action; }</span>
+<span class="nc" id="L74">    public void setAction(String action) { this.action = action; }</span>
+
+<span class="fc" id="L76">    public String getDetails() { return details; }</span>
+<span class="nc" id="L77">    public void setDetails(String details) { this.details = details; }</span>
+
+<span class="fc" id="L79">    public Instant getTimestamp() { return timestamp; }</span>
+<span class="fc" id="L80">    public void setTimestamp(Instant timestamp) { this.timestamp = timestamp; }</span>
+
+<span class="fc" id="L82">    public String getPreviousHash() { return previousHash; }</span>
+<span class="nc" id="L83">    public void setPreviousHash(String previousHash) { this.previousHash = previousHash; }</span>
+
+<span class="fc" id="L85">    public String getCurrentHash() { return currentHash; }</span>
+<span class="nc" id="L86">    public void setCurrentHash(String currentHash) { this.currentHash = currentHash; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

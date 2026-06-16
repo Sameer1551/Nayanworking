@@ -1,25 +1,31 @@
 package com.nayaneyecare.dto;
 
+import org.slf4j.MDC;
+
 import java.time.LocalDateTime;
 
 /**
  * Standardized error response DTO for REST API error contracts.
  * Provides consistent error structure across all supplier-facing controllers.
+ * Includes correlationId for request tracing.
  */
 public class ErrorResponse {
 
     private String error;
     private String message;
+    private String correlationId;
     private LocalDateTime timestamp;
 
     public ErrorResponse() {
         this.timestamp = LocalDateTime.now();
+        this.correlationId = MDC.get("correlationId");
     }
 
     public ErrorResponse(String error, String message) {
         this.error = error;
         this.message = message;
         this.timestamp = LocalDateTime.now();
+        this.correlationId = MDC.get("correlationId");
     }
 
     public String getError() {
@@ -36,6 +42,14 @@ public class ErrorResponse {
 
     public void setMessage(String message) {
         this.message = message;
+    }
+
+    public String getCorrelationId() {
+        return correlationId;
+    }
+
+    public void setCorrelationId(String correlationId) {
+        this.correlationId = correlationId;
     }
 
     public LocalDateTime getTimestamp() {

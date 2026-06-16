@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { ChevronLeft, Heart, Minus, Plus, Share2, ShoppingCart, Star } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import shopService from '../../services/shopService';
-import authService from '../../services/authService';
 
 const formatPrice = (value: number) => `Rs. ${value.toLocaleString()}`;
 
@@ -48,24 +47,12 @@ export default function ProductDetailPage() {
 
   const canPurchase = !product.requiresPrescription || selectedPower.length > 0;
 
-  const [isAdded, setIsAdded] = useState(false);
-
   const handleAddToCart = () => {
-    if (!authService.isAuthenticated()) {
-      navigate('/customer/login?redirect=' + encodeURIComponent(window.location.pathname));
-      return;
-    }
     shopService.addToCart(product, quantity, selectedPower || undefined);
-    
-    setIsAdded(true);
-    setTimeout(() => setIsAdded(false), 2000);
+    navigate('/cart');
   };
 
   const handleBuyNow = () => {
-    if (!authService.isAuthenticated()) {
-      navigate('/customer/login?redirect=' + encodeURIComponent(window.location.pathname));
-      return;
-    }
     shopService.buyNow(product, quantity, selectedPower || undefined);
     navigate('/checkout');
   };
@@ -221,15 +208,11 @@ export default function ProductDetailPage() {
                 onClick={handleAddToCart}
                 disabled={!canPurchase}
                 className={`flex w-full items-center justify-center gap-2 rounded-lg py-3 font-semibold transition ${
-                  canPurchase 
-                    ? isAdded 
-                      ? 'bg-green-600 text-white' 
-                      : 'bg-blue-600 text-white hover:bg-blue-700' 
-                    : 'cursor-not-allowed bg-gray-300 text-gray-500'
+                  canPurchase ? 'bg-blue-600 text-white hover:bg-blue-700' : 'cursor-not-allowed bg-gray-300 text-gray-500'
                 }`}
               >
                 <ShoppingCart size={20} />
-                {isAdded ? 'Added to Cart!' : 'Add to Cart'}
+                Add to Cart
               </button>
               <button
                 onClick={handleBuyNow}

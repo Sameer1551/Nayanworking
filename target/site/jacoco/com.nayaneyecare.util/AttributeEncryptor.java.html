@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AttributeEncryptor.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.util</a> &gt; <span class="el_source">AttributeEncryptor.java</span></div><h1>AttributeEncryptor.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.util;
+
+import jakarta.annotation.PostConstruct;
+import jakarta.persistence.AttributeConverter;
+import jakarta.persistence.Converter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import javax.crypto.Cipher;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.util.Base64;
+
+/**
+ * PHASE 5: Encryption at Rest for sensitive PII/API Keys.
+ *
+ * Uses AES-256-GCM encryption (authenticated encryption) to encrypt fields
+ * before saving to the database and decrypt them when reading.
+ *
+ * GCM mode provides both confidentiality and integrity (unlike ECB which leaks patterns).
+ * A random 12-byte IV is generated per encryption and prepended to the ciphertext.
+ */
+@Component
+@Converter
+<span class="fc" id="L30">public class AttributeEncryptor implements AttributeConverter&lt;String, String&gt; {</span>
+
+<span class="fc" id="L32">    private static final Logger log = LoggerFactory.getLogger(AttributeEncryptor.class);</span>
+
+    private static final String AES_GCM = &quot;AES/GCM/NoPadding&quot;;
+    private static final String AES_ECB = &quot;AES&quot;; // Legacy fallback
+    private static final int GCM_IV_LENGTH = 12; // 96 bits
+    private static final int GCM_TAG_LENGTH = 128; // 128-bit auth tag
+    private static final int AES_KEY_LENGTH = 32; // 256 bits
+
+    private static String secretKey;
+    private static String oldSecretKey;
+<span class="fc" id="L42">    private static final SecureRandom SECURE_RANDOM = new SecureRandom();</span>
+
+    @Value(&quot;${app.encryption.secret-key:MySuperSecretEncryptionKey123456}&quot;)
+    public void setSecretKey(String key) {
+<span class="fc" id="L46">        AttributeEncryptor.secretKey = key;</span>
+<span class="fc" id="L47">    }</span>
+
+    @Value(&quot;${app.encryption.old-secret-key:}&quot;)
+    public void setOldSecretKey(String key) {
+<span class="fc" id="L51">        AttributeEncryptor.oldSecretKey = key;</span>
+<span class="fc" id="L52">    }</span>
+
+    @PostConstruct
+    public void validateKeyLength() {
+<span class="pc bpc" id="L56" title="2 of 4 branches missed.">        if (secretKey != null &amp;&amp; secretKey.length() != AES_KEY_LENGTH) {</span>
+<span class="nc" id="L57">            log.warn(&quot;⚠️  Encryption key must be exactly {} characters for AES-256. Current: {} chars&quot;,</span>
+<span class="nc" id="L58">                    AES_KEY_LENGTH, secretKey.length());</span>
+        }
+<span class="fc" id="L60">    }</span>
+
+    @Override
+    public String convertToDatabaseColumn(String attribute) {
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        if (attribute == null) {</span>
+<span class="fc" id="L65">            return null;</span>
+        }
+        try {
+            // Generate random IV
+<span class="fc" id="L69">            byte[] iv = new byte[GCM_IV_LENGTH];</span>
+<span class="fc" id="L70">            SECURE_RANDOM.nextBytes(iv);</span>
+
+<span class="fc" id="L72">            Cipher cipher = Cipher.getInstance(AES_GCM);</span>
+<span class="fc" id="L73">            SecretKeySpec keySpec = new SecretKeySpec(secretKey.getBytes(StandardCharsets.UTF_8), &quot;AES&quot;);</span>
+<span class="fc" id="L74">            GCMParameterSpec gcmSpec = new GCMParameterSpec(GCM_TAG_LENGTH, iv);</span>
+<span class="fc" id="L75">            cipher.init(Cipher.ENCRYPT_MODE, keySpec, gcmSpec);</span>
+
+<span class="fc" id="L77">            byte[] encrypted = cipher.doFinal(attribute.getBytes(StandardCharsets.UTF_8));</span>
+
+            // Prepend IV to ciphertext: [IV (12 bytes)][ciphertext + auth tag]
+<span class="fc" id="L80">            byte[] combined = ByteBuffer.allocate(iv.length + encrypted.length)</span>
+<span class="fc" id="L81">                    .put(iv)</span>
+<span class="fc" id="L82">                    .put(encrypted)</span>
+<span class="fc" id="L83">                    .array();</span>
+
+<span class="fc" id="L85">            return Base64.getEncoder().encodeToString(combined);</span>
+<span class="nc" id="L86">        } catch (Exception e) {</span>
+<span class="nc" id="L87">            throw new IllegalStateException(&quot;Error encrypting attribute&quot;, e);</span>
+        }
+    }
+
+    @Override
+    public String convertToEntityAttribute(String dbData) {
+<span class="fc bfc" id="L93" title="All 2 branches covered.">        if (dbData == null) {</span>
+<span class="fc" id="L94">            return null;</span>
+        }
+        // Try GCM decryption with current key
+<span class="fc" id="L97">        String result = decryptGcm(dbData, secretKey);</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        if (result != null) {</span>
+<span class="fc" id="L99">            return result;</span>
+        }
+
+        // Try GCM decryption with old key (key rotation)
+<span class="pc bpc" id="L103" title="1 of 4 branches missed.">        if (oldSecretKey != null &amp;&amp; !oldSecretKey.isEmpty()) {</span>
+<span class="fc" id="L104">            result = decryptGcm(dbData, oldSecretKey);</span>
+<span class="pc bpc" id="L105" title="1 of 2 branches missed.">            if (result != null) {</span>
+<span class="fc" id="L106">                return result;</span>
+            }
+        }
+
+        // Try legacy ECB decryption with current key (migration from old format)
+<span class="fc" id="L111">        result = decryptEcbLegacy(dbData, secretKey);</span>
+<span class="pc bpc" id="L112" title="1 of 2 branches missed.">        if (result != null) {</span>
+<span class="nc" id="L113">            return result;</span>
+        }
+
+        // Try legacy ECB decryption with old key
+<span class="pc bpc" id="L117" title="2 of 4 branches missed.">        if (oldSecretKey != null &amp;&amp; !oldSecretKey.isEmpty()) {</span>
+<span class="nc" id="L118">            result = decryptEcbLegacy(dbData, oldSecretKey);</span>
+<span class="nc bnc" id="L119" title="All 2 branches missed.">            if (result != null) {</span>
+<span class="nc" id="L120">                return result;</span>
+            }
+        }
+
+        // If all decryption attempts fail, return raw data (unencrypted legacy data)
+<span class="fc" id="L125">        log.debug(&quot;Could not decrypt value — returning as-is (likely unencrypted legacy data)&quot;);</span>
+<span class="fc" id="L126">        return dbData;</span>
+    }
+
+    private String decryptGcm(String dbData, String key) {
+        try {
+<span class="fc" id="L131">            byte[] combined = Base64.getDecoder().decode(dbData);</span>
+<span class="pc bpc" id="L132" title="1 of 2 branches missed.">            if (combined.length &lt; GCM_IV_LENGTH + 1) {</span>
+<span class="nc" id="L133">                return null; // Too short to be GCM encrypted</span>
+            }
+
+            // Extract IV and ciphertext
+<span class="fc" id="L137">            ByteBuffer buffer = ByteBuffer.wrap(combined);</span>
+<span class="fc" id="L138">            byte[] iv = new byte[GCM_IV_LENGTH];</span>
+<span class="fc" id="L139">            buffer.get(iv);</span>
+<span class="fc" id="L140">            byte[] ciphertext = new byte[buffer.remaining()];</span>
+<span class="fc" id="L141">            buffer.get(ciphertext);</span>
+
+<span class="fc" id="L143">            Cipher cipher = Cipher.getInstance(AES_GCM);</span>
+<span class="fc" id="L144">            SecretKeySpec keySpec = new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), &quot;AES&quot;);</span>
+<span class="fc" id="L145">            GCMParameterSpec gcmSpec = new GCMParameterSpec(GCM_TAG_LENGTH, iv);</span>
+<span class="fc" id="L146">            cipher.init(Cipher.DECRYPT_MODE, keySpec, gcmSpec);</span>
+
+<span class="fc" id="L148">            return new String(cipher.doFinal(ciphertext), StandardCharsets.UTF_8);</span>
+<span class="fc" id="L149">        } catch (Exception e) {</span>
+<span class="fc" id="L150">            return null; // Not GCM encrypted with this key</span>
+        }
+    }
+
+    private String decryptEcbLegacy(String dbData, String key) {
+        try {
+<span class="fc" id="L156">            Cipher cipher = Cipher.getInstance(AES_ECB);</span>
+<span class="fc" id="L157">            SecretKeySpec keySpec = new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), &quot;AES&quot;);</span>
+<span class="fc" id="L158">            cipher.init(Cipher.DECRYPT_MODE, keySpec);</span>
+<span class="nc" id="L159">            return new String(cipher.doFinal(Base64.getDecoder().decode(dbData)), StandardCharsets.UTF_8);</span>
+<span class="fc" id="L160">        } catch (Exception e) {</span>
+<span class="fc" id="L161">            return null; // Not ECB encrypted with this key</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

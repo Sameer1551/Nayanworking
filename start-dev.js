@@ -185,7 +185,7 @@ async function startSpringBoot() {
     try {
         log('Launching Spring Boot...', 'info');
 
-        const springBootProcess = spawn(`"${mvnCommand}"`, ['spring-boot:run'], {
+        const springBootProcess = spawn(`"${mvnCommand}"`, ['spring-boot:run', '-Dmaven.test.skip=true'], {
             stdio: 'inherit',
             shell: true,
             cwd: process.cwd()

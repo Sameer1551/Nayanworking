@@ -1,0 +1,533 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BillingRecord.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.entity</a> &gt; <span class="el_source">BillingRecord.java</span></div><h1>BillingRecord.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.entity;
+
+import com.fasterxml.jackson.annotation.JsonManagedReference;
+import jakarta.persistence.*;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
+
+@Entity
+@Table(name = &quot;billing_records&quot;)
+@SQLDelete(sql = &quot;UPDATE billing_records SET deleted = true, deleted_at = NOW() WHERE id = ?&quot;)
+@SQLRestriction(&quot;deleted = false&quot;)
+public class BillingRecord {
+    
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    
+    @NotBlank
+    @Column(name = &quot;bill_number&quot;, unique = true)
+    private String billNumber;
+    
+    @NotNull
+    @Column(name = &quot;bill_date&quot;)
+    private LocalDate billDate;
+    
+    @NotBlank
+    @Column(name = &quot;branch_code&quot;)
+    private String branchCode;
+    
+    @NotBlank
+    @Column(name = &quot;branch_name&quot;)
+    private String branchName;
+    
+    @NotBlank
+    @Column(name = &quot;customer_name&quot;)
+    private String customerName;
+    
+    @NotBlank
+    @Column(name = &quot;customer_contact&quot;)
+    private String customerContact;
+    
+    @Column(name = &quot;customer_email&quot;)
+    private String customerEmail;
+    
+    @Column(name = &quot;customer_address&quot;, columnDefinition = &quot;TEXT&quot;)
+    private String customerAddress;
+    
+    // Prescription details
+    @Column(name = &quot;lens_power_right&quot;)
+    private String lensPowerRight;
+    
+    @Column(name = &quot;lens_power_left&quot;)
+    private String lensPowerLeft;
+    
+    @Column(name = &quot;pd&quot;)
+    private String pd;
+    
+    @Column(name = &quot;sph_right&quot;)
+    private String sphRight;
+    
+    @Column(name = &quot;cyl_right&quot;)
+    private String cylRight;
+    
+    @Column(name = &quot;axis_right&quot;)
+    private String axisRight;
+    
+    @Column(name = &quot;pd_right&quot;)
+    private String pdRight;
+    
+    @Column(name = &quot;sph_left&quot;)
+    private String sphLeft;
+    
+    @Column(name = &quot;cyl_left&quot;)
+    private String cylLeft;
+    
+    @Column(name = &quot;axis_left&quot;)
+    private String axisLeft;
+    
+    @Column(name = &quot;pd_left&quot;)
+    private String pdLeft;
+    
+    @Column(name = &quot;additional_notes&quot;, columnDefinition = &quot;TEXT&quot;)
+    private String additionalNotes;
+    
+    // Billing summary
+    @NotNull
+    @PositiveOrZero
+    private BigDecimal subtotal;
+    
+    @NotNull
+    @PositiveOrZero
+    @Column(name = &quot;total_gst&quot;)
+    private BigDecimal totalGst;
+    
+    @NotNull
+    @PositiveOrZero
+    private BigDecimal amount;
+    
+    @NotNull
+    @PositiveOrZero
+    private BigDecimal discount;
+    
+    @NotNull
+    @PositiveOrZero
+    @Column(name = &quot;advance_paid&quot;)
+    private BigDecimal advancePaid;
+    
+    @NotNull
+    @PositiveOrZero
+    @Column(name = &quot;final_payable&quot;)
+    private BigDecimal finalPayable;
+    
+    // Payment details
+    @Column(name = &quot;payment_method&quot;)
+    private String paymentMethod;
+    
+    @Column(name = &quot;transaction_ref&quot;)
+    private String transactionRef;
+    
+    @NotBlank
+    @Column(name = &quot;payment_status&quot;)
+    private String paymentStatus;
+
+    @Column(name = &quot;payment_date&quot;)
+    private LocalDate paymentDate;
+    
+    // Additional info
+    @Column(name = &quot;warranty_details&quot;, columnDefinition = &quot;TEXT&quot;)
+    private String warrantyDetails;
+    
+    @Column(name = &quot;return_policy&quot;, columnDefinition = &quot;TEXT&quot;)
+    private String returnPolicy;
+    
+    @Column(name = &quot;prescription_delivery_date&quot;)
+    private LocalDate prescriptionDeliveryDate;
+    
+    @Column(name = &quot;authorized_signatory&quot;)
+    private String authorizedSignatory;
+    
+    @Column(name = &quot;created_at&quot;)
+    private LocalDateTime createdAt;
+    
+    @Column(name = &quot;updated_at&quot;)
+    private LocalDateTime updatedAt;
+    
+    // Products relationship
+    @Valid
+    @JsonManagedReference
+    @OneToMany(mappedBy = &quot;billingRecord&quot;, cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @org.hibernate.annotations.BatchSize(size = 50)
+    private List&lt;BillingProduct&gt; products;
+    
+    // Customer relationship
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = &quot;customer_id&quot;)
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties({&quot;hibernateLazyInitializer&quot;, &quot;handler&quot;})
+    private Customer customer;
+
+    // Unique Supplier Key for row-level data isolation
+    @Column(name = &quot;unique_key&quot;, nullable = false, length = 10)
+    private String uniqueKey;
+
+    // Soft delete
+    @Column(name = &quot;deleted&quot;, nullable = false)
+<span class="pc" id="L175">    private Boolean deleted = false;</span>
+
+    @Column(name = &quot;deleted_at&quot;)
+    private LocalDateTime deletedAt;
+
+    // Constructors
+<span class="fc" id="L181">    public BillingRecord() {}</span>
+    
+<span class="nc" id="L183">    public BillingRecord(String billNumber, LocalDate billDate, String branchCode, String branchName, </span>
+                        String customerName, String customerContact, BigDecimal finalPayable) {
+<span class="nc" id="L185">        this.billNumber = billNumber;</span>
+<span class="nc" id="L186">        this.billDate = billDate;</span>
+<span class="nc" id="L187">        this.branchCode = branchCode;</span>
+<span class="nc" id="L188">        this.branchName = branchName;</span>
+<span class="nc" id="L189">        this.customerName = customerName;</span>
+<span class="nc" id="L190">        this.customerContact = customerContact;</span>
+<span class="nc" id="L191">        this.finalPayable = finalPayable;</span>
+<span class="nc" id="L192">    }</span>
+    
+    @PrePersist
+    protected void onCreate() {
+<span class="nc" id="L196">        createdAt = LocalDateTime.now();</span>
+<span class="nc" id="L197">        updatedAt = LocalDateTime.now();</span>
+<span class="nc" id="L198">    }</span>
+    
+    @PreUpdate
+    protected void onUpdate() {
+<span class="nc" id="L202">        updatedAt = LocalDateTime.now();</span>
+<span class="nc" id="L203">    }</span>
+    
+    // Getters and Setters
+    public Long getId() {
+<span class="nc" id="L207">        return id;</span>
+    }
+    
+    public void setId(Long id) {
+<span class="nc" id="L211">        this.id = id;</span>
+<span class="nc" id="L212">    }</span>
+    
+    public String getBillNumber() {
+<span class="nc" id="L215">        return billNumber;</span>
+    }
+    
+    public void setBillNumber(String billNumber) {
+<span class="nc" id="L219">        this.billNumber = billNumber;</span>
+<span class="nc" id="L220">    }</span>
+    
+    public LocalDate getBillDate() {
+<span class="nc" id="L223">        return billDate;</span>
+    }
+    
+    public void setBillDate(LocalDate billDate) {
+<span class="nc" id="L227">        this.billDate = billDate;</span>
+<span class="nc" id="L228">    }</span>
+    
+    public String getBranchCode() {
+<span class="nc" id="L231">        return branchCode;</span>
+    }
+    
+    public void setBranchCode(String branchCode) {
+<span class="nc" id="L235">        this.branchCode = branchCode;</span>
+<span class="nc" id="L236">    }</span>
+    
+    public String getBranchName() {
+<span class="nc" id="L239">        return branchName;</span>
+    }
+    
+    public void setBranchName(String branchName) {
+<span class="nc" id="L243">        this.branchName = branchName;</span>
+<span class="nc" id="L244">    }</span>
+    
+    public String getCustomerName() {
+<span class="nc" id="L247">        return customerName;</span>
+    }
+    
+    public void setCustomerName(String customerName) {
+<span class="nc" id="L251">        this.customerName = customerName;</span>
+<span class="nc" id="L252">    }</span>
+    
+    public String getCustomerContact() {
+<span class="nc" id="L255">        return customerContact;</span>
+    }
+    
+    public void setCustomerContact(String customerContact) {
+<span class="nc" id="L259">        this.customerContact = customerContact;</span>
+<span class="nc" id="L260">    }</span>
+    
+    public String getCustomerEmail() {
+<span class="nc" id="L263">        return customerEmail;</span>
+    }
+    
+    public void setCustomerEmail(String customerEmail) {
+<span class="nc" id="L267">        this.customerEmail = customerEmail;</span>
+<span class="nc" id="L268">    }</span>
+    
+    public String getCustomerAddress() {
+<span class="nc" id="L271">        return customerAddress;</span>
+    }
+    
+    public void setCustomerAddress(String customerAddress) {
+<span class="nc" id="L275">        this.customerAddress = customerAddress;</span>
+<span class="nc" id="L276">    }</span>
+    
+    public String getLensPowerRight() {
+<span class="nc" id="L279">        return lensPowerRight;</span>
+    }
+    
+    public void setLensPowerRight(String lensPowerRight) {
+<span class="nc" id="L283">        this.lensPowerRight = lensPowerRight;</span>
+<span class="nc" id="L284">    }</span>
+    
+    public String getLensPowerLeft() {
+<span class="nc" id="L287">        return lensPowerLeft;</span>
+    }
+    
+    public void setLensPowerLeft(String lensPowerLeft) {
+<span class="nc" id="L291">        this.lensPowerLeft = lensPowerLeft;</span>
+<span class="nc" id="L292">    }</span>
+    
+    public String getPd() {
+<span class="nc" id="L295">        return pd;</span>
+    }
+    
+    public void setPd(String pd) {
+<span class="nc" id="L299">        this.pd = pd;</span>
+<span class="nc" id="L300">    }</span>
+    
+    public String getSphRight() {
+<span class="nc" id="L303">        return sphRight;</span>
+    }
+    
+    public void setSphRight(String sphRight) {
+<span class="nc" id="L307">        this.sphRight = sphRight;</span>
+<span class="nc" id="L308">    }</span>
+    
+    public String getCylRight() {
+<span class="nc" id="L311">        return cylRight;</span>
+    }
+    
+    public void setCylRight(String cylRight) {
+<span class="nc" id="L315">        this.cylRight = cylRight;</span>
+<span class="nc" id="L316">    }</span>
+    
+    public String getAxisRight() {
+<span class="nc" id="L319">        return axisRight;</span>
+    }
+    
+    public void setAxisRight(String axisRight) {
+<span class="nc" id="L323">        this.axisRight = axisRight;</span>
+<span class="nc" id="L324">    }</span>
+    
+    public String getPdRight() {
+<span class="nc" id="L327">        return pdRight;</span>
+    }
+    
+    public void setPdRight(String pdRight) {
+<span class="nc" id="L331">        this.pdRight = pdRight;</span>
+<span class="nc" id="L332">    }</span>
+    
+    public String getSphLeft() {
+<span class="nc" id="L335">        return sphLeft;</span>
+    }
+    
+    public void setSphLeft(String sphLeft) {
+<span class="nc" id="L339">        this.sphLeft = sphLeft;</span>
+<span class="nc" id="L340">    }</span>
+    
+    public String getCylLeft() {
+<span class="nc" id="L343">        return cylLeft;</span>
+    }
+    
+    public void setCylLeft(String cylLeft) {
+<span class="nc" id="L347">        this.cylLeft = cylLeft;</span>
+<span class="nc" id="L348">    }</span>
+    
+    public String getAxisLeft() {
+<span class="nc" id="L351">        return axisLeft;</span>
+    }
+    
+    public void setAxisLeft(String axisLeft) {
+<span class="nc" id="L355">        this.axisLeft = axisLeft;</span>
+<span class="nc" id="L356">    }</span>
+    
+    public String getPdLeft() {
+<span class="nc" id="L359">        return pdLeft;</span>
+    }
+    
+    public void setPdLeft(String pdLeft) {
+<span class="nc" id="L363">        this.pdLeft = pdLeft;</span>
+<span class="nc" id="L364">    }</span>
+    
+    public String getAdditionalNotes() {
+<span class="nc" id="L367">        return additionalNotes;</span>
+    }
+    
+    public void setAdditionalNotes(String additionalNotes) {
+<span class="nc" id="L371">        this.additionalNotes = additionalNotes;</span>
+<span class="nc" id="L372">    }</span>
+    
+    public BigDecimal getSubtotal() {
+<span class="nc" id="L375">        return subtotal;</span>
+    }
+    
+    public void setSubtotal(BigDecimal subtotal) {
+<span class="nc" id="L379">        this.subtotal = subtotal;</span>
+<span class="nc" id="L380">    }</span>
+    
+    public BigDecimal getTotalGst() {
+<span class="nc" id="L383">        return totalGst;</span>
+    }
+    
+    public void setTotalGst(BigDecimal totalGst) {
+<span class="nc" id="L387">        this.totalGst = totalGst;</span>
+<span class="nc" id="L388">    }</span>
+    
+    public BigDecimal getAmount() {
+<span class="nc" id="L391">        return amount;</span>
+    }
+    
+    public void setAmount(BigDecimal amount) {
+<span class="nc" id="L395">        this.amount = amount;</span>
+<span class="nc" id="L396">    }</span>
+    
+    public BigDecimal getDiscount() {
+<span class="nc" id="L399">        return discount;</span>
+    }
+    
+    public void setDiscount(BigDecimal discount) {
+<span class="nc" id="L403">        this.discount = discount;</span>
+<span class="nc" id="L404">    }</span>
+    
+    public BigDecimal getAdvancePaid() {
+<span class="nc" id="L407">        return advancePaid;</span>
+    }
+    
+    public void setAdvancePaid(BigDecimal advancePaid) {
+<span class="nc" id="L411">        this.advancePaid = advancePaid;</span>
+<span class="nc" id="L412">    }</span>
+    
+    public BigDecimal getFinalPayable() {
+<span class="nc" id="L415">        return finalPayable;</span>
+    }
+    
+    public void setFinalPayable(BigDecimal finalPayable) {
+<span class="nc" id="L419">        this.finalPayable = finalPayable;</span>
+<span class="nc" id="L420">    }</span>
+    
+    public String getPaymentMethod() {
+<span class="nc" id="L423">        return paymentMethod;</span>
+    }
+    
+    public void setPaymentMethod(String paymentMethod) {
+<span class="nc" id="L427">        this.paymentMethod = paymentMethod;</span>
+<span class="nc" id="L428">    }</span>
+    
+    public String getTransactionRef() {
+<span class="nc" id="L431">        return transactionRef;</span>
+    }
+    
+    public void setTransactionRef(String transactionRef) {
+<span class="nc" id="L435">        this.transactionRef = transactionRef;</span>
+<span class="nc" id="L436">    }</span>
+    
+    public String getPaymentStatus() {
+<span class="nc" id="L439">        return paymentStatus;</span>
+    }
+    
+    public void setPaymentStatus(String paymentStatus) {
+<span class="nc" id="L443">        this.paymentStatus = paymentStatus;</span>
+<span class="nc" id="L444">    }</span>
+
+    public LocalDate getPaymentDate() {
+<span class="nc" id="L447">        return paymentDate;</span>
+    }
+
+    public void setPaymentDate(LocalDate paymentDate) {
+<span class="nc" id="L451">        this.paymentDate = paymentDate;</span>
+<span class="nc" id="L452">    }</span>
+
+    public String getWarrantyDetails() {
+<span class="nc" id="L455">        return warrantyDetails;</span>
+    }
+    
+    public void setWarrantyDetails(String warrantyDetails) {
+<span class="nc" id="L459">        this.warrantyDetails = warrantyDetails;</span>
+<span class="nc" id="L460">    }</span>
+    
+    public String getReturnPolicy() {
+<span class="nc" id="L463">        return returnPolicy;</span>
+    }
+    
+    public void setReturnPolicy(String returnPolicy) {
+<span class="nc" id="L467">        this.returnPolicy = returnPolicy;</span>
+<span class="nc" id="L468">    }</span>
+    
+    public LocalDate getPrescriptionDeliveryDate() {
+<span class="nc" id="L471">        return prescriptionDeliveryDate;</span>
+    }
+    
+    public void setPrescriptionDeliveryDate(LocalDate prescriptionDeliveryDate) {
+<span class="nc" id="L475">        this.prescriptionDeliveryDate = prescriptionDeliveryDate;</span>
+<span class="nc" id="L476">    }</span>
+    
+    public String getAuthorizedSignatory() {
+<span class="nc" id="L479">        return authorizedSignatory;</span>
+    }
+    
+    public void setAuthorizedSignatory(String authorizedSignatory) {
+<span class="nc" id="L483">        this.authorizedSignatory = authorizedSignatory;</span>
+<span class="nc" id="L484">    }</span>
+    
+    public LocalDateTime getCreatedAt() {
+<span class="nc" id="L487">        return createdAt;</span>
+    }
+    
+    public void setCreatedAt(LocalDateTime createdAt) {
+<span class="nc" id="L491">        this.createdAt = createdAt;</span>
+<span class="nc" id="L492">    }</span>
+    
+    public LocalDateTime getUpdatedAt() {
+<span class="nc" id="L495">        return updatedAt;</span>
+    }
+    
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+<span class="nc" id="L499">        this.updatedAt = updatedAt;</span>
+<span class="nc" id="L500">    }</span>
+    
+    public List&lt;BillingProduct&gt; getProducts() {
+<span class="nc" id="L503">        return products;</span>
+    }
+    
+    public void setProducts(List&lt;BillingProduct&gt; products) {
+<span class="nc" id="L507">        this.products = products;</span>
+<span class="nc bnc" id="L508" title="All 2 branches missed.">        if (this.products != null) {</span>
+<span class="nc bnc" id="L509" title="All 2 branches missed.">            for (BillingProduct product : this.products) {</span>
+<span class="nc bnc" id="L510" title="All 2 branches missed.">                if (product != null) {</span>
+<span class="nc" id="L511">                    product.setBillingRecord(this);</span>
+                }
+            }
+        }
+<span class="nc" id="L515">    }</span>
+    
+    public Customer getCustomer() {
+<span class="nc" id="L518">        return customer;</span>
+    }
+    
+    public void setCustomer(Customer customer) {
+<span class="nc" id="L522">        this.customer = customer;</span>
+<span class="nc" id="L523">    }</span>
+
+    public String getUniqueKey() {
+<span class="nc" id="L526">        return uniqueKey;</span>
+    }
+
+    public void setUniqueKey(String uniqueKey) {
+<span class="nc" id="L530">        this.uniqueKey = uniqueKey;</span>
+<span class="nc" id="L531">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -4,15 +4,16 @@ import com.nayaneyecare.entity.User;
 import com.nayaneyecare.entity.Customer;
 import com.nayaneyecare.entity.SupplierData;
 import io.jsonwebtoken.*;
+import io.jsonwebtoken.security.Keys;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
-import java.nio.charset.StandardCharsets;
-import java.security.*;
-import java.util.Base64;
+import javax.crypto.SecretKey;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -21,57 +22,66 @@ import java.util.Map;
 public class JwtUtils {
 
     private static final Logger logger = LoggerFactory.getLogger(JwtUtils.class);
+    private static final String DEV_SECRET_PREFIX = "devOnly";
+    private static final int MIN_SECRET_LENGTH = 64;
 
     public static final String CLAIM_SUPPLIER_KEY = "supplierKey";
     public static final String CLAIM_USER_TYPE = "userType";
-    public static final String CLAIM_DEVICE_FINGERPRINT = "deviceFp";
+
+    @Value("${app.jwt.secret}")
+    private String jwtSecret;
 
     @Value("${app.jwt.expiration}")
     private int jwtExpirationMs;
 
-    private PrivateKey privateKey;
-    private PublicKey publicKey;
+    private final Environment environment;
 
-    @PostConstruct
-    public void init() throws Exception {
-        // In a real production environment, you would load these from a secure vault or .env
-        // Here we generate a 2048-bit RSA key pair for demonstration of RS256
-        KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance("RSA");
-        keyPairGenerator.initialize(2048);
-        KeyPair keyPair = keyPairGenerator.generateKeyPair();
-        this.privateKey = keyPair.getPrivate();
-        this.publicKey = keyPair.getPublic();
-        logger.info("JWT RSA KeyPair initialized for RS256 signing.");
+    public JwtUtils(Environment environment) {
+        this.environment = environment;
     }
 
     /**
-     * PHASE 8: Generate a fingerprint from User-Agent for Replay Mitigation
+     * Validates JWT secret strength on startup.
+     * Fails fast in production if the secret is weak or uses the default dev value.
      */
-    public String generateDeviceFingerprint(String userAgent) {
-        if (userAgent == null) userAgent = "unknown";
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] hash = digest.digest(userAgent.getBytes(StandardCharsets.UTF_8));
-            return Base64.getEncoder().encodeToString(hash);
-        } catch (NoSuchAlgorithmException e) {
-            return String.valueOf(userAgent.hashCode());
+    @PostConstruct
+    public void validateSecretKey() {
+        boolean isProd = Arrays.asList(environment.getActiveProfiles()).contains("prod");
+
+        if (jwtSecret.length() < MIN_SECRET_LENGTH) {
+            String msg = "JWT secret must be at least " + MIN_SECRET_LENGTH + " characters. Current length: " + jwtSecret.length();
+            if (isProd) {
+                throw new IllegalStateException("SECURITY FAILURE: " + msg);
+            }
+            logger.warn("⚠️  {}", msg);
         }
+
+        if (jwtSecret.startsWith(DEV_SECRET_PREFIX)) {
+            if (isProd) {
+                throw new IllegalStateException("SECURITY FAILURE: Production is using the default dev JWT secret. Set JWT_SECRET environment variable.");
+            }
+            logger.warn("⚠️  Using default dev JWT secret. This is NOT safe for production.");
+        }
+    }
+
+    private SecretKey getSigningKey() {
+        return Keys.hmacShaKeyFor(jwtSecret.getBytes());
     }
 
     /**
      * Generates JWT token for User (supplier/admin) with unique supplier key.
      */
-    public String generateToken(User user, String userAgent) {
+    public String generateToken(User user) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("id", user.getId());
         claims.put("firstName", user.getFirstName());
         claims.put("lastName", user.getLastName());
         claims.put(CLAIM_USER_TYPE, user.getUserType().name());
 
+        // Include unique supplier key if available
         if (user.getUniqueSupplierKey() != null) {
             claims.put(CLAIM_SUPPLIER_KEY, user.getUniqueSupplierKey());
         }
-        claims.put(CLAIM_DEVICE_FINGERPRINT, generateDeviceFingerprint(userAgent));
 
         return createToken(claims, user.getEmail());
     }
@@ -79,7 +89,7 @@ public class JwtUtils {
     /**
      * Generates JWT token for Customer.
      */
-    public String generateTokenForCustomer(Customer customer, String firstName, String lastName, String userAgent) {
+    public String generateTokenForCustomer(Customer customer, String firstName, String lastName) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("id", customer.getId());
         claims.put("firstName", firstName);
@@ -95,7 +105,6 @@ public class JwtUtils {
         if (subject == null || subject.isBlank()) {
             subject = customer.getMobileNo();
         }
-        claims.put(CLAIM_DEVICE_FINGERPRINT, generateDeviceFingerprint(userAgent));
 
         return createToken(claims, subject);
     }
@@ -103,7 +112,7 @@ public class JwtUtils {
     /**
      * Generates token for SupplierData (file-based supplier).
      */
-    public String generateTokenForSupplier(SupplierData supplier, String userAgent) {
+    public String generateTokenForSupplier(SupplierData supplier) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("id", supplier.getId());
         claims.put("firstName", supplier.getFirstName());
@@ -114,7 +123,6 @@ public class JwtUtils {
         if (supplier.getUniqueSupplierKey() != null) {
             claims.put(CLAIM_SUPPLIER_KEY, supplier.getUniqueSupplierKey());
         }
-        claims.put(CLAIM_DEVICE_FINGERPRINT, generateDeviceFingerprint(userAgent));
 
         return createToken(claims, supplier.getEmail());
     }
@@ -122,14 +130,13 @@ public class JwtUtils {
     /**
      * Generates token with explicit supplier key (for cases where user entity doesn't have the key yet).
      */
-    public String generateTokenWithSupplierKey(User user, String uniqueSupplierKey, String userAgent) {
+    public String generateTokenWithSupplierKey(User user, String uniqueSupplierKey) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("id", user.getId());
         claims.put("firstName", user.getFirstName());
         claims.put("lastName", user.getLastName());
         claims.put(CLAIM_USER_TYPE, user.getUserType().name());
         claims.put(CLAIM_SUPPLIER_KEY, uniqueSupplierKey);
-        claims.put(CLAIM_DEVICE_FINGERPRINT, generateDeviceFingerprint(userAgent));
 
         return createToken(claims, user.getEmail());
     }
@@ -137,15 +144,14 @@ public class JwtUtils {
     /**
      * Generates JWT token for Admin with ROLE_ADMIN authority and global access.
      */
-    public String generateTokenWithAdminRole(User user, String userAgent) {
+    public String generateTokenWithAdminRole(User user) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("id", user.getId());
         claims.put("firstName", user.getFirstName());
         claims.put("lastName", user.getLastName());
         claims.put(CLAIM_USER_TYPE, "ADMIN");
-        claims.put(CLAIM_SUPPLIER_KEY, "GLOBAL_ADMIN_ACCESS");
+        claims.put(CLAIM_SUPPLIER_KEY, Constants.GLOBAL_ADMIN_ACCESS);
         claims.put("authSource", "admin");
-        claims.put(CLAIM_DEVICE_FINGERPRINT, generateDeviceFingerprint(userAgent));
 
         return createToken(claims, user.getEmail());
     }
@@ -156,7 +162,7 @@ public class JwtUtils {
                 .setSubject(subject)
                 .setIssuedAt(new Date(System.currentTimeMillis()))
                 .setExpiration(new Date(System.currentTimeMillis() + jwtExpirationMs))
-                .signWith(privateKey, SignatureAlgorithm.RS256)
+                .signWith(getSigningKey(), SignatureAlgorithm.HS256)
                 .compact();
     }
 
@@ -191,7 +197,7 @@ public class JwtUtils {
 
     public Claims getAllClaimsFromToken(String token) {
         return Jwts.parserBuilder()
-                .setSigningKey(publicKey)
+                .setSigningKey(getSigningKey())
                 .build()
                 .parseClaimsJws(token)
                 .getBody();
@@ -202,22 +208,10 @@ public class JwtUtils {
         return expiration.before(new Date());
     }
 
-    public Boolean validateToken(String token, String username, String currentUserAgent) {
+    public Boolean validateToken(String token, String username) {
         try {
             final String tokenUsername = getUsernameFromToken(token);
-            if (!tokenUsername.equals(username) || isTokenExpired(token)) {
-                return false;
-            }
-
-            // PHASE 8: Device Binding Validation
-            String tokenFingerprint = getClaimFromToken(token, claims -> claims.get(CLAIM_DEVICE_FINGERPRINT, String.class));
-            String currentFingerprint = generateDeviceFingerprint(currentUserAgent);
-            if (tokenFingerprint != null && !tokenFingerprint.equals(currentFingerprint)) {
-                logger.warn("Token rejected: Device fingerprint mismatch (Replay Attack Mitigation)");
-                return false;
-            }
-            
-            return true;
+            return (tokenUsername.equals(username) && !isTokenExpired(token));
         } catch (MalformedJwtException e) {
             logger.error("Invalid JWT token: {}", e.getMessage());
         } catch (ExpiredJwtException e) {

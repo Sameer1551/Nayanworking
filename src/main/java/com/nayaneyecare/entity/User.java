@@ -71,21 +71,13 @@ public class User implements UserDetails {
     private String businessAddress;
 
     // Unique Supplier Key - 10 character alphanumeric for row-level data isolation
-    @Size(max = 255) // Increased size because encrypted strings are longer than the original 10 chars
-    @Convert(converter = com.nayaneyecare.util.AttributeEncryptor.class)
+    @Size(max = 10)
     @Column(name = "unique_supplier_key", unique = true, nullable = true)
     private String uniqueSupplierKey;
 
     // Secondary password for dual-password authentication (ADMIN only)
     @Column(name = "secondary_password")
     private String secondaryPassword;
-
-    // PHASE 4: Brute force protection - Account Lockout
-    @Column(name = "failed_login_attempts")
-    private Integer failedLoginAttempts = 0;
-
-    @Column(name = "lockout_until")
-    private LocalDateTime lockoutUntil;
 
     @PrePersist
     protected void onCreate() {
@@ -116,10 +108,7 @@ public class User implements UserDetails {
     
     @Override
     public boolean isAccountNonLocked() {
-        if (lockoutUntil == null) {
-            return true;
-        }
-        return LocalDateTime.now().isAfter(lockoutUntil);
+        return true;
     }
     
     @Override
@@ -271,21 +260,5 @@ public class User implements UserDetails {
 
     public void setSecondaryPassword(String secondaryPassword) {
         this.secondaryPassword = secondaryPassword;
-    }
-
-    public Integer getFailedLoginAttempts() {
-        return failedLoginAttempts != null ? failedLoginAttempts : 0;
-    }
-
-    public void setFailedLoginAttempts(Integer failedLoginAttempts) {
-        this.failedLoginAttempts = failedLoginAttempts != null ? failedLoginAttempts : 0;
-    }
-
-    public LocalDateTime getLockoutUntil() {
-        return lockoutUntil;
-    }
-
-    public void setLockoutUntil(LocalDateTime lockoutUntil) {
-        this.lockoutUntil = lockoutUntil;
     }
 } 

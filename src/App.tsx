@@ -12,7 +12,7 @@ import ProductDetailPage from './pages/products/ProductDetail';
 import SearchPage from './pages/products/Search';
 import CartPage from './pages/shop/Cart';
 import CheckoutPage from './pages/shop/Checkout';
-
+import OffersPage from './pages/shop/Offers';
 import OrderSuccessPage from './pages/shop/OrderSuccess';
 import SupplierDashboard from './pages/supplier/Dashboard';
 import SupplierProfilePage from './pages/supplier/Profile';
@@ -195,23 +195,9 @@ function App() {
           <Route path="/solutions" element={<SolutionsPage />} />
           <Route path="/products/search" element={<SearchPage />} />
           <Route path="/product/:productCode" element={<ProductDetailPage />} />
-          <Route
-            path="/cart"
-            element={
-              <ProtectedRoute requireCustomer>
-                <CartPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/checkout"
-            element={
-              <ProtectedRoute requireCustomer>
-                <CheckoutPage />
-              </ProtectedRoute>
-            }
-          />
-
+          <Route path="/cart" element={<CartPage />} />
+          <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/offers" element={<OffersPage />} />
           <Route path="/order-success" element={<OrderSuccessPage />} />
           <Route path="/customer/login" element={<CustomerAuthPage mode="login" />} />
           <Route path="/customer/register" element={<CustomerAuthPage mode="register" />} />

@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ExportService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.service</a> &gt; <span class="el_source">ExportService.java</span></div><h1>ExportService.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.service;
+
+import com.nayaneyecare.entity.BillingRecord;
+import com.nayaneyecare.entity.InventoryItem;
+import com.nayaneyecare.repository.BillingRecordRepository;
+import com.nayaneyecare.repository.InventoryItemRepository;
+import com.nayaneyecare.util.SecurityUtils;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.io.ByteArrayOutputStream;
+import java.io.OutputStreamWriter;
+import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.List;
+
+/**
+ * Service for exporting data to CSV format.
+ * All exports respect tenant isolation via unique key filtering.
+ */
+@Service
+public class ExportService {
+
+    private final InventoryItemRepository inventoryItemRepository;
+    private final BillingRecordRepository billingRecordRepository;
+
+<span class="fc" id="L28">    public ExportService(InventoryItemRepository inventoryItemRepository,</span>
+                         BillingRecordRepository billingRecordRepository) {
+<span class="fc" id="L30">        this.inventoryItemRepository = inventoryItemRepository;</span>
+<span class="fc" id="L31">        this.billingRecordRepository = billingRecordRepository;</span>
+<span class="fc" id="L32">    }</span>
+
+    /**
+     * Export inventory items to CSV format.
+     */
+    @Transactional(readOnly = true)
+    public byte[] exportInventoryToCsv() {
+        List&lt;InventoryItem&gt; items;
+<span class="nc bnc" id="L40" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L41">            items = inventoryItemRepository.findAll();</span>
+<span class="nc" id="L42">        } else {</span>
+<span class="nc" id="L43">            String uniqueKey = SecurityUtils.getCurrentSupplierKey();</span>
+<span class="nc" id="L44">            items = inventoryItemRepository.findAllByUniqueKey(uniqueKey);</span>
+        }
+
+<span class="nc" id="L47">        ByteArrayOutputStream out = new ByteArrayOutputStream();</span>
+<span class="nc" id="L48">        PrintWriter writer = new PrintWriter(new OutputStreamWriter(out, StandardCharsets.UTF_8));</span>
+
+        // CSV Header
+<span class="nc" id="L51">        writer.println(&quot;Product Code,Product Name,Category,Subcategory,HSN Code,Quantity,Purchase Price,Selling Price,GST %,Supplier,Expiry Date,Status&quot;);</span>
+
+<span class="nc bnc" id="L53" title="All 2 branches missed.">        for (InventoryItem item : items) {</span>
+<span class="nc" id="L54">            writer.printf(&quot;%s,%s,%s,%s,%s,%d,%s,%s,%s,%s,%s,%s%n&quot;,</span>
+<span class="nc" id="L55">                    escapeCsv(item.getProductCode()),</span>
+<span class="nc" id="L56">                    escapeCsv(item.getProductName()),</span>
+<span class="nc" id="L57">                    escapeCsv(item.getCategory()),</span>
+<span class="nc" id="L58">                    escapeCsv(item.getSubcategory()),</span>
+<span class="nc" id="L59">                    escapeCsv(item.getHsnCode()),</span>
+<span class="nc bnc" id="L60" title="All 2 branches missed.">                    item.getQuantity() != null ? item.getQuantity() : 0,</span>
+<span class="nc bnc" id="L61" title="All 2 branches missed.">                    item.getPurchasePrice() != null ? item.getPurchasePrice().toPlainString() : &quot;0&quot;,</span>
+<span class="nc bnc" id="L62" title="All 2 branches missed.">                    item.getSellingPrice() != null ? item.getSellingPrice().toPlainString() : &quot;0&quot;,</span>
+<span class="nc bnc" id="L63" title="All 2 branches missed.">                    item.getGstPercentage() != null ? item.getGstPercentage().toPlainString() : &quot;0&quot;,</span>
+<span class="nc" id="L64">                    escapeCsv(item.getSupplierName()),</span>
+<span class="nc bnc" id="L65" title="All 2 branches missed.">                    item.getExpiryDate() != null ? item.getExpiryDate().toString() : &quot;&quot;,</span>
+<span class="nc" id="L66">                    getStockStatus(item));</span>
+        }
+
+<span class="nc" id="L69">        writer.flush();</span>
+<span class="nc" id="L70">        return out.toByteArray();</span>
+    }
+
+    /**
+     * Export billing records to CSV format with optional date range filter.
+     */
+    @Transactional(readOnly = true)
+    public byte[] exportBillingToCsv(LocalDate from, LocalDate to) {
+<span class="nc bnc" id="L78" title="All 2 branches missed.">        String uniqueKey = SecurityUtils.isAdmin() ? null : SecurityUtils.getCurrentSupplierKey();</span>
+        List&lt;BillingRecord&gt; records;
+
+<span class="nc bnc" id="L81" title="All 2 branches missed.">        if (SecurityUtils.isAdmin()) {</span>
+<span class="nc" id="L82">            records = billingRecordRepository.queryAllGlobalWithProducts();</span>
+<span class="nc" id="L83">        } else {</span>
+<span class="nc" id="L84">            records = billingRecordRepository.findAllWithProducts(uniqueKey);</span>
+        }
+
+        // Filter by date range if provided
+<span class="nc bnc" id="L88" title="All 4 branches missed.">        if (from != null || to != null) {</span>
+<span class="nc" id="L89">            records = records.stream()</span>
+<span class="nc bnc" id="L90" title="All 2 branches missed.">                    .filter(r -&gt; r.getBillDate() != null)</span>
+<span class="nc bnc" id="L91" title="All 4 branches missed.">                    .filter(r -&gt; from == null || !r.getBillDate().isBefore(from))</span>
+<span class="nc bnc" id="L92" title="All 4 branches missed.">                    .filter(r -&gt; to == null || !r.getBillDate().isAfter(to))</span>
+<span class="nc" id="L93">                    .toList();</span>
+        }
+
+<span class="nc" id="L96">        ByteArrayOutputStream out = new ByteArrayOutputStream();</span>
+<span class="nc" id="L97">        PrintWriter writer = new PrintWriter(new OutputStreamWriter(out, StandardCharsets.UTF_8));</span>
+
+<span class="nc" id="L99">        writer.println(&quot;Bill Number,Bill Date,Branch,Customer Name,Contact,Subtotal,GST,Discount,Final Amount,Payment Status,Payment Method&quot;);</span>
+
+<span class="nc bnc" id="L101" title="All 2 branches missed.">        for (BillingRecord record : records) {</span>
+<span class="nc" id="L102">            writer.printf(&quot;%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s%n&quot;,</span>
+<span class="nc" id="L103">                    escapeCsv(record.getBillNumber()),</span>
+<span class="nc bnc" id="L104" title="All 2 branches missed.">                    record.getBillDate() != null ? record.getBillDate().toString() : &quot;&quot;,</span>
+<span class="nc" id="L105">                    escapeCsv(record.getBranchName()),</span>
+<span class="nc" id="L106">                    escapeCsv(record.getCustomerName()),</span>
+<span class="nc" id="L107">                    escapeCsv(record.getCustomerContact()),</span>
+<span class="nc bnc" id="L108" title="All 2 branches missed.">                    record.getSubtotal() != null ? record.getSubtotal().toPlainString() : &quot;0&quot;,</span>
+<span class="nc bnc" id="L109" title="All 2 branches missed.">                    record.getTotalGst() != null ? record.getTotalGst().toPlainString() : &quot;0&quot;,</span>
+<span class="nc bnc" id="L110" title="All 2 branches missed.">                    record.getDiscount() != null ? record.getDiscount().toPlainString() : &quot;0&quot;,</span>
+<span class="nc bnc" id="L111" title="All 2 branches missed.">                    record.getFinalPayable() != null ? record.getFinalPayable().toPlainString() : &quot;0&quot;,</span>
+<span class="nc" id="L112">                    escapeCsv(record.getPaymentStatus()),</span>
+<span class="nc" id="L113">                    escapeCsv(record.getPaymentMethod()));</span>
+        }
+
+<span class="nc" id="L116">        writer.flush();</span>
+<span class="nc" id="L117">        return out.toByteArray();</span>
+    }
+
+    private String escapeCsv(String value) {
+<span class="nc bnc" id="L121" title="All 2 branches missed.">        if (value == null) return &quot;&quot;;</span>
+<span class="nc bnc" id="L122" title="All 6 branches missed.">        if (value.contains(&quot;,&quot;) || value.contains(&quot;\&quot;&quot;) || value.contains(&quot;\n&quot;)) {</span>
+<span class="nc" id="L123">            return &quot;\&quot;&quot; + value.replace(&quot;\&quot;&quot;, &quot;\&quot;\&quot;&quot;) + &quot;\&quot;&quot;;</span>
+        }
+<span class="nc" id="L125">        return value;</span>
+    }
+
+    private String getStockStatus(InventoryItem item) {
+<span class="nc bnc" id="L129" title="All 2 branches missed.">        int qty = item.getQuantity() != null ? item.getQuantity() : 0;</span>
+<span class="nc bnc" id="L130" title="All 2 branches missed.">        int min = item.getMinimumStock() != null ? item.getMinimumStock() : 0;</span>
+<span class="nc bnc" id="L131" title="All 2 branches missed.">        if (qty &lt;= 0) return &quot;Out of Stock&quot;;</span>
+<span class="nc bnc" id="L132" title="All 4 branches missed.">        if (min &gt; 0 &amp;&amp; qty &lt;= min) return &quot;Low Stock&quot;;</span>
+<span class="nc" id="L133">        return &quot;In Stock&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

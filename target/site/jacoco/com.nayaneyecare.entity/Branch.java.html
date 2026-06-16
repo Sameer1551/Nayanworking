@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Branch.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.entity</a> &gt; <span class="el_source">Branch.java</span></div><h1>Branch.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.entity;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = &quot;branches&quot;)
+public class Branch {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotBlank
+    @Size(max = 100)
+    private String name;
+
+    @NotBlank
+    @Size(max = 10)
+    private String code;
+
+    @NotBlank
+    @Size(max = 255)
+    private String address;
+
+    @Column(name = &quot;is_active&quot;)
+<span class="pc" id="L30">    private Boolean isActive = true;</span>
+
+    @Column(name = &quot;created_at&quot;)
+    private LocalDateTime createdAt;
+
+    @Column(name = &quot;updated_at&quot;)
+    private LocalDateTime updatedAt;
+
+    // Unique Supplier Key for row-level data isolation
+    @Column(name = &quot;unique_key&quot;, nullable = true, length = 10)
+    private String uniqueKey;
+
+<span class="fc" id="L42">    public Branch() {}</span>
+
+<span class="nc" id="L44">    public Branch(String name, String code, String address) {</span>
+<span class="nc" id="L45">        this.name = name;</span>
+<span class="nc" id="L46">        this.code = code;</span>
+<span class="nc" id="L47">        this.address = address;</span>
+<span class="nc" id="L48">        this.isActive = true;</span>
+<span class="nc" id="L49">    }</span>
+
+    @PrePersist
+    protected void onCreate() {
+<span class="nc" id="L53">        createdAt = LocalDateTime.now();</span>
+<span class="nc" id="L54">        updatedAt = LocalDateTime.now();</span>
+<span class="nc" id="L55">    }</span>
+
+    @PreUpdate
+    protected void onUpdate() {
+<span class="nc" id="L59">        updatedAt = LocalDateTime.now();</span>
+<span class="nc" id="L60">    }</span>
+
+    // Getters and Setters
+    public Long getId() {
+<span class="nc" id="L64">        return id;</span>
+    }
+
+    public void setId(Long id) {
+<span class="nc" id="L68">        this.id = id;</span>
+<span class="nc" id="L69">    }</span>
+
+    public String getName() {
+<span class="nc" id="L72">        return name;</span>
+    }
+
+    public void setName(String name) {
+<span class="nc" id="L76">        this.name = name;</span>
+<span class="nc" id="L77">    }</span>
+
+    public String getCode() {
+<span class="nc" id="L80">        return code;</span>
+    }
+
+    public void setCode(String code) {
+<span class="nc" id="L84">        this.code = code;</span>
+<span class="nc" id="L85">    }</span>
+
+    public String getAddress() {
+<span class="nc" id="L88">        return address;</span>
+    }
+
+    public void setAddress(String address) {
+<span class="nc" id="L92">        this.address = address;</span>
+<span class="nc" id="L93">    }</span>
+
+    public Boolean getIsActive() {
+<span class="nc" id="L96">        return isActive;</span>
+    }
+
+    public boolean isActive() {
+<span class="nc bnc" id="L100" title="All 4 branches missed.">        return isActive != null &amp;&amp; isActive;</span>
+    }
+
+    public void setIsActive(Boolean isActive) {
+<span class="nc" id="L104">        this.isActive = isActive;</span>
+<span class="nc" id="L105">    }</span>
+
+    public LocalDateTime getCreatedAt() {
+<span class="nc" id="L108">        return createdAt;</span>
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+<span class="nc" id="L112">        this.createdAt = createdAt;</span>
+<span class="nc" id="L113">    }</span>
+
+    public LocalDateTime getUpdatedAt() {
+<span class="nc" id="L116">        return updatedAt;</span>
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+<span class="nc" id="L120">        this.updatedAt = updatedAt;</span>
+<span class="nc" id="L121">    }</span>
+
+    public String getUniqueKey() {
+<span class="nc" id="L124">        return uniqueKey;</span>
+    }
+
+    public void setUniqueKey(String uniqueKey) {
+<span class="nc" id="L128">        this.uniqueKey = uniqueKey;</span>
+<span class="nc" id="L129">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

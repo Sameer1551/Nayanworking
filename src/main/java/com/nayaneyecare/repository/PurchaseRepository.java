@@ -70,6 +70,12 @@ public interface PurchaseRepository extends JpaRepository<Purchase, Long> {
     // Row-level isolation: find all by unique key
     List<Purchase> findAllByUniqueKey(String uniqueKey);
 
+    // Find purchases by product code for inventory context
+    List<Purchase> findByProductCodeAndUniqueKey(String productCode, String uniqueKey);
+
+    // Paginated queries
+    org.springframework.data.domain.Page<Purchase> findAllByUniqueKey(String uniqueKey, org.springframework.data.domain.Pageable pageable);
+
     // Global access methods (for ADMIN bypass)
     @Query("SELECT p FROM Purchase p ORDER BY p.purchaseDate DESC")
     List<Purchase> queryAllGlobal();

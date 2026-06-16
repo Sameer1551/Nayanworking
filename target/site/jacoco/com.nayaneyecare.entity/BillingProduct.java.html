@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BillingProduct.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.entity</a> &gt; <span class="el_source">BillingProduct.java</span></div><h1>BillingProduct.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.entity;
+
+import com.fasterxml.jackson.annotation.JsonBackReference;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
+
+import java.math.BigDecimal;
+
+@Entity
+@Table(name = &quot;billing_products&quot;)
+public class BillingProduct {
+    
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    
+    @NotBlank
+    @Column(name = &quot;product_name&quot;)
+    private String productName;
+    
+    @NotBlank
+    private String category;
+    
+    @Column(columnDefinition = &quot;TEXT&quot;)
+    private String description;
+    
+    @NotBlank
+    @Column(name = &quot;hsn_code&quot;)
+    private String hsnCode;
+    
+    @NotNull
+    @Positive
+    private Integer quantity;
+    
+    @NotNull
+    @PositiveOrZero
+    @Column(name = &quot;price_per_unit&quot;)
+    private BigDecimal pricePerUnit;
+
+    @NotNull
+    @PositiveOrZero
+    @Column(name = &quot;gst_percentage&quot;)
+    private BigDecimal gstPercentage;
+
+    @NotNull
+    @PositiveOrZero
+    @Column(name = &quot;gst_amount&quot;)
+    private BigDecimal gstAmount;
+
+    @NotNull
+    @PositiveOrZero
+    private BigDecimal total;
+    
+    @JsonBackReference
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = &quot;billing_record_id&quot;)
+    private BillingRecord billingRecord;
+    
+    @Column(name = &quot;product_code&quot;)
+    private String productCode;
+
+    @Column(name = &quot;returned_quantity&quot;)
+<span class="pc" id="L66">    private Integer returnedQuantity = 0;</span>
+
+    @Column(name = &quot;return_status&quot;)
+<span class="pc" id="L69">    private String returnStatus = &quot;NONE&quot;;</span>
+
+    // Unique Supplier Key for row-level data isolation (inherited from parent BillingRecord)
+    @Column(name = &quot;unique_key&quot;, nullable = false, length = 10)
+    private String uniqueKey;
+
+    // Constructors
+<span class="fc" id="L76">    public BillingProduct() {}</span>
+    
+<span class="nc" id="L78">    public BillingProduct(String productName, String category, String description, String hsnCode,</span>
+                         Integer quantity, BigDecimal pricePerUnit, BigDecimal gstPercentage,
+                         BigDecimal gstAmount, BigDecimal total) {
+<span class="nc" id="L81">        this.productName = productName;</span>
+<span class="nc" id="L82">        this.category = category;</span>
+<span class="nc" id="L83">        this.description = description;</span>
+<span class="nc" id="L84">        this.hsnCode = hsnCode;</span>
+<span class="nc" id="L85">        this.quantity = quantity;</span>
+<span class="nc" id="L86">        this.pricePerUnit = pricePerUnit;</span>
+<span class="nc" id="L87">        this.gstPercentage = gstPercentage;</span>
+<span class="nc" id="L88">        this.gstAmount = gstAmount;</span>
+<span class="nc" id="L89">        this.total = total;</span>
+<span class="nc" id="L90">    }</span>
+    
+    // Getters and Setters
+    public Long getId() {
+<span class="nc" id="L94">        return id;</span>
+    }
+    
+    public void setId(Long id) {
+<span class="nc" id="L98">        this.id = id;</span>
+<span class="nc" id="L99">    }</span>
+    
+    public String getProductName() {
+<span class="nc" id="L102">        return productName;</span>
+    }
+    
+    public void setProductName(String productName) {
+<span class="nc" id="L106">        this.productName = productName;</span>
+<span class="nc" id="L107">    }</span>
+    
+    public String getCategory() {
+<span class="nc" id="L110">        return category;</span>
+    }
+    
+    public void setCategory(String category) {
+<span class="nc" id="L114">        this.category = category;</span>
+<span class="nc" id="L115">    }</span>
+    
+    public String getDescription() {
+<span class="nc" id="L118">        return description;</span>
+    }
+    
+    public void setDescription(String description) {
+<span class="nc" id="L122">        this.description = description;</span>
+<span class="nc" id="L123">    }</span>
+    
+    public String getHsnCode() {
+<span class="nc" id="L126">        return hsnCode;</span>
+    }
+    
+    public void setHsnCode(String hsnCode) {
+<span class="nc" id="L130">        this.hsnCode = hsnCode;</span>
+<span class="nc" id="L131">    }</span>
+    
+    public Integer getQuantity() {
+<span class="nc" id="L134">        return quantity;</span>
+    }
+    
+    public void setQuantity(Integer quantity) {
+<span class="nc" id="L138">        this.quantity = quantity;</span>
+<span class="nc" id="L139">    }</span>
+    
+    public BigDecimal getPricePerUnit() {
+<span class="nc" id="L142">        return pricePerUnit;</span>
+    }
+    
+    public void setPricePerUnit(BigDecimal pricePerUnit) {
+<span class="nc" id="L146">        this.pricePerUnit = pricePerUnit;</span>
+<span class="nc" id="L147">    }</span>
+    
+    public BigDecimal getGstPercentage() {
+<span class="nc" id="L150">        return gstPercentage;</span>
+    }
+    
+    public void setGstPercentage(BigDecimal gstPercentage) {
+<span class="nc" id="L154">        this.gstPercentage = gstPercentage;</span>
+<span class="nc" id="L155">    }</span>
+    
+    public BigDecimal getGstAmount() {
+<span class="nc" id="L158">        return gstAmount;</span>
+    }
+    
+    public void setGstAmount(BigDecimal gstAmount) {
+<span class="nc" id="L162">        this.gstAmount = gstAmount;</span>
+<span class="nc" id="L163">    }</span>
+    
+    public BigDecimal getTotal() {
+<span class="nc" id="L166">        return total;</span>
+    }
+    
+    public void setTotal(BigDecimal total) {
+<span class="nc" id="L170">        this.total = total;</span>
+<span class="nc" id="L171">    }</span>
+    
+    public BillingRecord getBillingRecord() {
+<span class="nc" id="L174">        return billingRecord;</span>
+    }
+    
+    public void setBillingRecord(BillingRecord billingRecord) {
+<span class="nc" id="L178">        this.billingRecord = billingRecord;</span>
+<span class="nc" id="L179">    }</span>
+
+    public String getProductCode() {
+<span class="nc" id="L182">        return productCode;</span>
+    }
+
+    public void setProductCode(String productCode) {
+<span class="nc" id="L186">        this.productCode = productCode;</span>
+<span class="nc" id="L187">    }</span>
+
+    public Integer getReturnedQuantity() {
+<span class="nc" id="L190">        return returnedQuantity;</span>
+    }
+
+    public void setReturnedQuantity(Integer returnedQuantity) {
+<span class="nc" id="L194">        this.returnedQuantity = returnedQuantity;</span>
+<span class="nc" id="L195">    }</span>
+
+    public String getReturnStatus() {
+<span class="nc" id="L198">        return returnStatus;</span>
+    }
+
+    public void setReturnStatus(String returnStatus) {
+<span class="nc" id="L202">        this.returnStatus = returnStatus;</span>
+<span class="nc" id="L203">    }</span>
+
+    public String getUniqueKey() {
+<span class="nc" id="L206">        return uniqueKey;</span>
+    }
+
+    public void setUniqueKey(String uniqueKey) {
+<span class="nc" id="L210">        this.uniqueKey = uniqueKey;</span>
+<span class="nc" id="L211">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

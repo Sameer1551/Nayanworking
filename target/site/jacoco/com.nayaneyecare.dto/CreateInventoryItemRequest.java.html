@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CreateInventoryItemRequest.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.dto</a> &gt; <span class="el_source">CreateInventoryItemRequest.java</span></div><h1>CreateInventoryItemRequest.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.dto;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+/**
+ * Request DTO for creating a new inventory item.
+ * Validates all required fields before reaching the service layer.
+ */
+@Schema(description = &quot;Request body for creating a new inventory item&quot;)
+<span class="nc" id="L17">public class CreateInventoryItemRequest {</span>
+
+    @Schema(description = &quot;Product name&quot;, example = &quot;Ray-Ban Aviator&quot;)
+    @NotBlank(message = &quot;Product name is required&quot;)
+    private String productName;
+
+    @Schema(description = &quot;Unique product code&quot;, example = &quot;RB-AVI-001&quot;)
+    @NotBlank(message = &quot;Product code is required&quot;)
+    private String productCode;
+
+    @Schema(description = &quot;Product category&quot;, example = &quot;SPECTACLES&quot;)
+    @NotBlank(message = &quot;Category is required&quot;)
+    private String category;
+
+    @Schema(description = &quot;Product subcategory&quot;, example = &quot;Aviator&quot;)
+    @NotBlank(message = &quot;Subcategory is required&quot;)
+    private String subcategory;
+
+    private String description;
+
+    @NotBlank(message = &quot;HSN code is required&quot;)
+    private String hsnCode;
+
+    @NotNull(message = &quot;Quantity is required&quot;)
+    @Positive(message = &quot;Quantity must be positive&quot;)
+    private Integer quantity;
+
+    @NotNull(message = &quot;Purchase price is required&quot;)
+    @Positive(message = &quot;Purchase price must be positive&quot;)
+    private BigDecimal purchasePrice;
+
+    @NotNull(message = &quot;Selling price is required&quot;)
+    @Positive(message = &quot;Selling price must be positive&quot;)
+    private BigDecimal sellingPrice;
+
+    @NotNull(message = &quot;GST percentage is required&quot;)
+    @PositiveOrZero(message = &quot;GST percentage cannot be negative&quot;)
+    private BigDecimal gstPercentage;
+
+    @NotBlank(message = &quot;Supplier name is required&quot;)
+    private String supplierName;
+
+    private String supplierAddress;
+    private String supplierGstin;
+    private LocalDate purchaseDate;
+    private LocalDate expiryDate;
+    private Integer minimumStock;
+    private Integer maximumStock;
+    private Integer reorderPoint;
+    private String remarks;
+
+    // Getters and Setters
+<span class="nc" id="L69">    public String getProductName() { return productName; }</span>
+<span class="nc" id="L70">    public void setProductName(String productName) { this.productName = productName; }</span>
+
+<span class="nc" id="L72">    public String getProductCode() { return productCode; }</span>
+<span class="nc" id="L73">    public void setProductCode(String productCode) { this.productCode = productCode; }</span>
+
+<span class="nc" id="L75">    public String getCategory() { return category; }</span>
+<span class="nc" id="L76">    public void setCategory(String category) { this.category = category; }</span>
+
+<span class="nc" id="L78">    public String getSubcategory() { return subcategory; }</span>
+<span class="nc" id="L79">    public void setSubcategory(String subcategory) { this.subcategory = subcategory; }</span>
+
+<span class="nc" id="L81">    public String getDescription() { return description; }</span>
+<span class="nc" id="L82">    public void setDescription(String description) { this.description = description; }</span>
+
+<span class="nc" id="L84">    public String getHsnCode() { return hsnCode; }</span>
+<span class="nc" id="L85">    public void setHsnCode(String hsnCode) { this.hsnCode = hsnCode; }</span>
+
+<span class="nc" id="L87">    public Integer getQuantity() { return quantity; }</span>
+<span class="nc" id="L88">    public void setQuantity(Integer quantity) { this.quantity = quantity; }</span>
+
+<span class="nc" id="L90">    public BigDecimal getPurchasePrice() { return purchasePrice; }</span>
+<span class="nc" id="L91">    public void setPurchasePrice(BigDecimal purchasePrice) { this.purchasePrice = purchasePrice; }</span>
+
+<span class="nc" id="L93">    public BigDecimal getSellingPrice() { return sellingPrice; }</span>
+<span class="nc" id="L94">    public void setSellingPrice(BigDecimal sellingPrice) { this.sellingPrice = sellingPrice; }</span>
+
+<span class="nc" id="L96">    public BigDecimal getGstPercentage() { return gstPercentage; }</span>
+<span class="nc" id="L97">    public void setGstPercentage(BigDecimal gstPercentage) { this.gstPercentage = gstPercentage; }</span>
+
+<span class="nc" id="L99">    public String getSupplierName() { return supplierName; }</span>
+<span class="nc" id="L100">    public void setSupplierName(String supplierName) { this.supplierName = supplierName; }</span>
+
+<span class="nc" id="L102">    public String getSupplierAddress() { return supplierAddress; }</span>
+<span class="nc" id="L103">    public void setSupplierAddress(String supplierAddress) { this.supplierAddress = supplierAddress; }</span>
+
+<span class="nc" id="L105">    public String getSupplierGstin() { return supplierGstin; }</span>
+<span class="nc" id="L106">    public void setSupplierGstin(String supplierGstin) { this.supplierGstin = supplierGstin; }</span>
+
+<span class="nc" id="L108">    public LocalDate getPurchaseDate() { return purchaseDate; }</span>
+<span class="nc" id="L109">    public void setPurchaseDate(LocalDate purchaseDate) { this.purchaseDate = purchaseDate; }</span>
+
+<span class="nc" id="L111">    public LocalDate getExpiryDate() { return expiryDate; }</span>
+<span class="nc" id="L112">    public void setExpiryDate(LocalDate expiryDate) { this.expiryDate = expiryDate; }</span>
+
+<span class="nc" id="L114">    public Integer getMinimumStock() { return minimumStock; }</span>
+<span class="nc" id="L115">    public void setMinimumStock(Integer minimumStock) { this.minimumStock = minimumStock; }</span>
+
+<span class="nc" id="L117">    public Integer getMaximumStock() { return maximumStock; }</span>
+<span class="nc" id="L118">    public void setMaximumStock(Integer maximumStock) { this.maximumStock = maximumStock; }</span>
+
+<span class="nc" id="L120">    public Integer getReorderPoint() { return reorderPoint; }</span>
+<span class="nc" id="L121">    public void setReorderPoint(Integer reorderPoint) { this.reorderPoint = reorderPoint; }</span>
+
+<span class="nc" id="L123">    public String getRemarks() { return remarks; }</span>
+<span class="nc" id="L124">    public void setRemarks(String remarks) { this.remarks = remarks; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

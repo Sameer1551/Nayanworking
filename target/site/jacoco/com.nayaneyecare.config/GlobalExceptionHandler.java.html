@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GlobalExceptionHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.config</a> &gt; <span class="el_source">GlobalExceptionHandler.java</span></div><h1>GlobalExceptionHandler.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.config;
+
+import com.nayaneyecare.dto.ErrorResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import jakarta.validation.ConstraintViolationException;
+import java.util.stream.Collectors;
+
+/**
+ * Global exception handler providing consistent error responses across all controllers.
+ * Maps exceptions to appropriate HTTP status codes and structured error payloads.
+ */
+@RestControllerAdvice
+<span class="fc" id="L23">public class GlobalExceptionHandler {</span>
+
+<span class="fc" id="L25">    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);</span>
+
+    /**
+     * Handles @Valid validation failures on request bodies.
+     */
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleValidationErrors(
+            MethodArgumentNotValidException ex, HttpServletRequest request) {
+
+<span class="fc" id="L34">        String details = ex.getBindingResult().getFieldErrors().stream()</span>
+<span class="fc" id="L35">                .map(FieldError::getDefaultMessage)</span>
+<span class="fc" id="L36">                .collect(Collectors.joining(&quot;; &quot;));</span>
+
+<span class="fc" id="L38">        log.debug(&quot;Validation failed for {}: {}&quot;, request.getRequestURI(), details);</span>
+<span class="fc" id="L39">        return ResponseEntity.badRequest()</span>
+<span class="fc" id="L40">                .body(new ErrorResponse(&quot;VALIDATION_ERROR&quot;, details));</span>
+    }
+
+    /**
+     * Handles constraint violations from @Validated path/query params.
+     */
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleConstraintViolation(
+            ConstraintViolationException ex, HttpServletRequest request) {
+
+<span class="nc" id="L50">        String details = ex.getConstraintViolations().stream()</span>
+<span class="nc" id="L51">                .map(v -&gt; v.getPropertyPath() + &quot;: &quot; + v.getMessage())</span>
+<span class="nc" id="L52">                .collect(Collectors.joining(&quot;; &quot;));</span>
+
+<span class="nc" id="L54">        log.debug(&quot;Constraint violation for {}: {}&quot;, request.getRequestURI(), details);</span>
+<span class="nc" id="L55">        return ResponseEntity.badRequest()</span>
+<span class="nc" id="L56">                .body(new ErrorResponse(&quot;VALIDATION_ERROR&quot;, details));</span>
+    }
+
+    /**
+     * Handles Spring Security access denied (403).
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleAccessDenied(
+            AccessDeniedException ex, HttpServletRequest request) {
+
+<span class="nc" id="L66">        log.warn(&quot;Access denied for {} to {}&quot;, request.getRemoteAddr(), request.getRequestURI());</span>
+<span class="nc" id="L67">        return ResponseEntity.status(HttpStatus.FORBIDDEN)</span>
+<span class="nc" id="L68">                .body(new ErrorResponse(&quot;ACCESS_DENIED&quot;, &quot;You do not have permission to access this resource&quot;));</span>
+    }
+
+    /**
+     * Handles illegal state (business logic violations).
+     */
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleIllegalState(
+            IllegalStateException ex, HttpServletRequest request) {
+
+<span class="nc" id="L78">        log.warn(&quot;Illegal state at {}: {}&quot;, request.getRequestURI(), ex.getMessage());</span>
+<span class="nc" id="L79">        return ResponseEntity.badRequest()</span>
+<span class="nc" id="L80">                .body(new ErrorResponse(&quot;BAD_REQUEST&quot;, ex.getMessage()));</span>
+    }
+
+    /**
+     * Handles illegal argument (invalid input).
+     */
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleIllegalArgument(
+            IllegalArgumentException ex, HttpServletRequest request) {
+
+<span class="nc" id="L90">        log.warn(&quot;Illegal argument at {}: {}&quot;, request.getRequestURI(), ex.getMessage());</span>
+<span class="nc" id="L91">        return ResponseEntity.badRequest()</span>
+<span class="nc" id="L92">                .body(new ErrorResponse(&quot;BAD_REQUEST&quot;, ex.getMessage()));</span>
+    }
+
+    /**
+     * Catch-all for unexpected exceptions (500).
+     */
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleGenericException(
+            Exception ex, HttpServletRequest request) {
+
+<span class="nc" id="L102">        log.error(&quot;Unexpected error at {}: {}&quot;, request.getRequestURI(), ex.getMessage(), ex);</span>
+<span class="nc" id="L103">        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)</span>
+<span class="nc" id="L104">                .body(new ErrorResponse(&quot;INTERNAL_ERROR&quot;, &quot;An unexpected error occurred. Please try again later.&quot;));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

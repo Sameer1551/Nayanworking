@@ -1,37 +1,72 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
 
-    <!-- Console appender for normal spring boot logs -->
-    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
-        <encoder>
-            <pattern>%d{yyyy-MM-dd HH:mm:ss} - %msg%n</pattern>
-        </encoder>
-    </appender>
+    <!-- ============================================================ -->
+    <!-- DEV Profile: Human-readable console output                   -->
+    <!-- ============================================================ -->
+    <springProfile name="dev,default">
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder>
+                <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} [%X{correlationId:-}] - %msg%n</pattern>
+            </encoder>
+        </appender>
 
-    <!-- PHASE 7: Rolling JSON File Appender for Security Logs -->
+        <root level="INFO">
+            <appender-ref ref="CONSOLE" />
+        </root>
+    </springProfile>
+
+    <!-- ============================================================ -->
+    <!-- PROD Profile: Structured JSON logging                        -->
+    <!-- ============================================================ -->
+    <springProfile name="prod,staging">
+        <!-- Application JSON logs -->
+        <appender name="APP_JSON" class="ch.qos.logback.core.rolling.RollingFileAppender">
+            <file>logs/app.json</file>
+            <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+                <fileNamePattern>logs/app.%d{yyyy-MM-dd}.%i.json</fileNamePattern>
+                <maxFileSize>100MB</maxFileSize>
+                <maxHistory>30</maxHistory>
+                <totalSizeCap>3GB</totalSizeCap>
+            </rollingPolicy>
+            <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+                <includeContext>false</includeContext>
+            </encoder>
+        </appender>
+
+        <!-- Console (minimal for container stdout) -->
+        <appender name="CONSOLE_JSON" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+                <includeContext>false</includeContext>
+            </encoder>
+        </appender>
+
+        <root level="INFO">
+            <appender-ref ref="CONSOLE_JSON" />
+            <appender-ref ref="APP_JSON" />
+        </root>
+    </springProfile>
+
+    <!-- ============================================================ -->
+    <!-- Security Audit Logger (all profiles)                         -->
+    <!-- Routes to separate JSON file for security event analysis     -->
+    <!-- ============================================================ -->
     <appender name="SECURITY_JSON" class="ch.qos.logback.core.rolling.RollingFileAppender">
         <file>logs/security.json</file>
-        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
-            <!-- daily rollover -->
-            <fileNamePattern>logs/security.%d{yyyy-MM-dd}.json</fileNamePattern>
-            <!-- keep 30 days' worth of history -->
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>logs/security.%d{yyyy-MM-dd}.%i.json</fileNamePattern>
+            <maxFileSize>100MB</maxFileSize>
             <maxHistory>30</maxHistory>
+            <totalSizeCap>1GB</totalSizeCap>
         </rollingPolicy>
         <encoder class="net.logstash.logback.encoder.LogstashEncoder">
             <includeContext>false</includeContext>
-            <!-- Custom fields can be injected dynamically in code -->
         </encoder>
     </appender>
 
-    <!-- Root logger for application (normal console output) -->
-    <root level="INFO">
-        <appender-ref ref="CONSOLE" />
-    </root>
-
-    <!-- Specific logger for security events, sends output to JSON file -->
+    <!-- Security audit logger — writes to both security file and console -->
     <logger name="SECURITY_AUDIT" level="INFO" additivity="false">
         <appender-ref ref="SECURITY_JSON" />
-        <appender-ref ref="CONSOLE" /> <!-- Also log to console so we can see it during dev -->
     </logger>
 
 </configuration>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OpenApiConfig.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.config</a> &gt; <span class="el_source">OpenApiConfig.java</span></div><h1>OpenApiConfig.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.config;
+
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.info.Contact;
+import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
+
+/**
+ * OpenAPI/Swagger configuration.
+ * Only active in dev and staging profiles — disabled in production.
+ * Access Swagger UI at: /swagger-ui.html
+ */
+@Configuration
+@Profile({&quot;dev&quot;, &quot;staging&quot;, &quot;default&quot;})
+<span class="nc" id="L20">public class OpenApiConfig {</span>
+
+    @Bean
+    public OpenAPI nayanOpenAPI() {
+<span class="nc" id="L24">        return new OpenAPI()</span>
+<span class="nc" id="L25">                .info(new Info()</span>
+<span class="nc" id="L26">                        .title(&quot;Nayan Eye Care API&quot;)</span>
+<span class="nc" id="L27">                        .version(&quot;1.0.0&quot;)</span>
+<span class="nc" id="L28">                        .description(&quot;Backend API for Nayan Eye Care multi-tenant optical retail management system. &quot;</span>
+                                + &quot;Supports supplier isolation, inventory management, billing, and analytics.&quot;)
+<span class="nc" id="L30">                        .contact(new Contact()</span>
+<span class="nc" id="L31">                                .name(&quot;Nayan Eye Care&quot;)</span>
+<span class="nc" id="L32">                                .email(&quot;support@nayaneyecare.com&quot;)))</span>
+<span class="nc" id="L33">                .addSecurityItem(new SecurityRequirement().addList(&quot;Bearer Authentication&quot;))</span>
+<span class="nc" id="L34">                .components(new Components()</span>
+<span class="nc" id="L35">                        .addSecuritySchemes(&quot;Bearer Authentication&quot;,</span>
+<span class="nc" id="L36">                                new SecurityScheme()</span>
+<span class="nc" id="L37">                                        .type(SecurityScheme.Type.HTTP)</span>
+<span class="nc" id="L38">                                        .scheme(&quot;bearer&quot;)</span>
+<span class="nc" id="L39">                                        .bearerFormat(&quot;JWT&quot;)</span>
+<span class="nc" id="L40">                                        .description(&quot;Enter your JWT token&quot;)));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>NumberingService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.service</a> &gt; <span class="el_source">NumberingService.java</span></div><h1>NumberingService.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.service;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nayaneyecare.entity.NumberingState;
+import com.nayaneyecare.repository.NumberingStateRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import jakarta.annotation.PostConstruct;
+import java.io.File;
+import java.io.IOException;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Map;
+
+/**
+ * Centralized service for generating unique numbers for all record types.
+ * Counters are persisted in the MySQL {@code numbering_state} table.
+ * &lt;p&gt;
+ * On first startup, if the legacy {@code data/numbering-state.json} file is
+ * still present, its values are migrated to MySQL and the file is deleted.
+ */
+@Service
+<span class="fc" id="L28">public class NumberingService {</span>
+
+<span class="fc" id="L30">    private static final Logger logger = LoggerFactory.getLogger(NumberingService.class);</span>
+
+    private static final String PURCHASE_PREFIX      = &quot;PUR&quot;;
+    private static final String SALES_RETURN_PREFIX  = &quot;SR&quot;;
+    private static final String PURCHASE_RETURN_PREFIX = &quot;PR&quot;;
+
+    private static final String KEY_PURCHASE       = &quot;purchase&quot;;
+    private static final String KEY_SALES_RETURN   = &quot;salesReturn&quot;;
+<span class="fc" id="L38">    private static final String KEY_PURCHASE_RETURN = &quot;purchaseReturn&quot;;</span>
+
+    @Autowired
+    private NumberingStateRepository numberingStateRepository;
+
+    // -------------------------------------------------------------------------
+    // Initialisation
+    // -------------------------------------------------------------------------
+
+    @PostConstruct
+    @Transactional
+    public void init() {
+<span class="fc" id="L50">        migrateFromFileIfPresent();</span>
+<span class="fc" id="L51">        ensureCounterExists(KEY_PURCHASE, 1L);</span>
+<span class="fc" id="L52">        ensureCounterExists(KEY_SALES_RETURN, 1L);</span>
+<span class="fc" id="L53">        ensureCounterExists(KEY_PURCHASE_RETURN, 1L);</span>
+<span class="fc" id="L54">        logger.info(&quot;NumberingService initialised — using MySQL numbering_state table&quot;);</span>
+<span class="fc" id="L55">    }</span>
+
+    /**
+     * If the legacy JSON file is still on disk, import its values and then
+     * delete the file so it is never consulted again.
+     */
+    private void migrateFromFileIfPresent() {
+<span class="fc" id="L62">        File legacyFile = new File(&quot;data/numbering-state.json&quot;);</span>
+<span class="pc bpc" id="L63" title="1 of 2 branches missed.">        if (!legacyFile.exists()) {</span>
+<span class="fc" id="L64">            return;</span>
+        }
+        try {
+<span class="nc" id="L67">            ObjectMapper mapper = new ObjectMapper();</span>
+<span class="nc" id="L68">            Map&lt;String, Long&gt; state = mapper.readValue(legacyFile,</span>
+<span class="nc" id="L69">                    new TypeReference&lt;Map&lt;String, Long&gt;&gt;() {});</span>
+
+<span class="nc" id="L71">            state.forEach((key, value) -&gt; {</span>
+<span class="nc bnc" id="L72" title="All 2 branches missed.">                if (numberingStateRepository.findByCounterKey(key).isEmpty()) {</span>
+<span class="nc" id="L73">                    numberingStateRepository.save(new NumberingState(key, value));</span>
+<span class="nc" id="L74">                    logger.info(&quot;Migrated counter '{}' = {} from JSON to MySQL&quot;, key, value);</span>
+                }
+<span class="nc" id="L76">            });</span>
+
+<span class="nc bnc" id="L78" title="All 2 branches missed.">            if (legacyFile.delete()) {</span>
+<span class="nc" id="L79">                logger.info(&quot;Deleted legacy numbering-state.json&quot;);</span>
+            }
+<span class="nc" id="L81">        } catch (IOException e) {</span>
+<span class="nc" id="L82">            logger.warn(&quot;Could not migrate numbering-state.json: {}&quot;, e.getMessage());</span>
+        }
+<span class="nc" id="L84">    }</span>
+
+    private void ensureCounterExists(String key, long defaultValue) {
+<span class="pc bpc" id="L87" title="1 of 2 branches missed.">        if (numberingStateRepository.findByCounterKey(key).isEmpty()) {</span>
+<span class="fc" id="L88">            numberingStateRepository.save(new NumberingState(key, defaultValue));</span>
+        }
+<span class="fc" id="L90">    }</span>
+
+    // -------------------------------------------------------------------------
+    // Counter operations — all DB-backed, thread-safe via @Transactional
+    // -------------------------------------------------------------------------
+
+    /**
+     * Atomically read the current value and increment by 1 in the DB.
+     *
+     * @param key the counter key
+     * @return the value before incrementing (i.e., the value to use for the
+     *         current number)
+     */
+    @Transactional
+    public synchronized long getAndIncrement(String key) {
+<span class="nc" id="L105">        NumberingState state = numberingStateRepository.findByCounterKey(key)</span>
+<span class="nc" id="L106">                .orElseThrow(() -&gt; new IllegalStateException(&quot;Counter not initialised: &quot; + key));</span>
+<span class="nc" id="L107">        long current = state.getCounterValue();</span>
+<span class="nc" id="L108">        state.setCounterValue(current + 1);</span>
+<span class="nc" id="L109">        numberingStateRepository.save(state);</span>
+<span class="nc" id="L110">        return current;</span>
+    }
+
+    /**
+     * Generate next purchase number.
+     * Format: PUR-YYYYMMDD-XXXX (e.g., PUR-20260412-0001)
+     */
+    public String generatePurchaseNumber() {
+<span class="nc" id="L118">        String today = LocalDateTime.now().format(DateTimeFormatter.ofPattern(&quot;yyyyMMdd&quot;));</span>
+<span class="nc" id="L119">        long number = getAndIncrement(KEY_PURCHASE);</span>
+<span class="nc" id="L120">        return String.format(&quot;%s-%s-%04d&quot;, PURCHASE_PREFIX, today, number);</span>
+    }
+
+    /**
+     * Generate next sales-return number.
+     * Format: SR-YYYYMMDD-XXXX
+     */
+    public String generateSalesReturnNumber() {
+<span class="nc" id="L128">        String today = LocalDateTime.now().format(DateTimeFormatter.ofPattern(&quot;yyyyMMdd&quot;));</span>
+<span class="nc" id="L129">        long number = getAndIncrement(KEY_SALES_RETURN);</span>
+<span class="nc" id="L130">        return String.format(&quot;%s-%s-%04d&quot;, SALES_RETURN_PREFIX, today, number);</span>
+    }
+
+    /**
+     * Generate next purchase-return number.
+     * Format: PR-YYYYMMDD-XXXX
+     */
+    public String generatePurchaseReturnNumber() {
+<span class="nc" id="L138">        String today = LocalDateTime.now().format(DateTimeFormatter.ofPattern(&quot;yyyyMMdd&quot;));</span>
+<span class="nc" id="L139">        long number = getAndIncrement(KEY_PURCHASE_RETURN);</span>
+<span class="nc" id="L140">        return String.format(&quot;%s-%s-%04d&quot;, PURCHASE_RETURN_PREFIX, today, number);</span>
+    }
+
+    /**
+     * Generate a unique ID for any record type (non-sequential, timestamp-based).
+     */
+    public String generateId(String prefix) {
+<span class="nc" id="L147">        return prefix + &quot;_&quot; + System.currentTimeMillis() + &quot;_&quot;</span>
+<span class="nc" id="L148">                + String.format(&quot;%04d&quot;, (int) (Math.random() * 10000));</span>
+    }
+
+    /**
+     * Reset counter for a specific type (admin function).
+     */
+    @Transactional
+    public synchronized void resetCounter(String type, long value) {
+<span class="nc" id="L156">        NumberingState state = numberingStateRepository.findByCounterKey(type)</span>
+<span class="nc" id="L157">                .orElseGet(() -&gt; new NumberingState(type, value));</span>
+<span class="nc" id="L158">        state.setCounterValue(value);</span>
+<span class="nc" id="L159">        numberingStateRepository.save(state);</span>
+<span class="nc" id="L160">        logger.info(&quot;Reset counter '{}' to {}&quot;, type, value);</span>
+<span class="nc" id="L161">    }</span>
+
+    /**
+     * Get current counter value.
+     */
+    public long getCurrentValue(String type) {
+<span class="nc" id="L167">        return numberingStateRepository.findByCounterKey(type)</span>
+<span class="nc" id="L168">                .map(NumberingState::getCounterValue)</span>
+<span class="nc" id="L169">                .orElse(0L);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

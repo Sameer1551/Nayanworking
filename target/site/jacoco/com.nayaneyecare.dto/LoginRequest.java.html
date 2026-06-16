@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LoginRequest.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.dto</a> &gt; <span class="el_source">LoginRequest.java</span></div><h1>LoginRequest.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.dto;
+
+import jakarta.validation.constraints.NotBlank;
+
+public class LoginRequest {
+    
+    private String email;
+    
+    private String phone;
+    
+    @NotBlank
+    private String password;
+    
+    private String otp;
+    
+    @NotBlank
+    private String userType; // &quot;customer&quot; or &quot;supplier&quot;
+    
+    @NotBlank
+    private String method; // &quot;email&quot; or &quot;phone&quot;
+
+    // Secondary password for dual-password authentication (ADMIN only)
+    private String secondaryPassword;
+    
+    // Constructors
+<span class="fc" id="L26">    public LoginRequest() {}</span>
+    
+<span class="nc" id="L28">    public LoginRequest(String email, String password, String userType, String method) {</span>
+<span class="nc" id="L29">        this.email = email;</span>
+<span class="nc" id="L30">        this.password = password;</span>
+<span class="nc" id="L31">        this.userType = userType;</span>
+<span class="nc" id="L32">        this.method = method;</span>
+<span class="nc" id="L33">    }</span>
+    
+    // Getters and Setters
+    public String getEmail() {
+<span class="nc" id="L37">        return email;</span>
+    }
+    
+    public void setEmail(String email) {
+<span class="fc" id="L41">        this.email = email;</span>
+<span class="fc" id="L42">    }</span>
+    
+    public String getPhone() {
+<span class="nc" id="L45">        return phone;</span>
+    }
+    
+    public void setPhone(String phone) {
+<span class="nc" id="L49">        this.phone = phone;</span>
+<span class="nc" id="L50">    }</span>
+    
+    public String getPassword() {
+<span class="nc" id="L53">        return password;</span>
+    }
+    
+    public void setPassword(String password) {
+<span class="fc" id="L57">        this.password = password;</span>
+<span class="fc" id="L58">    }</span>
+    
+    public String getOtp() {
+<span class="nc" id="L61">        return otp;</span>
+    }
+    
+    public void setOtp(String otp) {
+<span class="nc" id="L65">        this.otp = otp;</span>
+<span class="nc" id="L66">    }</span>
+    
+    public String getUserType() {
+<span class="nc" id="L69">        return userType;</span>
+    }
+    
+    public void setUserType(String userType) {
+<span class="fc" id="L73">        this.userType = userType;</span>
+<span class="fc" id="L74">    }</span>
+    
+    public String getMethod() {
+<span class="nc" id="L77">        return method;</span>
+    }
+    
+    public void setMethod(String method) {
+<span class="nc" id="L81">        this.method = method;</span>
+<span class="nc" id="L82">    }</span>
+
+    public String getSecondaryPassword() {
+<span class="nc" id="L85">        return secondaryPassword;</span>
+    }
+
+    public void setSecondaryPassword(String secondaryPassword) {
+<span class="nc" id="L89">        this.secondaryPassword = secondaryPassword;</span>
+<span class="nc" id="L90">    }</span>
+} 
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

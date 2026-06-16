@@ -13,14 +13,6 @@ import org.springframework.stereotype.Component;
 public class SecurityUtils {
 
     private static final String NO_SUPPLIER_KEY_ERROR = "No supplier key found in security context. User may not be authenticated.";
-    
-    /**
-     * Checks if the current session is authenticated.
-     */
-    public static boolean isAuthenticated() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        return authentication != null && authentication.isAuthenticated() && !authentication.getPrincipal().equals("anonymousUser");
-    }
 
     /**
      * Retrieves the current supplier's unique key from the Spring Security Context.
@@ -139,6 +131,18 @@ public class SecurityUtils {
     public static String getSupplierKeyForQuery() {
         if (isAdmin()) {
             return null; // null signals no filtering
+        }
+        return getCurrentSupplierKey();
+    }
+
+    /**
+     * Gets the effective unique key for write operations.
+     * Returns "GLOBAL_ADMIN" for admins, or the supplier's key for suppliers.
+     * Use this when stamping new records with a unique_key value.
+     */
+    public static String getEffectiveWriteKey() {
+        if (isAdmin()) {
+            return Constants.GLOBAL_ADMIN_KEY;
         }
         return getCurrentSupplierKey();
     }

@@ -1,10 +1,7 @@
 import { CartItem, OrderRecord, ShopCategory, ShopProduct } from '../types/shop';
-import { API_BASE_URL } from '../config/apiConfig';
-import authService from './authService';
 
 const CART_STORAGE_KEY = 'shop-cart';
 const LAST_ORDER_STORAGE_KEY = 'shop-last-order';
-const ORDERS_HISTORY_KEY = 'shop-orders-history';
 
 const SHOP_PRODUCTS: ShopProduct[] = [
   {
@@ -438,53 +435,22 @@ class ShopService {
     emitCartUpdate();
   }
 
-
-
-  getOrdersHistory() {
-    return readJson<OrderRecord[]>(ORDERS_HISTORY_KEY, []);
-  }
-
-  async validateCouponWithBackend(code: string) {
-    const normalizedCode = code.trim();
-    if (!normalizedCode) return null;
-
-    try {
-      const response = await fetch(`${API_BASE_URL}/coupons/validate/${normalizedCode}`, {
-        method: 'GET',
-        headers: authService.getAuthHeaders()
-      });
-
-      if (response.ok) {
-        return await response.json();
-      }
-      return null;
-    } catch (error) {
-      console.error('Failed to validate coupon with backend:', error);
-      return null;
-    }
-  }
-
-  getCouponDiscount(coupon: any, subtotal: number, userEmail?: string) {
-    if (!coupon || !coupon.isActive) return 0;
-    
-    // Check first purchase rule if applicable
-    if (coupon.isFirstPurchaseOnly) {
-      const history = this.getOrdersHistory();
-      const hasPreviousOrders = history.some(order => order.shippingAddress.email === userEmail);
-      if (hasPreviousOrders) return 0;
+  getCouponDiscount(code: string, subtotal: number) {
+    const normalizedCode = code.trim().toUpperCase();
+    if (normalizedCode === 'SAVE10') {
+      return Math.round(subtotal * 0.1);
     }
 
-    // Check expiry
-    if (coupon.expiryDate && new Date(coupon.expiryDate) < new Date()) {
-      return 0;
+    if (normalizedCode === 'SUMMER30') {
+      return Math.round(subtotal * 0.3);
     }
 
-    return Math.round(subtotal * (coupon.discountPercentage / 100));
+    return 0;
   }
 
   createOrder(
     shippingAddress: OrderRecord['shippingAddress'],
-    discountAmount = 0
+    couponCode?: string,
   ): OrderRecord | null {
     const items = this.getCartItems();
     if (items.length === 0) {
@@ -492,7 +458,8 @@ class ShopService {
     }
 
     const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    const discountedSubtotal = subtotal - discountAmount;
+    const discount = this.getCouponDiscount(couponCode ?? '', subtotal);
+    const discountedSubtotal = subtotal - discount;
     const tax = calculateTax(discountedSubtotal);
     const shipping = calculateShipping(discountedSubtotal);
     const total = discountedSubtotal + tax + shipping;
@@ -511,13 +478,7 @@ class ShopService {
       shippingAddress,
     };
 
-    // Save to last order
     writeJson(LAST_ORDER_STORAGE_KEY, order);
-    
-    // Save to history
-    const history = this.getOrdersHistory();
-    writeJson(ORDERS_HISTORY_KEY, [...history, order]);
-
     this.clearCart();
     return order;
   }

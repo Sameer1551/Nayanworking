@@ -1,0 +1,568 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DashboardService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.service</a> &gt; <span class="el_source">DashboardService.java</span></div><h1>DashboardService.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.service;
+
+import com.nayaneyecare.dto.DashboardData;
+import com.nayaneyecare.dto.PurchaseHistoryDTO;
+import com.nayaneyecare.entity.BillingProduct;
+import com.nayaneyecare.entity.BillingRecord;
+import com.nayaneyecare.entity.Branch;
+import com.nayaneyecare.entity.Customer;
+import com.nayaneyecare.repository.BillingRecordRepository;
+import com.nayaneyecare.repository.BranchRepository;
+import com.nayaneyecare.repository.CustomerRepository;
+import com.nayaneyecare.util.SecurityUtils;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.YearMonth;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.Collectors;
+
+@Service
+public class DashboardService {
+
+    private final BillingRecordRepository billingRecordRepository;
+    private final CustomerRepository customerRepository;
+    private final PurchaseHistoryService purchaseHistoryService;
+    private final BranchRepository branchRepository;
+
+<span class="fc" id="L38">    public DashboardService(</span>
+            BillingRecordRepository billingRecordRepository,
+            CustomerRepository customerRepository,
+            PurchaseHistoryService purchaseHistoryService,
+            BranchRepository branchRepository
+    ) {
+<span class="fc" id="L44">        this.billingRecordRepository = billingRecordRepository;</span>
+<span class="fc" id="L45">        this.customerRepository = customerRepository;</span>
+<span class="fc" id="L46">        this.purchaseHistoryService = purchaseHistoryService;</span>
+<span class="fc" id="L47">        this.branchRepository = branchRepository;</span>
+<span class="fc" id="L48">    }</span>
+
+    /**
+     * Get dashboard data filtered by the current supplier's unique key.
+     */
+    @Transactional(readOnly = true)
+    public CompletableFuture&lt;DashboardData&gt; getDashboardData(String timeFilter, int year, String uniqueKey) {
+<span class="nc" id="L55">        boolean isAdmin = SecurityUtils.isAdmin();</span>
+<span class="nc" id="L56">        return CompletableFuture.supplyAsync(() -&gt; {</span>
+            List&lt;PurchaseHistoryDTO&gt; purchaseHistory;
+            List&lt;BillingRecord&gt; billingRecords;
+            List&lt;Customer&gt; customers;
+
+<span class="nc bnc" id="L61" title="All 2 branches missed.">            if (isAdmin) {</span>
+<span class="nc" id="L62">                purchaseHistory = purchaseHistoryService.getGlobalPurchaseHistory();</span>
+<span class="nc" id="L63">                billingRecords = billingRecordRepository.queryAllGlobalWithProducts();</span>
+<span class="nc" id="L64">                customers = customerRepository.queryAllGlobal();</span>
+<span class="nc" id="L65">            } else {</span>
+<span class="nc" id="L66">                purchaseHistory = purchaseHistoryService.getPurchaseHistory(uniqueKey);</span>
+<span class="nc" id="L67">                billingRecords = billingRecordRepository.findAllWithProducts(uniqueKey);</span>
+<span class="nc" id="L68">                customers = customerRepository.findAllByUniqueKey(uniqueKey);</span>
+            }
+
+<span class="nc" id="L71">            List&lt;DashboardData.PurchaseData&gt; purchases = processPurchaseData(purchaseHistory);</span>
+<span class="nc" id="L72">            List&lt;DashboardData.SalesData&gt; sales = processSalesData(billingRecords, purchaseHistory);</span>
+
+<span class="nc" id="L74">            DashboardData dashboardData = new DashboardData();</span>
+<span class="nc" id="L75">            dashboardData.setPurchases(purchases);</span>
+<span class="nc" id="L76">            dashboardData.setSales(sales);</span>
+<span class="nc" id="L77">            dashboardData.setSummary(calculateSummaryStats(purchases, sales, customers));</span>
+<span class="nc" id="L78">            dashboardData.setCategoryBreakdown(calculateCategoryBreakdown(purchases, sales, timeFilter, year));</span>
+<span class="nc" id="L79">            dashboardData.setBranchPerformance(calculateBranchPerformance(purchases, sales, timeFilter, year, uniqueKey));</span>
+<span class="nc" id="L80">            dashboardData.setRecentActivity(calculateRecentActivity(purchaseHistory, billingRecords, customers));</span>
+<span class="nc" id="L81">            return dashboardData;</span>
+        });
+    }
+
+    public CompletableFuture&lt;DashboardData.SummaryStats&gt; getSummaryStats(String timeFilter, int year, String uniqueKey) {
+<span class="nc" id="L86">        return getDashboardData(timeFilter, year, uniqueKey).thenApply(DashboardData::getSummary);</span>
+    }
+
+    public CompletableFuture&lt;List&lt;DashboardData.CategoryData&gt;&gt; getCategoryBreakdown(String timeFilter, int year, String uniqueKey) {
+<span class="nc" id="L90">        return getDashboardData(timeFilter, year, uniqueKey).thenApply(DashboardData::getCategoryBreakdown);</span>
+    }
+
+    public CompletableFuture&lt;List&lt;DashboardData.BranchData&gt;&gt; getBranchPerformance(String timeFilter, int year, String uniqueKey) {
+<span class="nc" id="L94">        return getDashboardData(timeFilter, year, uniqueKey).thenApply(DashboardData::getBranchPerformance);</span>
+    }
+
+    public CompletableFuture&lt;List&lt;DashboardData.RecentActivity&gt;&gt; getRecentActivity(String timeFilter, int year, String uniqueKey) {
+<span class="nc" id="L98">        return getDashboardData(timeFilter, year, uniqueKey).thenApply(DashboardData::getRecentActivity);</span>
+    }
+
+    private List&lt;DashboardData.PurchaseData&gt; processPurchaseData(List&lt;PurchaseHistoryDTO&gt; purchases) {
+<span class="nc" id="L102">        return purchases.stream()</span>
+<span class="nc" id="L103">                .map(this::toPurchaseData)</span>
+<span class="nc" id="L104">                .collect(Collectors.toList());</span>
+    }
+
+    private DashboardData.PurchaseData toPurchaseData(PurchaseHistoryDTO purchase) {
+<span class="nc" id="L108">        DashboardData.PurchaseData data = new DashboardData.PurchaseData();</span>
+<span class="nc bnc" id="L109" title="All 2 branches missed.">        data.setDate(purchase.getPurchaseDate() != null ? purchase.getPurchaseDate().toString() : &quot;&quot;);</span>
+<span class="nc" id="L110">        data.setAmount(toDouble(purchase.getTotalAmount()));</span>
+<span class="nc" id="L111">        data.setCategory(normalizeCategory(purchase.getCategory()));</span>
+<span class="nc" id="L112">        data.setBranch(normalizeBranchCode(purchase.getBranch()));</span>
+<span class="nc" id="L113">        return data;</span>
+    }
+
+    private List&lt;DashboardData.SalesData&gt; processSalesData(List&lt;BillingRecord&gt; billingRecords, List&lt;PurchaseHistoryDTO&gt; purchaseHistory) {
+<span class="nc" id="L117">        Map&lt;String, List&lt;PurchaseHistoryDTO&gt;&gt; purchaseHistoryByProductCode = purchaseHistory.stream()</span>
+<span class="nc bnc" id="L118" title="All 4 branches missed.">                .filter(item -&gt; item.getProductCode() != null &amp;&amp; !item.getProductCode().isBlank())</span>
+<span class="nc" id="L119">                .sorted(Comparator.comparing(PurchaseHistoryDTO::getPurchaseDate, Comparator.nullsLast(LocalDate::compareTo)))</span>
+<span class="nc" id="L120">                .collect(Collectors.groupingBy(item -&gt; item.getProductCode().trim().toUpperCase(Locale.ROOT)));</span>
+
+<span class="nc" id="L122">        List&lt;DashboardData.SalesData&gt; result = new ArrayList&lt;&gt;();</span>
+
+<span class="nc bnc" id="L124" title="All 2 branches missed.">        for (BillingRecord billingRecord : billingRecords) {</span>
+<span class="nc" id="L125">            double billAmount = toDouble(billingRecord.getAmount());</span>
+            
+            // Calculate sum of all product totals to distribute the bill-level amount/discounts
+<span class="nc" id="L128">            double totalProductGross = 0;</span>
+<span class="nc bnc" id="L129" title="All 2 branches missed.">            if (billingRecord.getProducts() != null) {</span>
+<span class="nc" id="L130">                totalProductGross = billingRecord.getProducts().stream()</span>
+<span class="nc bnc" id="L131" title="All 4 branches missed.">                        .filter(p -&gt; p != null &amp;&amp; p.getTotal() != null)</span>
+<span class="nc" id="L132">                        .mapToDouble(p -&gt; p.getTotal().doubleValue())</span>
+<span class="nc" id="L133">                        .sum();</span>
+            }
+            
+            // Factor to adjust product totals so they sum up to exactly billingRecord.getAmount()
+<span class="nc bnc" id="L137" title="All 2 branches missed.">            double distributionFactor = (totalProductGross &gt; 0) ? (billAmount / totalProductGross) : 1.0;</span>
+
+<span class="nc bnc" id="L139" title="All 4 branches missed.">            if (billingRecord.getProducts() == null || billingRecord.getProducts().isEmpty()) {</span>
+<span class="nc" id="L140">                DashboardData.SalesData summarySale = new DashboardData.SalesData();</span>
+<span class="nc bnc" id="L141" title="All 2 branches missed.">                summarySale.setDate(billingRecord.getBillDate() != null ? billingRecord.getBillDate().toString() : &quot;&quot;);</span>
+<span class="nc" id="L142">                summarySale.setAmount(billAmount);</span>
+<span class="nc" id="L143">                summarySale.setCost(estimateInvoiceCost(billingRecord, purchaseHistoryByProductCode));</span>
+<span class="nc" id="L144">                summarySale.setCategory(&quot;Invoice&quot;);</span>
+<span class="nc" id="L145">                summarySale.setBranch(normalizeBranchCode(billingRecord.getBranchCode()));</span>
+<span class="nc" id="L146">                result.add(summarySale);</span>
+<span class="nc" id="L147">                continue;</span>
+            }
+
+<span class="nc bnc" id="L150" title="All 2 branches missed.">            for (BillingProduct product : billingRecord.getProducts()) {</span>
+<span class="nc bnc" id="L151" title="All 2 branches missed.">                if (product == null) continue;</span>
+                
+<span class="nc" id="L153">                DashboardData.SalesData salesData = new DashboardData.SalesData();</span>
+<span class="nc bnc" id="L154" title="All 2 branches missed.">                salesData.setDate(billingRecord.getBillDate() != null ? billingRecord.getBillDate().toString() : &quot;&quot;);</span>
+                // Scale individual product totals to match the record-level 'amount' field
+<span class="nc" id="L156">                salesData.setAmount(toDouble(product.getTotal()) * distributionFactor);</span>
+<span class="nc" id="L157">                salesData.setCost(estimateProductCost(product, billingRecord.getBillDate(), purchaseHistoryByProductCode));</span>
+<span class="nc" id="L158">                salesData.setCategory(normalizeCategory(product.getCategory()));</span>
+<span class="nc" id="L159">                salesData.setBranch(normalizeBranchCode(billingRecord.getBranchCode()));</span>
+<span class="nc" id="L160">                result.add(salesData);</span>
+            }
+        }
+
+<span class="nc" id="L164">        return result;</span>
+    }
+
+    private double estimateInvoiceCost(BillingRecord billingRecord, Map&lt;String, List&lt;PurchaseHistoryDTO&gt;&gt; purchaseHistoryByProductCode) {
+<span class="nc bnc" id="L168" title="All 2 branches missed.">        if (billingRecord.getProducts() == null) {</span>
+<span class="nc" id="L169">            return 0;</span>
+        }
+
+<span class="nc" id="L172">        return billingRecord.getProducts().stream()</span>
+<span class="nc" id="L173">                .mapToDouble(product -&gt; estimateProductCost(product, billingRecord.getBillDate(), purchaseHistoryByProductCode))</span>
+<span class="nc" id="L174">                .sum();</span>
+    }
+
+    private double estimateProductCost(
+            BillingProduct product,
+            LocalDate billDate,
+            Map&lt;String, List&lt;PurchaseHistoryDTO&gt;&gt; purchaseHistoryByProductCode
+    ) {
+<span class="nc bnc" id="L182" title="All 4 branches missed.">        if (product.getProductCode() == null || product.getProductCode().isBlank()) {</span>
+<span class="nc" id="L183">            return 0;</span>
+        }
+
+<span class="nc" id="L186">        String productCode = product.getProductCode().trim().toUpperCase(Locale.ROOT);</span>
+<span class="nc" id="L187">        List&lt;PurchaseHistoryDTO&gt; history = purchaseHistoryByProductCode.get(productCode);</span>
+<span class="nc bnc" id="L188" title="All 4 branches missed.">        if (history == null || history.isEmpty()) {</span>
+<span class="nc" id="L189">            return 0;</span>
+        }
+
+<span class="nc" id="L192">        PurchaseHistoryDTO matchedPurchase = null;</span>
+<span class="nc bnc" id="L193" title="All 2 branches missed.">        for (PurchaseHistoryDTO purchase : history) {</span>
+<span class="nc bnc" id="L194" title="All 2 branches missed.">            if (purchase.getPurchaseDate() == null) {</span>
+<span class="nc" id="L195">                continue;</span>
+            }
+<span class="nc bnc" id="L197" title="All 4 branches missed.">            if (billDate == null || !purchase.getPurchaseDate().isAfter(billDate)) {</span>
+<span class="nc" id="L198">                matchedPurchase = purchase;</span>
+            } else {
+                break;
+            }
+        }
+
+<span class="nc bnc" id="L204" title="All 2 branches missed.">        if (matchedPurchase == null) {</span>
+<span class="nc" id="L205">            matchedPurchase = history.get(history.size() - 1);</span>
+        }
+
+<span class="nc bnc" id="L208" title="All 2 branches missed.">        double quantity = product.getQuantity() != null ? product.getQuantity() : 0;</span>
+<span class="nc" id="L209">        double unitCost = toDouble(matchedPurchase.getPurchasePrice());</span>
+<span class="nc" id="L210">        double gstPercent = toDouble(matchedPurchase.getInputGSTPercent());</span>
+<span class="nc" id="L211">        double baseCost = unitCost * quantity;</span>
+<span class="nc" id="L212">        return baseCost + ((baseCost * gstPercent) / 100.0);</span>
+    }
+
+    private DashboardData.SummaryStats calculateSummaryStats(
+            List&lt;DashboardData.PurchaseData&gt; purchases,
+            List&lt;DashboardData.SalesData&gt; sales,
+            List&lt;Customer&gt; customers
+    ) {
+<span class="nc" id="L220">        double totalPurchases = purchases.stream().mapToDouble(DashboardData.PurchaseData::getAmount).sum();</span>
+<span class="nc" id="L221">        double totalSales = sales.stream().mapToDouble(DashboardData.SalesData::getAmount).sum();</span>
+<span class="nc" id="L222">        double totalCost = sales.stream().mapToDouble(DashboardData.SalesData::getCost).sum();</span>
+<span class="nc" id="L223">        double netProfit = totalSales - totalCost;</span>
+<span class="nc bnc" id="L224" title="All 2 branches missed.">        double profitMargin = totalSales &gt; 0 ? (netProfit / totalSales) * 100 : 0;</span>
+
+<span class="nc" id="L226">        DashboardData.SummaryStats stats = new DashboardData.SummaryStats();</span>
+<span class="nc" id="L227">        stats.setTotalPurchases(totalPurchases);</span>
+<span class="nc" id="L228">        stats.setTotalSales(totalSales);</span>
+<span class="nc" id="L229">        stats.setNetProfit(netProfit);</span>
+<span class="nc" id="L230">        stats.setProfitMargin(roundOneDecimal(profitMargin));</span>
+<span class="nc" id="L231">        stats.setActiveCustomers(customers.size());</span>
+<span class="nc" id="L232">        stats.setMonthlyGrowth(calculateMonthlyGrowth(sales));</span>
+<span class="nc" id="L233">        return stats;</span>
+    }
+
+    private double calculateMonthlyGrowth(List&lt;DashboardData.SalesData&gt; sales) {
+<span class="nc" id="L237">        YearMonth currentMonth = YearMonth.now();</span>
+<span class="nc" id="L238">        YearMonth previousMonth = currentMonth.minusMonths(1);</span>
+
+<span class="nc" id="L240">        double currentMonthSales = sales.stream()</span>
+<span class="nc" id="L241">                .filter(sale -&gt; matchesYearMonth(sale.getDate(), currentMonth))</span>
+<span class="nc" id="L242">                .mapToDouble(DashboardData.SalesData::getAmount)</span>
+<span class="nc" id="L243">                .sum();</span>
+
+<span class="nc" id="L245">        double previousMonthSales = sales.stream()</span>
+<span class="nc" id="L246">                .filter(sale -&gt; matchesYearMonth(sale.getDate(), previousMonth))</span>
+<span class="nc" id="L247">                .mapToDouble(DashboardData.SalesData::getAmount)</span>
+<span class="nc" id="L248">                .sum();</span>
+
+<span class="nc bnc" id="L250" title="All 2 branches missed.">        if (previousMonthSales &lt;= 0) {</span>
+<span class="nc bnc" id="L251" title="All 2 branches missed.">            return currentMonthSales &gt; 0 ? 100.0 : 0.0;</span>
+        }
+
+<span class="nc" id="L254">        return roundOneDecimal(((currentMonthSales - previousMonthSales) / previousMonthSales) * 100.0);</span>
+    }
+
+    private boolean matchesYearMonth(String dateValue, YearMonth yearMonth) {
+<span class="nc" id="L258">        LocalDate date = parseDate(dateValue);</span>
+<span class="nc bnc" id="L259" title="All 4 branches missed.">        return date != null &amp;&amp; YearMonth.from(date).equals(yearMonth);</span>
+    }
+
+    private List&lt;DashboardData.CategoryData&gt; calculateCategoryBreakdown(
+            List&lt;DashboardData.PurchaseData&gt; purchases,
+            List&lt;DashboardData.SalesData&gt; sales,
+            String timeFilter,
+            int year
+    ) {
+<span class="nc" id="L268">        List&lt;DashboardData.PurchaseData&gt; filteredPurchases = filterPurchasesByTime(purchases, timeFilter, year);</span>
+<span class="nc" id="L269">        List&lt;DashboardData.SalesData&gt; filteredSales = filterSalesByTime(sales, timeFilter, year);</span>
+
+<span class="nc" id="L271">        Map&lt;String, double[]&gt; categoryMap = new HashMap&lt;&gt;();</span>
+
+<span class="nc bnc" id="L273" title="All 2 branches missed.">        for (DashboardData.PurchaseData purchase : filteredPurchases) {</span>
+<span class="nc" id="L274">            double[] values = categoryMap.getOrDefault(purchase.getCategory(), new double[2]);</span>
+<span class="nc" id="L275">            values[1] += purchase.getAmount();</span>
+<span class="nc" id="L276">            categoryMap.put(purchase.getCategory(), values);</span>
+        }
+
+<span class="nc bnc" id="L279" title="All 2 branches missed.">        for (DashboardData.SalesData sale : filteredSales) {</span>
+<span class="nc" id="L280">            double[] values = categoryMap.getOrDefault(sale.getCategory(), new double[2]);</span>
+<span class="nc" id="L281">            values[0] += sale.getAmount();</span>
+<span class="nc" id="L282">            categoryMap.put(sale.getCategory(), values);</span>
+        }
+
+<span class="nc" id="L285">        double totalSalesAmount = filteredSales.stream().mapToDouble(DashboardData.SalesData::getAmount).sum();</span>
+
+<span class="nc" id="L287">        return categoryMap.entrySet().stream()</span>
+<span class="nc" id="L288">                .map(entry -&gt; {</span>
+<span class="nc" id="L289">                    DashboardData.CategoryData data = new DashboardData.CategoryData();</span>
+<span class="nc" id="L290">                    data.setCategory(entry.getKey());</span>
+<span class="nc" id="L291">                    data.setSales(entry.getValue()[0]);</span>
+<span class="nc" id="L292">                    data.setPurchases(entry.getValue()[1]);</span>
+<span class="nc bnc" id="L293" title="All 2 branches missed.">                    data.setPercentage(totalSalesAmount &gt; 0 ? Math.round((entry.getValue()[0] / totalSalesAmount) * 100.0) : 0);</span>
+<span class="nc" id="L294">                    return data;</span>
+                })
+<span class="nc" id="L296">                .sorted(Comparator.comparing(DashboardData.CategoryData::getPercentage).reversed())</span>
+<span class="nc" id="L297">                .collect(Collectors.toList());</span>
+    }
+
+    private List&lt;DashboardData.BranchData&gt; calculateBranchPerformance(
+            List&lt;DashboardData.PurchaseData&gt; purchases,
+            List&lt;DashboardData.SalesData&gt; sales,
+            String timeFilter,
+            int year,
+            String uniqueKey
+    ) {
+<span class="nc" id="L307">        List&lt;DashboardData.PurchaseData&gt; filteredPurchases = filterPurchasesByTime(purchases, timeFilter, year);</span>
+<span class="nc" id="L308">        List&lt;DashboardData.SalesData&gt; filteredSales = filterSalesByTime(sales, timeFilter, year);</span>
+
+<span class="nc" id="L310">        Map&lt;String, double[]&gt; branchMap = new HashMap&lt;&gt;();</span>
+
+<span class="nc bnc" id="L312" title="All 2 branches missed.">        for (DashboardData.PurchaseData purchase : filteredPurchases) {</span>
+<span class="nc" id="L313">            double[] values = branchMap.getOrDefault(purchase.getBranch(), new double[3]);</span>
+<span class="nc" id="L314">            values[1] += purchase.getAmount();</span>
+<span class="nc" id="L315">            branchMap.put(purchase.getBranch(), values);</span>
+        }
+
+<span class="nc bnc" id="L318" title="All 2 branches missed.">        for (DashboardData.SalesData sale : filteredSales) {</span>
+<span class="nc" id="L319">            double[] values = branchMap.getOrDefault(sale.getBranch(), new double[3]);</span>
+<span class="nc" id="L320">            values[0] += sale.getAmount();</span>
+<span class="nc" id="L321">            values[2] += sale.getCost();</span>
+<span class="nc" id="L322">            branchMap.put(sale.getBranch(), values);</span>
+        }
+
+<span class="nc" id="L325">        return branchMap.entrySet().stream()</span>
+<span class="nc" id="L326">                .map(entry -&gt; {</span>
+<span class="nc" id="L327">                    DashboardData.BranchData data = new DashboardData.BranchData();</span>
+<span class="nc" id="L328">                    data.setCode(entry.getKey());</span>
+<span class="nc" id="L329">                    data.setName(resolveBranchName(entry.getKey(), uniqueKey));</span>
+<span class="nc" id="L330">                    data.setSales(entry.getValue()[0]);</span>
+<span class="nc" id="L331">                    data.setPurchases(entry.getValue()[1]);</span>
+<span class="nc" id="L332">                    data.setProfit(entry.getValue()[0] - entry.getValue()[2]);</span>
+<span class="nc" id="L333">                    return data;</span>
+                })
+<span class="nc" id="L335">                .sorted(Comparator.comparing(DashboardData.BranchData::getSales).reversed())</span>
+<span class="nc" id="L336">                .collect(Collectors.toList());</span>
+    }
+
+    private List&lt;DashboardData.RecentActivity&gt; calculateRecentActivity(
+            List&lt;PurchaseHistoryDTO&gt; purchaseHistory,
+            List&lt;BillingRecord&gt; billingRecords,
+            List&lt;Customer&gt; customers
+    ) {
+<span class="nc" id="L344">        LocalDateTime cutoff = LocalDateTime.now().minusHours(24);</span>
+<span class="nc" id="L345">        List&lt;DashboardData.RecentActivity&gt; activities = new ArrayList&lt;&gt;();</span>
+
+<span class="nc" id="L347">        long recentPurchases = purchaseHistory.stream()</span>
+<span class="nc bnc" id="L348" title="All 4 branches missed.">                .filter(item -&gt; item.getPurchaseDate() != null &amp;&amp; !item.getPurchaseDate().atStartOfDay().isBefore(cutoff))</span>
+<span class="nc" id="L349">                .count();</span>
+
+<span class="nc bnc" id="L351" title="All 2 branches missed.">        if (recentPurchases &gt; 0) {</span>
+<span class="nc" id="L352">            activities.add(buildRecentActivity(</span>
+<span class="nc" id="L353">                    &quot;purchase&quot;,</span>
+<span class="nc" id="L354">                    (int) recentPurchases,</span>
+<span class="nc" id="L355">                    &quot;Purchase Orders&quot;,</span>
+<span class="nc bnc" id="L356" title="All 2 branches missed.">                    recentPurchases + &quot; new purchase&quot; + (recentPurchases &gt; 1 ? &quot;s&quot; : &quot;&quot;) + &quot; in last 24 hours&quot;,</span>
+<span class="nc" id="L357">                    &quot;package&quot;,</span>
+<span class="nc" id="L358">                    &quot;green&quot;,</span>
+<span class="nc" id="L359">                    latestPurchaseTime(purchaseHistory)</span>
+            ));
+        }
+
+<span class="nc" id="L363">        long recentSales = billingRecords.stream()</span>
+<span class="nc bnc" id="L364" title="All 4 branches missed.">                .filter(record -&gt; record.getCreatedAt() != null &amp;&amp; !record.getCreatedAt().isBefore(cutoff))</span>
+<span class="nc" id="L365">                .count();</span>
+
+<span class="nc bnc" id="L367" title="All 2 branches missed.">        if (recentSales &gt; 0) {</span>
+<span class="nc" id="L368">            activities.add(buildRecentActivity(</span>
+<span class="nc" id="L369">                    &quot;sale&quot;,</span>
+<span class="nc" id="L370">                    (int) recentSales,</span>
+<span class="nc" id="L371">                    &quot;Invoices Created&quot;,</span>
+<span class="nc bnc" id="L372" title="All 2 branches missed.">                    recentSales + &quot; new invoice&quot; + (recentSales &gt; 1 ? &quot;s&quot; : &quot;&quot;) + &quot; in last 24 hours&quot;,</span>
+<span class="nc" id="L373">                    &quot;receipt&quot;,</span>
+<span class="nc" id="L374">                    &quot;blue&quot;,</span>
+<span class="nc" id="L375">                    billingRecords.stream()</span>
+<span class="nc" id="L376">                            .map(BillingRecord::getCreatedAt)</span>
+<span class="nc bnc" id="L377" title="All 2 branches missed.">                            .filter(value -&gt; value != null)</span>
+<span class="nc" id="L378">                            .max(LocalDateTime::compareTo)</span>
+<span class="nc" id="L379">                            .orElse(null)</span>
+            ));
+        }
+
+<span class="nc" id="L383">        long recentCustomers = customers.stream()</span>
+<span class="nc bnc" id="L384" title="All 4 branches missed.">                .filter(customer -&gt; customer.getCreatedAt() != null &amp;&amp; !customer.getCreatedAt().isBefore(cutoff))</span>
+<span class="nc" id="L385">                .count();</span>
+
+<span class="nc bnc" id="L387" title="All 2 branches missed.">        if (recentCustomers &gt; 0) {</span>
+<span class="nc" id="L388">            activities.add(buildRecentActivity(</span>
+<span class="nc" id="L389">                    &quot;customer&quot;,</span>
+<span class="nc" id="L390">                    (int) recentCustomers,</span>
+<span class="nc" id="L391">                    &quot;Customers Registered&quot;,</span>
+<span class="nc bnc" id="L392" title="All 2 branches missed.">                    recentCustomers + &quot; new customer&quot; + (recentCustomers &gt; 1 ? &quot;s&quot; : &quot;&quot;) + &quot; in last 24 hours&quot;,</span>
+<span class="nc" id="L393">                    &quot;user&quot;,</span>
+<span class="nc" id="L394">                    &quot;purple&quot;,</span>
+<span class="nc" id="L395">                    customers.stream()</span>
+<span class="nc" id="L396">                            .map(Customer::getCreatedAt)</span>
+<span class="nc bnc" id="L397" title="All 2 branches missed.">                            .filter(value -&gt; value != null)</span>
+<span class="nc" id="L398">                            .max(LocalDateTime::compareTo)</span>
+<span class="nc" id="L399">                            .orElse(null)</span>
+            ));
+        }
+
+<span class="nc bnc" id="L403" title="All 2 branches missed.">        if (activities.isEmpty()) {</span>
+<span class="nc" id="L404">            activities.add(buildRecentActivity(</span>
+<span class="nc" id="L405">                    &quot;info&quot;,</span>
+<span class="nc" id="L406">                    0,</span>
+<span class="nc" id="L407">                    &quot;No Recent Activity&quot;,</span>
+<span class="nc" id="L408">                    &quot;No new records in the last 24 hours&quot;,</span>
+<span class="nc" id="L409">                    &quot;info&quot;,</span>
+<span class="nc" id="L410">                    &quot;gray&quot;,</span>
+<span class="nc" id="L411">                    null</span>
+            ));
+        }
+
+<span class="nc" id="L415">        return activities;</span>
+    }
+
+    private LocalDateTime latestPurchaseTime(List&lt;PurchaseHistoryDTO&gt; purchaseHistory) {
+<span class="nc" id="L419">        return purchaseHistory.stream()</span>
+<span class="nc" id="L420">                .map(PurchaseHistoryDTO::getPurchaseDate)</span>
+<span class="nc bnc" id="L421" title="All 2 branches missed.">                .filter(value -&gt; value != null)</span>
+<span class="nc" id="L422">                .map(LocalDate::atStartOfDay)</span>
+<span class="nc" id="L423">                .max(LocalDateTime::compareTo)</span>
+<span class="nc" id="L424">                .orElse(null);</span>
+    }
+
+    private DashboardData.RecentActivity buildRecentActivity(
+            String type,
+            int count,
+            String title,
+            String description,
+            String icon,
+            String color,
+            LocalDateTime latestAt
+    ) {
+<span class="nc" id="L436">        DashboardData.RecentActivity activity = new DashboardData.RecentActivity();</span>
+<span class="nc" id="L437">        activity.setType(type);</span>
+<span class="nc" id="L438">        activity.setCount(count);</span>
+<span class="nc" id="L439">        activity.setTitle(title);</span>
+<span class="nc" id="L440">        activity.setDescription(description);</span>
+<span class="nc" id="L441">        activity.setIcon(icon);</span>
+<span class="nc" id="L442">        activity.setColor(color);</span>
+<span class="nc" id="L443">        activity.setLastActivity(formatRelativeTime(latestAt));</span>
+<span class="nc" id="L444">        return activity;</span>
+    }
+
+    private String formatRelativeTime(LocalDateTime value) {
+<span class="nc bnc" id="L448" title="All 2 branches missed.">        if (value == null) {</span>
+<span class="nc" id="L449">            return &quot;No activity&quot;;</span>
+        }
+
+<span class="nc" id="L452">        Duration duration = Duration.between(value, LocalDateTime.now());</span>
+<span class="nc" id="L453">        long hours = Math.max(0, duration.toHours());</span>
+<span class="nc bnc" id="L454" title="All 2 branches missed.">        if (hours &lt; 1) {</span>
+<span class="nc" id="L455">            long minutes = Math.max(1, duration.toMinutes());</span>
+<span class="nc" id="L456">            return minutes + &quot;m ago&quot;;</span>
+        }
+<span class="nc bnc" id="L458" title="All 2 branches missed.">        if (hours &lt; 24) {</span>
+<span class="nc" id="L459">            return hours + &quot;h ago&quot;;</span>
+        }
+<span class="nc" id="L461">        long days = Math.max(1, duration.toDays());</span>
+<span class="nc" id="L462">        return days + &quot;d ago&quot;;</span>
+    }
+
+    private List&lt;DashboardData.PurchaseData&gt; filterPurchasesByTime(List&lt;DashboardData.PurchaseData&gt; data, String timeFilter, int year) {
+<span class="nc" id="L466">        return data.stream()</span>
+<span class="nc" id="L467">                .filter(item -&gt; matchesTimeFilter(item.getDate(), timeFilter, year))</span>
+<span class="nc" id="L468">                .collect(Collectors.toList());</span>
+    }
+
+    private List&lt;DashboardData.SalesData&gt; filterSalesByTime(List&lt;DashboardData.SalesData&gt; data, String timeFilter, int year) {
+<span class="nc" id="L472">        return data.stream()</span>
+<span class="nc" id="L473">                .filter(item -&gt; matchesTimeFilter(item.getDate(), timeFilter, year))</span>
+<span class="nc" id="L474">                .collect(Collectors.toList());</span>
+    }
+
+    private boolean matchesTimeFilter(String dateValue, String timeFilter, int year) {
+<span class="nc" id="L478">        LocalDate parsedDate = parseDate(dateValue);</span>
+<span class="nc bnc" id="L479" title="All 4 branches missed.">        if (parsedDate == null || parsedDate.getYear() != year) {</span>
+<span class="nc" id="L480">            return false;</span>
+        }
+
+<span class="nc bnc" id="L483" title="All 2 branches missed.">        String normalizedFilter = timeFilter == null ? &quot;yearly&quot; : timeFilter.trim().toLowerCase(Locale.ROOT);</span>
+<span class="nc" id="L484">        LocalDate today = LocalDate.now();</span>
+
+<span class="nc bnc" id="L486" title="All 3 branches missed.">        switch (normalizedFilter) {</span>
+            case &quot;daily&quot;:
+                // If it's a different year, don't show daily unless we specifically want a date selector
+                // For now, allow daily for current year's today
+<span class="nc" id="L490">                return parsedDate.equals(today);</span>
+            case &quot;monthly&quot;:
+                // For monthly view in the dashboard, we usually want to show everything for that year
+                // but allow specific filtering if needed. 
+                // Fix: If we are in the selected year, only show up to the current month? 
+                // No, a year view should show the whole year.
+                // Reducing strictness to show data for the selected year regardless of current month.
+<span class="nc" id="L497">                return true; </span>
+            case &quot;yearly&quot;:
+            default:
+<span class="nc" id="L500">                return true;</span>
+        }
+    }
+
+    private LocalDate parseDate(String dateValue) {
+<span class="nc bnc" id="L505" title="All 4 branches missed.">        if (dateValue == null || dateValue.isBlank()) {</span>
+<span class="nc" id="L506">            return null;</span>
+        }
+
+        try {
+<span class="nc" id="L510">            return LocalDate.parse(dateValue);</span>
+<span class="nc" id="L511">        } catch (Exception ignored) {</span>
+<span class="nc" id="L512">            return null;</span>
+        }
+    }
+
+    private String normalizeCategory(String rawCategory) {
+<span class="nc bnc" id="L517" title="All 4 branches missed.">        if (rawCategory == null || rawCategory.isBlank()) {</span>
+<span class="nc" id="L518">            return &quot;Other&quot;;</span>
+        }
+
+<span class="nc bnc" id="L521" title="All 9 branches missed.">        switch (rawCategory.trim().toUpperCase(Locale.ROOT)) {</span>
+            case &quot;SPECTACLES&quot;:
+<span class="nc" id="L523">                return &quot;Spectacles&quot;;</span>
+            case &quot;SUNGLASSES&quot;:
+<span class="nc" id="L525">                return &quot;Sunglasses&quot;;</span>
+            case &quot;LENS&quot;:
+<span class="nc" id="L527">                return &quot;Lens&quot;;</span>
+            case &quot;CONTACT_LENSES&quot;:
+<span class="nc" id="L529">                return &quot;Contact Lenses&quot;;</span>
+            case &quot;FRAMES&quot;:
+<span class="nc" id="L531">                return &quot;Frames&quot;;</span>
+            case &quot;SOLUTIONS&quot;:
+<span class="nc" id="L533">                return &quot;Solutions&quot;;</span>
+            case &quot;NON_CHARGEABLE&quot;:
+<span class="nc" id="L535">                return &quot;Non-Chargeable&quot;;</span>
+            case &quot;OTHER&quot;:
+<span class="nc" id="L537">                return &quot;Other&quot;;</span>
+            default:
+<span class="nc" id="L539">                return rawCategory;</span>
+        }
+    }
+
+    private String normalizeBranchCode(String branch) {
+<span class="nc bnc" id="L544" title="All 4 branches missed.">        if (branch == null || branch.isBlank()) {</span>
+<span class="nc" id="L545">            return &quot;Unknown&quot;;</span>
+        }
+<span class="nc" id="L547">        return branch.trim().toUpperCase(Locale.ROOT);</span>
+    }
+
+    private String resolveBranchName(String branchCode, String uniqueKey) {
+<span class="nc" id="L551">        String normalized = normalizeBranchCode(branchCode);</span>
+<span class="nc bnc" id="L552" title="All 2 branches missed.">        if (normalized.equals(&quot;UNKNOWN&quot;)) {</span>
+<span class="nc" id="L553">            return branchCode;</span>
+        }
+<span class="nc" id="L555">        return branchRepository.findByCodeAndUniqueKey(normalized, uniqueKey)</span>
+<span class="nc" id="L556">                .map(Branch::getName)</span>
+<span class="nc" id="L557">                .orElse(branchCode);</span>
+    }
+
+    private double toDouble(BigDecimal value) {
+<span class="nc bnc" id="L561" title="All 2 branches missed.">        return value == null ? 0.0 : value.doubleValue();</span>
+    }
+
+    private double roundOneDecimal(double value) {
+<span class="nc" id="L565">        return Math.round(value * 10.0) / 10.0;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

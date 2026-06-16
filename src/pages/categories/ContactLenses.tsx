@@ -1,8 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import Breadcrumbs from '../../components/Breadcrumbs';
-import authService from '../../services/authService';
-import shopService from '../../services/shopService';
 
 type Lens = {
   id: number;
@@ -36,43 +33,6 @@ const ContactLensesPage: React.FC = () => {
   const [price, setPrice] = useState<{ min: number; max: number }>({ min: 0, max: 5000 });
   const [sortBy, setSortBy] = useState<'price-asc' | 'price-desc' | 'best' | 'newest'>('newest');
   const [prescription, setPrescription] = useState<Record<number, number>>({});
-  const [addedItems, setAddedItems] = useState<Record<number, boolean>>({});
-  const navigate = useNavigate();
-
-  const handleAction = (e: React.MouseEvent, p: Lens, action: 'cart' | 'buy') => {
-    if (!authService.isAuthenticated()) {
-      e.preventDefault();
-      navigate('/customer/login?redirect=' + encodeURIComponent(window.location.pathname));
-      return;
-    }
-
-    // Map dummy product to ShopProduct format
-    const shopProduct: any = {
-      id: `LENS-${p.id}`,
-      productCode: `LENS-${p.id}`,
-      name: p.name,
-      category: 'contact-lenses',
-      categoryLabel: 'Contact Lenses',
-      price: p.price,
-      gst: Math.round(p.price * 0.18),
-      stock: p.inStock ? 10 : 0,
-      image: p.image,
-      brand: p.brand
-    };
-
-    const power = prescription[p.id];
-
-    if (action === 'cart') {
-      shopService.addToCart(shopProduct, 1, power?.toString());
-      setAddedItems(prev => ({ ...prev, [p.id]: true }));
-      setTimeout(() => {
-        setAddedItems(prev => ({ ...prev, [p.id]: false }));
-      }, 2000);
-    } else {
-      shopService.buyNow(shopProduct, 1, power?.toString());
-      navigate('/checkout');
-    }
-  };
 
   useEffect(() => {
     document.title = 'Contact Lenses | Nayan Eye Care';
@@ -234,26 +194,8 @@ const ContactLensesPage: React.FC = () => {
                   </select>
                 </div>
                 <div className="mt-4 flex gap-2">
-                  <button 
-                    onClick={(e) => handleAction(e, p, 'cart')}
-                    disabled={!p.inStock} 
-                    className={`flex-1 py-2 rounded-lg font-medium transition-all ${
-                      p.inStock 
-                        ? addedItems[p.id]
-                          ? 'bg-green-600 text-white'
-                          : 'bg-blue-600 text-white hover:bg-blue-700' 
-                        : 'bg-gray-200 text-gray-500'
-                    }`}
-                  >
-                    {addedItems[p.id] ? 'Added!' : 'Add to Cart'}
-                  </button>
-                  <button 
-                    onClick={(e) => handleAction(e, p, 'buy')}
-                    disabled={!p.inStock || prescription[p.id]===undefined} 
-                    className={`px-4 py-2 rounded-lg font-medium transition-all ${(p.inStock && prescription[p.id]!==undefined) ? 'bg-orange-500 text-white hover:bg-orange-600' : 'bg-gray-200 text-gray-500'}`}
-                  >
-                    Buy Now
-                  </button>
+                  <button disabled={!p.inStock} className={`flex-1 py-2 rounded-lg font-medium ${p.inStock ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-gray-200 text-gray-500'}`}>Add to Cart</button>
+                  <button disabled={!p.inStock || prescription[p.id]===undefined} className={`px-4 py-2 rounded-lg font-medium ${(p.inStock && prescription[p.id]!==undefined) ? 'bg-orange-500 text-white hover:bg-orange-600' : 'bg-gray-200 text-gray-500'}`}>Buy Now</button>
                 </div>
               </div>
             </div>

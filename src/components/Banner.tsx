@@ -14,7 +14,7 @@ const Banner = () => {
       image: "https://images.pexels.com/photos/947885/pexels-photo-947885.jpeg?auto=compress&cs=tinysrgb&w=1200&h=600&fit=crop",
       cta: "Shop Spectacles",
       to: "/spectacles",
-
+      offer: "40% OFF"
     },
     {
       id: 2,
@@ -24,7 +24,7 @@ const Banner = () => {
       image: "https://images.pexels.com/photos/701877/pexels-photo-701877.jpeg?auto=compress&cs=tinysrgb&w=1200&h=600&fit=crop",
       cta: "Shop Sunglasses",
       to: "/sunglasses",
-
+      offer: "Buy 1 Get 1"
     },
     {
       id: 3,
@@ -34,7 +34,7 @@ const Banner = () => {
       image: "https://images.pexels.com/photos/5752330/pexels-photo-5752330.jpeg?auto=compress&cs=tinysrgb&w=1200&h=600&fit=crop",
       cta: "Shop Lenses",
       to: "/contact-lenses",
-
+      offer: "Free Delivery"
     }
   ];
 
@@ -73,7 +73,9 @@ const Banner = () => {
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="container mx-auto px-4 text-center text-white">
                 <div className="max-w-4xl mx-auto">
-
+                  <div className="inline-block bg-orange-500 text-white px-4 py-2 rounded-full text-sm font-bold mb-4">
+                    {slide.offer}
+                  </div>
                   <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-4 leading-tight">
                     {slide.title}
                   </h1>

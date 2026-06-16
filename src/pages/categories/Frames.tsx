@@ -1,8 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import Breadcrumbs from '../../components/Breadcrumbs';
-import authService from '../../services/authService';
-import shopService from '../../services/shopService';
 
 type Frame = {
   id: number;
@@ -35,41 +32,6 @@ const FramesPage: React.FC = () => {
   const [brands, setBrands] = useState<string[]>([]);
   const [price, setPrice] = useState<{ min: number; max: number }>({ min: 0, max: 20000 });
   const [sortBy, setSortBy] = useState<'price-asc' | 'price-desc' | 'best' | 'newest'>('newest');
-  const [addedItems, setAddedItems] = useState<Record<number, boolean>>({});
-  const navigate = useNavigate();
-
-  const handleAction = (e: React.MouseEvent, p: Frame, action: 'cart' | 'buy') => {
-    if (!authService.isAuthenticated()) {
-      e.preventDefault();
-      navigate('/customer/login?redirect=' + encodeURIComponent(window.location.pathname));
-      return;
-    }
-
-    // Map dummy product to ShopProduct format
-    const shopProduct: any = {
-      id: `FRAME-${p.id}`,
-      productCode: `FRAME-${p.id}`,
-      name: p.name,
-      category: 'frames',
-      categoryLabel: 'Frames',
-      price: p.price,
-      gst: Math.round(p.price * 0.18),
-      stock: p.inStock ? 10 : 0,
-      image: p.image,
-      brand: p.brand
-    };
-
-    if (action === 'cart') {
-      shopService.addToCart(shopProduct, 1);
-      setAddedItems(prev => ({ ...prev, [p.id]: true }));
-      setTimeout(() => {
-        setAddedItems(prev => ({ ...prev, [p.id]: false }));
-      }, 2000);
-    } else {
-      shopService.buyNow(shopProduct, 1);
-      navigate('/checkout');
-    }
-  };
 
   useEffect(() => {
     document.title = 'Frames | Nayan Eye Care';
@@ -225,26 +187,8 @@ const FramesPage: React.FC = () => {
                   )}
                 </div>
                 <div className="mt-4 flex gap-2">
-                  <button 
-                    onClick={(e) => handleAction(e, p, 'cart')}
-                    disabled={!p.inStock} 
-                    className={`flex-1 py-2 rounded-lg font-medium transition-all ${
-                      p.inStock 
-                        ? addedItems[p.id]
-                          ? 'bg-green-600 text-white'
-                          : 'bg-blue-600 text-white hover:bg-blue-700' 
-                        : 'bg-gray-200 text-gray-500'
-                    }`}
-                  >
-                    {addedItems[p.id] ? 'Added!' : 'Add to Cart'}
-                  </button>
-                  <button 
-                    onClick={(e) => handleAction(e, p, 'buy')}
-                    disabled={!p.inStock} 
-                    className={`px-4 py-2 rounded-lg font-medium transition-all ${p.inStock ? 'bg-orange-500 text-white hover:bg-orange-600' : 'bg-gray-200 text-gray-500'}`}
-                  >
-                    Buy Now
-                  </button>
+                  <button disabled={!p.inStock} className={`flex-1 py-2 rounded-lg font-medium ${p.inStock ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-gray-200 text-gray-500'}`}>Add to Cart</button>
+                  <button disabled={!p.inStock} className={`px-4 py-2 rounded-lg font-medium ${p.inStock ? 'bg-orange-500 text-white hover:bg-orange-600' : 'bg-gray-200 text-gray-500'}`}>Buy Now</button>
                 </div>
               </div>
             </div>

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CorrelationIdFilter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.config</a> &gt; <span class="el_source">CorrelationIdFilter.java</span></div><h1>CorrelationIdFilter.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.config;
+
+import com.nayaneyecare.util.Constants;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.MDC;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import java.io.IOException;
+import java.util.UUID;
+
+/**
+ * Filter that ensures every request has a correlation ID for distributed tracing.
+ * If the client sends X-Correlation-ID header, it's reused; otherwise a new UUID is generated.
+ * The ID is added to MDC for structured logging and returned in the response header.
+ */
+@Component
+@Order(Ordered.HIGHEST_PRECEDENCE)
+<span class="fc" id="L24">public class CorrelationIdFilter extends OncePerRequestFilter {</span>
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
+                                    FilterChain filterChain) throws ServletException, IOException {
+<span class="fc" id="L29">        String correlationId = request.getHeader(Constants.HEADER_CORRELATION_ID);</span>
+<span class="pc bpc" id="L30" title="3 of 4 branches missed.">        if (correlationId == null || correlationId.isBlank()) {</span>
+<span class="fc" id="L31">            correlationId = UUID.randomUUID().toString();</span>
+        }
+
+        // Add to MDC for all log statements in this request
+<span class="fc" id="L35">        MDC.put(Constants.MDC_CORRELATION_ID, correlationId);</span>
+
+        // Add to response header so clients can correlate
+<span class="fc" id="L38">        response.setHeader(Constants.HEADER_CORRELATION_ID, correlationId);</span>
+
+        try {
+<span class="fc" id="L41">            filterChain.doFilter(request, response);</span>
+<span class="fc" id="L42">        } finally {</span>
+<span class="fc" id="L43">            MDC.remove(Constants.MDC_CORRELATION_ID);</span>
+        }
+<span class="fc" id="L45">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

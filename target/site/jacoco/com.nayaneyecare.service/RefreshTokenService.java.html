@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RefreshTokenService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.service</a> &gt; <span class="el_source">RefreshTokenService.java</span></div><h1>RefreshTokenService.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.service;
+
+import com.nayaneyecare.entity.RefreshToken;
+import com.nayaneyecare.repository.RefreshTokenRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * PHASE 2: Service for creating, validating, rotating, and revoking refresh tokens.
+ *
+ * Token Rotation: every time a refresh token is used to obtain a new access token,
+ * the old refresh token is immediately revoked and a brand-new one is issued.
+ * This limits the damage window if a token is ever stolen.
+ */
+@Service
+<span class="fc" id="L24">public class RefreshTokenService {</span>
+
+<span class="fc" id="L26">    private static final Logger log = LoggerFactory.getLogger(RefreshTokenService.class);</span>
+
+    @Autowired
+    private RefreshTokenRepository refreshTokenRepository;
+
+    /**
+     * Refresh token lifetime in milliseconds from application.properties.
+     * Default: 7 days = 604800000 ms
+     */
+    @Value(&quot;${app.jwt.refresh-expiration:604800000}&quot;)
+    private long refreshTokenDurationMs;
+
+    // -------------------------------------------------------------------------
+    // Public API
+    // -------------------------------------------------------------------------
+
+    /**
+     * Create and persist a new refresh token for the given user.
+     * Called on login and after token rotation.
+     */
+    @Transactional
+    public RefreshToken createRefreshToken(String userEmail, String userType) {
+<span class="fc" id="L48">        RefreshToken token = new RefreshToken(</span>
+<span class="fc" id="L49">                UUID.randomUUID().toString(),</span>
+<span class="fc" id="L50">                userEmail,</span>
+<span class="fc" id="L51">                userType,</span>
+<span class="fc" id="L52">                Instant.now().plusMillis(refreshTokenDurationMs)</span>
+        );
+<span class="fc" id="L54">        RefreshToken saved = refreshTokenRepository.save(token);</span>
+<span class="fc" id="L55">        log.info(&quot;Refresh token issued for: {} ({})&quot;, userEmail, userType);</span>
+<span class="fc" id="L56">        return saved;</span>
+    }
+
+    /**
+     * Validate a refresh token string.
+     * Returns the entity if valid, throws an exception if expired or revoked.
+     */
+    public RefreshToken validateRefreshToken(String tokenString) {
+<span class="fc" id="L64">        RefreshToken token = refreshTokenRepository.findByToken(tokenString)</span>
+<span class="fc" id="L65">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Invalid refresh token&quot;));</span>
+
+<span class="fc bfc" id="L67" title="All 2 branches covered.">        if (token.isRevoked()) {</span>
+<span class="fc" id="L68">            log.warn(&quot;Attempted use of revoked refresh token for user: {}&quot;, token.getUserEmail());</span>
+<span class="fc" id="L69">            throw new IllegalArgumentException(&quot;Refresh token has been revoked&quot;);</span>
+        }
+
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        if (token.isExpired()) {</span>
+<span class="fc" id="L73">            log.warn(&quot;Attempted use of expired refresh token for user: {}&quot;, token.getUserEmail());</span>
+<span class="fc" id="L74">            refreshTokenRepository.delete(token);</span>
+<span class="fc" id="L75">            throw new IllegalArgumentException(&quot;Refresh token has expired. Please log in again.&quot;);</span>
+        }
+
+<span class="fc" id="L78">        return token;</span>
+    }
+
+    /**
+     * Token Rotation: revoke the old token and issue a fresh one.
+     * This is called by the /refresh endpoint on every use.
+     */
+    @Transactional
+    public RefreshToken rotateRefreshToken(RefreshToken oldToken) {
+        // Revoke the old token
+<span class="fc" id="L88">        oldToken.setRevoked(true);</span>
+<span class="fc" id="L89">        refreshTokenRepository.save(oldToken);</span>
+<span class="fc" id="L90">        log.info(&quot;Refresh token rotated for user: {}&quot;, oldToken.getUserEmail());</span>
+
+        // Issue a new token
+<span class="fc" id="L93">        return createRefreshToken(oldToken.getUserEmail(), oldToken.getUserType());</span>
+    }
+
+    /**
+     * Logout: explicitly revoke all refresh tokens for the user.
+     */
+    @Transactional
+    public void revokeAllUserTokens(String userEmail) {
+<span class="fc" id="L101">        int count = refreshTokenRepository.revokeAllByUserEmail(userEmail);</span>
+<span class="fc" id="L102">        log.info(&quot;Revoked {} refresh token(s) for user: {}&quot;, count, userEmail);</span>
+<span class="fc" id="L103">    }</span>
+
+    /**
+     * Find a refresh token by its raw string value.
+     */
+    public Optional&lt;RefreshToken&gt; findByToken(String token) {
+<span class="nc" id="L109">        return refreshTokenRepository.findByToken(token);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

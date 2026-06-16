@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuditLogService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.service</a> &gt; <span class="el_source">AuditLogService.java</span></div><h1>AuditLogService.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.service;
+
+import com.nayaneyecare.entity.AuditLog;
+import com.nayaneyecare.repository.AuditLogRepository;
+import jakarta.annotation.PostConstruct;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * PHASE 3: Tamper-Evident Audit Log Service.
+ *
+ * Implements a cryptographically secure hash chain. Each log entry's hash
+ * incorporates the hash of the previous entry. If a malicious actor alters
+ * a past database record, the hash chain validation will fail.
+ */
+@Service
+<span class="fc" id="L28">public class AuditLogService {</span>
+
+<span class="fc" id="L30">    private static final Logger log = LoggerFactory.getLogger(AuditLogService.class);</span>
+<span class="fc" id="L31">    private static final String GENESIS_HASH = &quot;0000000000000000000000000000000000000000000000000000000000000000&quot;;</span>
+
+    @Autowired
+    private AuditLogRepository auditLogRepository;
+
+    /**
+     * Auto-verify the integrity of the audit log chain on server startup.
+     * Logs a SEVERE alert if tampering is detected.
+     */
+    @PostConstruct
+    public void verifyChainOnStartup() {
+<span class="fc" id="L42">        log.info(&quot;Starting automated Audit Log Hash Chain verification...&quot;);</span>
+<span class="fc" id="L43">        boolean isValid = verifyAuditChain();</span>
+<span class="pc bpc" id="L44" title="1 of 2 branches missed.">        if (isValid) {</span>
+<span class="fc" id="L45">            log.info(&quot;✅ Audit Log Hash Chain is INTACT and secure.&quot;);</span>
+<span class="fc" id="L46">        } else {</span>
+<span class="nc" id="L47">            log.error(&quot;🚨 CRITICAL SECURITY ALERT: Audit Log Hash Chain verification FAILED. &quot; +</span>
+                      &quot;Database tampering detected!&quot;);
+        }
+<span class="fc" id="L50">    }</span>
+
+    /**
+     * Write a new event to the tamper-evident audit log.
+     * Transaction isolation is SERIALIZABLE to prevent race conditions
+     * from breaking the hash chain if two events happen at the exact same millisecond.
+     */
+    @Transactional(isolation = Isolation.SERIALIZABLE)
+    public void logEvent(String userEmail, String action, String details) {
+<span class="fc" id="L59">        String previousHash = getLatestHash();</span>
+<span class="fc" id="L60">        Instant timestamp = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);</span>
+
+<span class="fc" id="L62">        String dataToHash = buildDataString(userEmail, action, timestamp, previousHash);</span>
+<span class="fc" id="L63">        String currentHash = computeSha256(dataToHash);</span>
+
+<span class="fc" id="L65">        AuditLog auditLog = new AuditLog(userEmail, action, details, previousHash, currentHash);</span>
+<span class="fc" id="L66">        auditLog.setTimestamp(timestamp); // Ensure exact match</span>
+        
+<span class="fc" id="L68">        auditLogRepository.save(auditLog);</span>
+<span class="fc" id="L69">        log.debug(&quot;Audit event recorded: {} - {}&quot;, userEmail, action);</span>
+<span class="fc" id="L70">    }</span>
+
+    /**
+     * Verifies the entire hash chain from the first record to the last.
+     * Returns true if intact, false if tampering is detected.
+     */
+    public boolean verifyAuditChain() {
+<span class="fc" id="L77">        List&lt;AuditLog&gt; allLogs = auditLogRepository.findAllOrdered();</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">        if (allLogs.isEmpty()) {</span>
+<span class="fc" id="L79">            return true; // Empty chain is valid</span>
+        }
+
+<span class="fc" id="L82">        String expectedPreviousHash = GENESIS_HASH;</span>
+
+<span class="pc bpc" id="L84" title="1 of 2 branches missed.">        for (AuditLog entry : allLogs) {</span>
+            // 1. Check if the previousHash pointer matches what we expect
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">            if (!expectedPreviousHash.equals(entry.getPreviousHash())) {</span>
+<span class="nc" id="L87">                log.error(&quot;Hash chain broken at ID {}: expected previousHash {}, found {}&quot;, </span>
+<span class="nc" id="L88">                          entry.getId(), expectedPreviousHash, entry.getPreviousHash());</span>
+<span class="nc" id="L89">                return false;</span>
+            }
+
+            // 2. Recompute the current hash to ensure data wasn't altered
+<span class="fc" id="L93">            String dataToHash = buildDataString(</span>
+<span class="fc" id="L94">                    entry.getUserEmail(), </span>
+<span class="fc" id="L95">                    entry.getAction(), </span>
+<span class="fc" id="L96">                    entry.getTimestamp(), </span>
+<span class="fc" id="L97">                    entry.getPreviousHash()</span>
+            );
+<span class="fc" id="L99">            String recomputedHash = computeSha256(dataToHash);</span>
+
+<span class="pc bpc" id="L101" title="1 of 2 branches missed.">            if (!recomputedHash.equals(entry.getCurrentHash())) {</span>
+<span class="fc" id="L102">                log.error(&quot;Data tampering detected at ID {}: recomputed hash {} does not match stored hash {}&quot;, </span>
+<span class="fc" id="L103">                          entry.getId(), recomputedHash, entry.getCurrentHash());</span>
+<span class="fc" id="L104">                return false;</span>
+            }
+
+            // Move the pointer forward
+<span class="nc" id="L108">            expectedPreviousHash = entry.getCurrentHash();</span>
+        }
+
+<span class="nc" id="L111">        return true;</span>
+    }
+
+    // ---- Helper Methods ----
+
+    private String getLatestHash() {
+<span class="fc" id="L117">        Optional&lt;AuditLog&gt; latest = auditLogRepository.findLatestEntry();</span>
+<span class="fc" id="L118">        return latest.map(AuditLog::getCurrentHash).orElse(GENESIS_HASH);</span>
+    }
+
+    private String buildDataString(String email, String action, Instant timestamp, String previousHash) {
+<span class="fc" id="L122">        return String.join(&quot;|&quot;, </span>
+<span class="pc bpc" id="L123" title="1 of 2 branches missed.">                email != null ? email : &quot;SYSTEM&quot;, </span>
+<span class="fc" id="L124">                action, </span>
+<span class="fc" id="L125">                timestamp.toString(), </span>
+<span class="fc" id="L126">                previousHash</span>
+        );
+    }
+
+    private String computeSha256(String data) {
+        try {
+<span class="fc" id="L132">            MessageDigest digest = MessageDigest.getInstance(&quot;SHA-256&quot;);</span>
+<span class="fc" id="L133">            byte[] hashBytes = digest.digest(data.getBytes(StandardCharsets.UTF_8));</span>
+<span class="fc" id="L134">            return bytesToHex(hashBytes);</span>
+<span class="nc" id="L135">        } catch (NoSuchAlgorithmException e) {</span>
+<span class="nc" id="L136">            throw new RuntimeException(&quot;SHA-256 algorithm not available&quot;, e);</span>
+        }
+    }
+
+    private String bytesToHex(byte[] bytes) {
+<span class="fc" id="L141">        StringBuilder hexString = new StringBuilder(2 * bytes.length);</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">        for (byte b : bytes) {</span>
+<span class="fc" id="L143">            String hex = Integer.toHexString(0xff &amp; b);</span>
+<span class="fc bfc" id="L144" title="All 2 branches covered.">            if (hex.length() == 1) {</span>
+<span class="fc" id="L145">                hexString.append('0');</span>
+            }
+<span class="fc" id="L147">            hexString.append(hex);</span>
+        }
+<span class="fc" id="L149">        return hexString.toString();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

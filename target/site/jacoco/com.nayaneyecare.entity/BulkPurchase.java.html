@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BulkPurchase.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.entity</a> &gt; <span class="el_source">BulkPurchase.java</span></div><h1>BulkPurchase.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.entity;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
+@Entity
+@Table(name = &quot;bulk_purchases&quot;)
+public class BulkPurchase {
+    
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    
+    @NotBlank
+    @Column(name = &quot;purchase_bill_no&quot;, unique = true)
+    private String purchaseBillNo;
+    
+    @NotNull
+    @Column(name = &quot;purchase_date&quot;)
+    private LocalDate purchaseDate;
+    
+    @NotBlank
+    @Column(name = &quot;branch&quot;)
+    private String branch;
+    
+    @NotBlank
+    @Column(name = &quot;supplier_name&quot;)
+    private String supplierName;
+    
+    @NotBlank
+    @Column(name = &quot;supplier_address&quot;, columnDefinition = &quot;TEXT&quot;)
+    private String supplierAddress;
+    
+    @NotBlank
+    @Column(name = &quot;supplier_gstin&quot;)
+    private String supplierGstin;
+    
+    @Column(columnDefinition = &quot;TEXT&quot;)
+    private String remarks;
+    
+    @Column(name = &quot;total_bill_amount&quot;)
+    private BigDecimal totalBillAmount;
+    
+    @Column(name = &quot;total_gst_amount&quot;)
+    private BigDecimal totalGstAmount;
+    
+    @Column(name = &quot;created_at&quot;)
+    private LocalDate createdAt;
+    
+    @Column(name = &quot;updated_at&quot;)
+    private LocalDate updatedAt;
+    
+    @OneToMany(mappedBy = &quot;bulkPurchase&quot;, cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
+    @Size(min = 1, message = &quot;At least one purchase item is required&quot;)
+    private List&lt;PurchaseItem&gt; purchaseItems;
+
+    // Unique Supplier Key for row-level data isolation
+    @Column(name = &quot;unique_key&quot;, nullable = false, length = 10)
+    private String uniqueKey;
+
+    // Constructors
+<span class="fc" id="L68">    public BulkPurchase() {}</span>
+    
+<span class="nc" id="L70">    public BulkPurchase(String purchaseBillNo, LocalDate purchaseDate, String branch, </span>
+                       String supplierName, String supplierAddress, String supplierGstin, 
+                       String remarks, BigDecimal totalBillAmount, BigDecimal totalGstAmount) {
+<span class="nc" id="L73">        this.purchaseBillNo = purchaseBillNo;</span>
+<span class="nc" id="L74">        this.purchaseDate = purchaseDate;</span>
+<span class="nc" id="L75">        this.branch = branch;</span>
+<span class="nc" id="L76">        this.supplierName = supplierName;</span>
+<span class="nc" id="L77">        this.supplierAddress = supplierAddress;</span>
+<span class="nc" id="L78">        this.supplierGstin = supplierGstin;</span>
+<span class="nc" id="L79">        this.remarks = remarks;</span>
+<span class="nc" id="L80">        this.totalBillAmount = totalBillAmount;</span>
+<span class="nc" id="L81">        this.totalGstAmount = totalGstAmount;</span>
+<span class="nc" id="L82">    }</span>
+    
+    @PrePersist
+    protected void onCreate() {
+<span class="nc" id="L86">        createdAt = LocalDate.now();</span>
+<span class="nc" id="L87">        updatedAt = LocalDate.now();</span>
+<span class="nc" id="L88">    }</span>
+    
+    @PreUpdate
+    protected void onUpdate() {
+<span class="nc" id="L92">        updatedAt = LocalDate.now();</span>
+<span class="nc" id="L93">    }</span>
+    
+    // Getters and Setters
+    public Long getId() {
+<span class="nc" id="L97">        return id;</span>
+    }
+    
+    public void setId(Long id) {
+<span class="nc" id="L101">        this.id = id;</span>
+<span class="nc" id="L102">    }</span>
+    
+    public String getPurchaseBillNo() {
+<span class="nc" id="L105">        return purchaseBillNo;</span>
+    }
+    
+    public void setPurchaseBillNo(String purchaseBillNo) {
+<span class="nc" id="L109">        this.purchaseBillNo = purchaseBillNo;</span>
+<span class="nc" id="L110">    }</span>
+    
+    public LocalDate getPurchaseDate() {
+<span class="nc" id="L113">        return purchaseDate;</span>
+    }
+    
+    public void setPurchaseDate(LocalDate purchaseDate) {
+<span class="nc" id="L117">        this.purchaseDate = purchaseDate;</span>
+<span class="nc" id="L118">    }</span>
+    
+    public String getBranch() {
+<span class="nc" id="L121">        return branch;</span>
+    }
+    
+    public void setBranch(String branch) {
+<span class="nc" id="L125">        this.branch = branch;</span>
+<span class="nc" id="L126">    }</span>
+    
+    public String getSupplierName() {
+<span class="nc" id="L129">        return supplierName;</span>
+    }
+    
+    public void setSupplierName(String supplierName) {
+<span class="nc" id="L133">        this.supplierName = supplierName;</span>
+<span class="nc" id="L134">    }</span>
+    
+    public String getSupplierAddress() {
+<span class="nc" id="L137">        return supplierAddress;</span>
+    }
+    
+    public void setSupplierAddress(String supplierAddress) {
+<span class="nc" id="L141">        this.supplierAddress = supplierAddress;</span>
+<span class="nc" id="L142">    }</span>
+    
+    public String getSupplierGstin() {
+<span class="nc" id="L145">        return supplierGstin;</span>
+    }
+    
+    public void setSupplierGstin(String supplierGstin) {
+<span class="nc" id="L149">        this.supplierGstin = supplierGstin;</span>
+<span class="nc" id="L150">    }</span>
+    
+    public String getRemarks() {
+<span class="nc" id="L153">        return remarks;</span>
+    }
+    
+    public void setRemarks(String remarks) {
+<span class="nc" id="L157">        this.remarks = remarks;</span>
+<span class="nc" id="L158">    }</span>
+    
+    public BigDecimal getTotalBillAmount() {
+<span class="nc" id="L161">        return totalBillAmount;</span>
+    }
+    
+    public void setTotalBillAmount(BigDecimal totalBillAmount) {
+<span class="nc" id="L165">        this.totalBillAmount = totalBillAmount;</span>
+<span class="nc" id="L166">    }</span>
+    
+    public BigDecimal getTotalGstAmount() {
+<span class="nc" id="L169">        return totalGstAmount;</span>
+    }
+    
+    public void setTotalGstAmount(BigDecimal totalGstAmount) {
+<span class="nc" id="L173">        this.totalGstAmount = totalGstAmount;</span>
+<span class="nc" id="L174">    }</span>
+    
+    public LocalDate getCreatedAt() {
+<span class="nc" id="L177">        return createdAt;</span>
+    }
+    
+    public void setCreatedAt(LocalDate createdAt) {
+<span class="nc" id="L181">        this.createdAt = createdAt;</span>
+<span class="nc" id="L182">    }</span>
+    
+    public LocalDate getUpdatedAt() {
+<span class="nc" id="L185">        return updatedAt;</span>
+    }
+    
+    public void setUpdatedAt(LocalDate updatedAt) {
+<span class="nc" id="L189">        this.updatedAt = updatedAt;</span>
+<span class="nc" id="L190">    }</span>
+    
+    public List&lt;PurchaseItem&gt; getPurchaseItems() {
+<span class="nc" id="L193">        return purchaseItems;</span>
+    }
+    
+    public void setPurchaseItems(List&lt;PurchaseItem&gt; purchaseItems) {
+<span class="nc" id="L197">        this.purchaseItems = purchaseItems;</span>
+<span class="nc" id="L198">    }</span>
+
+    public String getUniqueKey() {
+<span class="nc" id="L201">        return uniqueKey;</span>
+    }
+
+    public void setUniqueKey(String uniqueKey) {
+<span class="nc" id="L205">        this.uniqueKey = uniqueKey;</span>
+<span class="nc" id="L206">    }</span>
+
+    @Override
+    public String toString() {
+<span class="nc" id="L210">        return &quot;BulkPurchase{&quot; +</span>
+<span class="nc" id="L211">                &quot;id=&quot; + id +</span>
+<span class="nc" id="L212">                &quot;, purchaseBillNo='&quot; + purchaseBillNo + '\'' +</span>
+<span class="nc" id="L213">                &quot;, purchaseDate=&quot; + purchaseDate +</span>
+<span class="nc" id="L214">                &quot;, branch='&quot; + branch + '\'' +</span>
+<span class="nc" id="L215">                &quot;, supplierName='&quot; + supplierName + '\'' +</span>
+<span class="nc" id="L216">                &quot;, supplierAddress='&quot; + supplierAddress + '\'' +</span>
+<span class="nc" id="L217">                &quot;, supplierGstin='&quot; + supplierGstin + '\'' +</span>
+<span class="nc" id="L218">                &quot;, remarks='&quot; + remarks + '\'' +</span>
+<span class="nc" id="L219">                &quot;, totalBillAmount=&quot; + totalBillAmount +</span>
+<span class="nc" id="L220">                &quot;, totalGstAmount=&quot; + totalGstAmount +</span>
+<span class="nc" id="L221">                &quot;, createdAt=&quot; + createdAt +</span>
+<span class="nc" id="L222">                &quot;, updatedAt=&quot; + updatedAt +</span>
+                '}';
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

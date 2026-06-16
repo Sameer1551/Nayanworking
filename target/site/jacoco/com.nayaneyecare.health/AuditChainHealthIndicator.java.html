@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuditChainHealthIndicator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.health</a> &gt; <span class="el_source">AuditChainHealthIndicator.java</span></div><h1>AuditChainHealthIndicator.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.health;
+
+import com.nayaneyecare.service.AuditLogService;
+import org.springframework.boot.actuate.health.Health;
+import org.springframework.boot.actuate.health.HealthIndicator;
+import org.springframework.stereotype.Component;
+
+/**
+ * Custom health indicator that verifies the integrity of the audit log hash chain.
+ * Reports DOWN if tampering is detected, UP if the chain is intact.
+ */
+@Component
+public class AuditChainHealthIndicator implements HealthIndicator {
+
+    private final AuditLogService auditLogService;
+
+<span class="fc" id="L17">    public AuditChainHealthIndicator(AuditLogService auditLogService) {</span>
+<span class="fc" id="L18">        this.auditLogService = auditLogService;</span>
+<span class="fc" id="L19">    }</span>
+
+    @Override
+    public Health health() {
+        try {
+<span class="nc" id="L24">            boolean isIntact = auditLogService.verifyAuditChain();</span>
+<span class="nc bnc" id="L25" title="All 2 branches missed.">            if (isIntact) {</span>
+<span class="nc" id="L26">                return Health.up()</span>
+<span class="nc" id="L27">                        .withDetail(&quot;auditChain&quot;, &quot;INTACT&quot;)</span>
+<span class="nc" id="L28">                        .withDetail(&quot;status&quot;, &quot;No tampering detected&quot;)</span>
+<span class="nc" id="L29">                        .build();</span>
+            } else {
+<span class="nc" id="L31">                return Health.down()</span>
+<span class="nc" id="L32">                        .withDetail(&quot;auditChain&quot;, &quot;BROKEN&quot;)</span>
+<span class="nc" id="L33">                        .withDetail(&quot;status&quot;, &quot;CRITICAL: Tampering detected in audit log&quot;)</span>
+<span class="nc" id="L34">                        .build();</span>
+            }
+<span class="nc" id="L36">        } catch (Exception e) {</span>
+<span class="nc" id="L37">            return Health.unknown()</span>
+<span class="nc" id="L38">                    .withDetail(&quot;auditChain&quot;, &quot;ERROR&quot;)</span>
+<span class="nc" id="L39">                    .withDetail(&quot;error&quot;, e.getMessage())</span>
+<span class="nc" id="L40">                    .build();</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import shopService from '../../services/shopService';
-import authService from '../../services/authService';
 import { CartItem } from '../../types/shop';
 
 const formatPrice = (value: number) => `Rs. ${value.toLocaleString()}`;
@@ -10,9 +9,6 @@ const formatPrice = (value: number) => `Rs. ${value.toLocaleString()}`;
 export default function CartPage() {
   const [cartItems, setCartItems] = useState<CartItem[]>(shopService.getCartItems());
   const [couponCode, setCouponCode] = useState('');
-  const [validatedCoupon, setValidatedCoupon] = useState<any>(null);
-  const [couponError, setCouponError] = useState<string | null>(null);
-  const user = authService.getUser();
 
   useEffect(() => {
     const syncCart = () => setCartItems(shopService.getCartItems());
@@ -25,46 +21,11 @@ export default function CartPage() {
     () => cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0),
     [cartItems],
   );
-  const discountAmount = shopService.getCouponDiscount(validatedCoupon, subtotal, user?.email);
+  const discountAmount = shopService.getCouponDiscount(couponCode, subtotal);
   const discountedSubtotal = subtotal - discountAmount;
   const tax = Math.round(discountedSubtotal * 0.18);
   const shipping = discountedSubtotal > 1000 ? 0 : 150;
   const total = discountedSubtotal + tax + shipping;
-
-  const handleCouponSubmit = async () => {
-    setCouponError(null);
-    setValidatedCoupon(null);
-    
-    if (!couponCode.trim()) return;
-
-    const coupon = await shopService.validateCouponWithBackend(couponCode);
-    if (coupon) {
-      // Check first purchase rule
-      if (coupon.isFirstPurchaseOnly) {
-        const history = shopService.getOrdersHistory();
-        const hasPreviousOrders = history.some(order => order.shippingAddress.email === user?.email);
-        if (hasPreviousOrders) {
-          setCouponError('This coupon is only valid for your first purchase.');
-          return;
-        }
-      }
-
-      // Check expiry
-      if (coupon.expiryDate && new Date(coupon.expiryDate) < new Date()) {
-        setCouponError('This coupon has expired.');
-        return;
-      }
-
-      if (!coupon.isActive) {
-        setCouponError('This coupon is no longer active.');
-        return;
-      }
-
-      setValidatedCoupon(coupon);
-    } else {
-      setCouponError('Invalid or expired coupon code.');
-    }
-  };
 
   const updateQuantity = (id: string, newQuantity: number) => {
     shopService.updateCartItemQuantity(id, newQuantity);
@@ -152,25 +113,19 @@ export default function CartPage() {
                 <div className="flex gap-2">
                   <input
                     type="text"
-                    placeholder="Enter coupon code"
+                    placeholder="Enter coupon code (SAVE10, SUMMER30)"
                     value={couponCode}
-                    onChange={(event) => setCouponCode(event.target.value)}
-                    className="flex-1 rounded-lg border border-gray-300 px-4 py-3 focus:border-blue-500 focus:outline-none"
+                    onChange={(event) => setCouponCode(event.target.value.toUpperCase())}
+                    className="flex-1 rounded-lg border border-gray-300 px-4 py-3"
                   />
-                  <button
-                    onClick={handleCouponSubmit}
-                    className="rounded-lg bg-gray-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-gray-900"
-                  >
-                    Apply
-                  </button>
                 </div>
                 {discountAmount > 0 ? (
                   <p className="mt-2 text-sm font-medium text-green-600">
-                    Coupon "{validatedCoupon.code}" applied! You saved {formatPrice(discountAmount)}.
+                    Coupon applied. You saved {formatPrice(discountAmount)}.
                   </p>
-                ) : couponError ? (
-                  <p className="mt-2 text-sm text-red-500">
-                    {couponError}
+                ) : couponCode ? (
+                  <p className="mt-2 text-sm text-gray-500">
+                    No discount matched this code yet.
                   </p>
                 ) : null}
               </div>
@@ -187,11 +142,10 @@ export default function CartPage() {
                   </div>
                   {discountAmount > 0 ? (
                     <div className="flex justify-between font-medium text-green-600">
-                      <span>Discount (15%)</span>
+                      <span>Discount</span>
                       <span>-{formatPrice(discountAmount)}</span>
                     </div>
                   ) : null}
-
                   <div className="flex justify-between text-gray-700">
                     <span>Tax (18%)</span>
                     <span>{formatPrice(tax)}</span>
@@ -210,7 +164,7 @@ export default function CartPage() {
                 </div>
 
                 <Link
-                  to={`/checkout${validatedCoupon ? `?coupon=${encodeURIComponent(validatedCoupon.code)}` : ''}`}
+                  to={`/checkout${couponCode ? `?coupon=${encodeURIComponent(couponCode)}` : ''}`}
                   className="block w-full rounded-lg bg-blue-600 py-3 text-center font-semibold text-white transition hover:bg-blue-700"
                 >
                   Proceed to Checkout

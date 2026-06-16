@@ -117,7 +117,7 @@ public class SalesReturnService {
      */
     @Transactional
     public SalesReturnResponse createReturn(SalesReturnRequest request) {
-        String uniqueKey = SecurityUtils.isAdmin() ? "GLOBAL_ADMIN" : SecurityUtils.getCurrentSupplierKey();
+        String uniqueKey = SecurityUtils.getEffectiveWriteKey();
 
         // Generate return number if not supplied
         String returnNumber = request.getReturnNumber();
@@ -234,7 +234,7 @@ public class SalesReturnService {
      */
     @Transactional
     public Optional<SalesReturnResponse> updateReturn(Long id, SalesReturnRequest request) {
-        String uniqueKey = SecurityUtils.isAdmin() ? "GLOBAL_ADMIN" : SecurityUtils.getCurrentSupplierKey();
+        String uniqueKey = SecurityUtils.getEffectiveWriteKey();
 
         return salesReturnRepository.findById(id)
             .filter(sr -> SecurityUtils.isAdmin() || uniqueKey.equals(sr.getUniqueKey()))
@@ -342,7 +342,7 @@ public class SalesReturnService {
      */
     @Transactional
     public boolean deleteReturn(Long id) {
-        String uniqueKey = SecurityUtils.isAdmin() ? "GLOBAL_ADMIN" : SecurityUtils.getCurrentSupplierKey();
+        String uniqueKey = SecurityUtils.getEffectiveWriteKey();
 
         return salesReturnRepository.findById(id)
             .filter(sr -> SecurityUtils.isAdmin() || uniqueKey.equals(sr.getUniqueKey()))

@@ -71,7 +71,7 @@ public class PurchaseReturnService {
      */
     @Transactional
     public PurchaseReturn createReturn(PurchaseReturn purchaseReturn) {
-        String uniqueKey = SecurityUtils.isAdmin() ? "GLOBAL_ADMIN" : SecurityUtils.getCurrentSupplierKey();
+        String uniqueKey = SecurityUtils.getEffectiveWriteKey();
 
         if (purchaseReturn.getReturnNumber() == null || purchaseReturn.getReturnNumber().isEmpty()) {
             purchaseReturn.setReturnNumber(numberingService.generatePurchaseReturnNumber());
@@ -176,7 +176,7 @@ public class PurchaseReturnService {
      */
     @Transactional
     public boolean deleteReturn(Long id) {
-        String uniqueKey = SecurityUtils.isAdmin() ? "GLOBAL_ADMIN" : SecurityUtils.getCurrentSupplierKey();
+        String uniqueKey = SecurityUtils.getEffectiveWriteKey();
         Optional<PurchaseReturn> returnToDelete = purchaseReturnRepository.findById(id)
                 .filter(pr -> SecurityUtils.isAdmin() || uniqueKey.equals(pr.getUniqueKey()));
         if (returnToDelete.isEmpty()) {
@@ -198,7 +198,7 @@ public class PurchaseReturnService {
      */
     @Transactional
     public Optional<PurchaseReturn> updateReturn(Long id, PurchaseReturn updatedReturn) {
-        String uniqueKey = SecurityUtils.isAdmin() ? "GLOBAL_ADMIN" : SecurityUtils.getCurrentSupplierKey();
+        String uniqueKey = SecurityUtils.getEffectiveWriteKey();
 
         return purchaseReturnRepository.findById(id)
                 .filter(pr -> SecurityUtils.isAdmin() || uniqueKey.equals(pr.getUniqueKey()))

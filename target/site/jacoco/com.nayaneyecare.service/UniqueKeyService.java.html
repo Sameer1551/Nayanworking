@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UniqueKeyService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.service</a> &gt; <span class="el_source">UniqueKeyService.java</span></div><h1>UniqueKeyService.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.service;
+
+import com.nayaneyecare.repository.UserRepository;
+import com.nayaneyecare.util.UniqueKeyGenerator;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * Service for managing unique supplier key generation with database-backed uniqueness verification.
+ * Ensures thread-safe, collision-free key generation.
+ */
+@Service
+public class UniqueKeyService {
+
+<span class="fc" id="L19">    private static final Logger logger = LoggerFactory.getLogger(UniqueKeyService.class);</span>
+<span class="fc" id="L20">    private static final int MAX_GENERATION_ATTEMPTS = 10;</span>
+
+    private final UniqueKeyGenerator keyGenerator;
+    private final UserRepository userRepository;
+    private final AtomicInteger generationCounter;
+
+    @Autowired
+<span class="fc" id="L27">    public UniqueKeyService(UniqueKeyGenerator keyGenerator, UserRepository userRepository) {</span>
+<span class="fc" id="L28">        this.keyGenerator = keyGenerator;</span>
+<span class="fc" id="L29">        this.userRepository = userRepository;</span>
+<span class="fc" id="L30">        this.generationCounter = new AtomicInteger(0);</span>
+<span class="fc" id="L31">    }</span>
+
+    /**
+     * Generates a unique 10-character alphanumeric supplier key.
+     * Verifies uniqueness against the database before returning.
+     *
+     * @return A unique 10-character alphanumeric string
+     * @throws IllegalStateException if unable to generate a unique key after max attempts
+     */
+    public String generateUniqueSupplierKey() {
+<span class="fc" id="L41">        int attempts = 0;</span>
+
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        while (attempts &lt; MAX_GENERATION_ATTEMPTS) {</span>
+<span class="fc" id="L44">            String candidateKey = keyGenerator.generateKey();</span>
+
+<span class="fc bfc" id="L46" title="All 2 branches covered.">            if (!isKeyExistsInDatabase(candidateKey)) {</span>
+<span class="fc" id="L47">                logger.debug(&quot;Generated unique supplier key after {} attempts&quot;, attempts + 1);</span>
+<span class="fc" id="L48">                return candidateKey;</span>
+            }
+
+<span class="fc" id="L51">            attempts++;</span>
+<span class="fc" id="L52">            logger.warn(&quot;Key collision detected for candidate: {}, attempt: {}&quot;, candidateKey, attempts);</span>
+        }
+
+<span class="fc" id="L55">        throw new IllegalStateException(&quot;Unable to generate unique supplier key after &quot; + MAX_GENERATION_ATTEMPTS + &quot; attempts&quot;);</span>
+    }
+
+    /**
+     * Checks if a key already exists in the database.
+     *
+     * @param key The key to check
+     * @return true if exists, false otherwise
+     */
+    private boolean isKeyExistsInDatabase(String key) {
+<span class="fc" id="L65">        return userRepository.existsByUniqueSupplierKey(key);</span>
+    }
+
+    /**
+     * Validates if a key is properly formatted and unique.
+     *
+     * @param key The key to validate
+     * @return true if valid and unique, false otherwise
+     */
+    public boolean isValidAndUniqueKey(String key) {
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        if (!keyGenerator.isValidKey(key)) {</span>
+<span class="fc" id="L76">            return false;</span>
+        }
+<span class="fc bfc" id="L78" title="All 2 branches covered.">        return !isKeyExistsInDatabase(key);</span>
+    }
+
+    /**
+     * Gets the next sequential counter value for this service instance.
+     * Used for tracking generation attempts.
+     *
+     * @return The next counter value
+     */
+    public int getNextCounter() {
+<span class="nc" id="L88">        return generationCounter.incrementAndGet();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

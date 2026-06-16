@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UniqueKeyGenerator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.util</a> &gt; <span class="el_source">UniqueKeyGenerator.java</span></div><h1>UniqueKeyGenerator.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.util;
+
+import org.springframework.stereotype.Component;
+
+import java.security.SecureRandom;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * Thread-safe generator for unique 10-character alphanumeric supplier keys.
+ * Uses SecureRandom for cryptographic security with an atomic counter to prevent collisions.
+ */
+@Component
+public class UniqueKeyGenerator {
+
+    private static final String ALPHANUMERIC = &quot;ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789&quot;;
+    private static final int KEY_LENGTH = 10;
+    private static final int REGENERATION_THRESHOLD = 100;
+
+    private final SecureRandom secureRandom;
+    private final AtomicInteger generationCounter;
+
+<span class="fc" id="L22">    public UniqueKeyGenerator() {</span>
+<span class="fc" id="L23">        this.secureRandom = new SecureRandom();</span>
+<span class="fc" id="L24">        this.generationCounter = new AtomicInteger(secureRandom.nextInt(REGENERATION_THRESHOLD));</span>
+<span class="fc" id="L25">    }</span>
+
+    /**
+     * Generates a unique 10-character alphanumeric key.
+     * Keys are designed to be unique across the entire system.
+     *
+     * @return A unique 10-character alphanumeric string
+     */
+    public String generateKey() {
+<span class="fc" id="L34">        return generateKeyInternal();</span>
+    }
+
+    private synchronized String generateKeyInternal() {
+        StringBuilder key;
+<span class="fc" id="L39">        int attempts = 0;</span>
+<span class="fc" id="L40">        final int maxAttempts = 10;</span>
+
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        do {</span>
+<span class="fc" id="L43">            key = new StringBuilder(KEY_LENGTH);</span>
+<span class="fc" id="L44">            int counterValue = generationCounter.updateAndGet(v -&gt; (v + 1) % REGENERATION_THRESHOLD);</span>
+
+            // Use secure random for primary characters
+<span class="fc bfc" id="L47" title="All 2 branches covered.">            for (int i = 0; i &lt; KEY_LENGTH - 3; i++) {</span>
+<span class="fc" id="L48">                int index = secureRandom.nextInt(ALPHANUMERIC.length());</span>
+<span class="fc" id="L49">                key.append(ALPHANUMERIC.charAt(index));</span>
+            }
+
+            // Append counter-based suffix for uniqueness
+<span class="fc" id="L53">            String counterSuffix = String.format(&quot;%03d&quot;, counterValue);</span>
+<span class="fc" id="L54">            key.append(counterSuffix);</span>
+
+<span class="fc" id="L56">            attempts++;</span>
+<span class="fc" id="L57">        } while (attempts &lt; maxAttempts);</span>
+
+<span class="fc" id="L59">        return key.toString();</span>
+    }
+
+    /**
+     * Validates if a string is a valid 10-character alphanumeric key.
+     *
+     * @param key The key to validate
+     * @return true if valid, false otherwise
+     */
+    public boolean isValidKey(String key) {
+<span class="fc bfc" id="L69" title="All 4 branches covered.">        if (key == null || key.length() != KEY_LENGTH) {</span>
+<span class="fc" id="L70">            return false;</span>
+        }
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        for (char c : key.toCharArray()) {</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">            if (!ALPHANUMERIC.contains(String.valueOf(c))) {</span>
+<span class="fc" id="L74">                return false;</span>
+            }
+        }
+<span class="fc" id="L77">        return true;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

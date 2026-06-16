@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InventoryController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.controller</a> &gt; <span class="el_source">InventoryController.java</span></div><h1>InventoryController.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.controller;
+
+import com.nayaneyecare.dto.CreateInventoryItemRequest;
+import com.nayaneyecare.dto.InventoryItemViewDto;
+import com.nayaneyecare.dto.PaginatedResponse;
+import com.nayaneyecare.dto.UpdateInventoryItemRequest;
+import com.nayaneyecare.entity.InventoryItem;
+import com.nayaneyecare.service.InventoryItemService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Optional;
+
+@Tag(name = &quot;Inventory&quot;, description = &quot;Inventory item management with tenant isolation&quot;)
+@RestController
+@RequestMapping(&quot;/api/inventory&quot;)
+@PreAuthorize(&quot;hasAnyRole('SUPPLIER', 'ADMIN')&quot;)
+public class InventoryController {
+
+    private final InventoryItemService inventoryItemService;
+
+<span class="fc" id="L27">    public InventoryController(InventoryItemService inventoryItemService) {</span>
+<span class="fc" id="L28">        this.inventoryItemService = inventoryItemService;</span>
+<span class="fc" id="L29">    }</span>
+
+    @Operation(summary = &quot;Get all inventory items for current supplier&quot;)
+    @GetMapping
+    public ResponseEntity&lt;?&gt; getAllInventoryItems(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size) {
+        // If pagination params provided, return paginated response
+<span class="nc bnc" id="L37" title="All 4 branches missed.">        if (page != null || size != null) {</span>
+<span class="nc bnc" id="L38" title="All 2 branches missed.">            int pageNum = page != null ? page : 0;</span>
+<span class="nc bnc" id="L39" title="All 2 branches missed.">            int pageSize = size != null ? Math.min(size, 100) : 20;</span>
+<span class="nc" id="L40">            List&lt;InventoryItemViewDto&gt; all = inventoryItemService.getAllInventoryItemViews();</span>
+<span class="nc" id="L41">            int start = Math.min(pageNum * pageSize, all.size());</span>
+<span class="nc" id="L42">            int end = Math.min(start + pageSize, all.size());</span>
+<span class="nc" id="L43">            List&lt;InventoryItemViewDto&gt; pageContent = all.subList(start, end);</span>
+<span class="nc" id="L44">            return ResponseEntity.ok(new PaginatedResponse&lt;&gt;(pageContent, pageNum, pageSize, all.size()));</span>
+        }
+        // Default: return full list for backward compatibility
+<span class="nc" id="L47">        List&lt;InventoryItemViewDto&gt; inventoryItems = inventoryItemService.getAllInventoryItemViews();</span>
+<span class="nc" id="L48">        return ResponseEntity.ok(inventoryItems);</span>
+    }
+
+    @Operation(summary = &quot;Get inventory item by ID&quot;)
+    @GetMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;InventoryItemViewDto&gt; getInventoryItemById(@PathVariable Long id) {
+<span class="nc" id="L54">        Optional&lt;InventoryItemViewDto&gt; inventoryItem = inventoryItemService.getInventoryItemViewById(id);</span>
+<span class="nc" id="L55">        return inventoryItem.map(ResponseEntity::ok)</span>
+<span class="nc" id="L56">                .orElse(ResponseEntity.notFound().build());</span>
+    }
+
+    @GetMapping(&quot;/product-code/{productCode}&quot;)
+    public ResponseEntity&lt;InventoryItemViewDto&gt; getInventoryItemByProductCode(@PathVariable String productCode) {
+<span class="nc" id="L61">        Optional&lt;InventoryItemViewDto&gt; inventoryItem = inventoryItemService.getInventoryItemViewByProductCode(productCode);</span>
+<span class="nc" id="L62">        return inventoryItem.map(ResponseEntity::ok)</span>
+<span class="nc" id="L63">                .orElse(ResponseEntity.notFound().build());</span>
+    }
+
+    @GetMapping(&quot;/category/{category}&quot;)
+    public ResponseEntity&lt;List&lt;InventoryItemViewDto&gt;&gt; getInventoryItemsByCategory(@PathVariable String category) {
+<span class="nc" id="L68">        List&lt;InventoryItemViewDto&gt; inventoryItems = inventoryItemService.getInventoryItemViewsByCategory(category);</span>
+<span class="nc" id="L69">        return ResponseEntity.ok(inventoryItems);</span>
+    }
+
+    @GetMapping(&quot;/subcategory/{subcategory}&quot;)
+    public ResponseEntity&lt;List&lt;InventoryItemViewDto&gt;&gt; getInventoryItemsBySubcategory(@PathVariable String subcategory) {
+<span class="nc" id="L74">        List&lt;InventoryItemViewDto&gt; inventoryItems = inventoryItemService.getInventoryItemViewsBySubcategory(subcategory);</span>
+<span class="nc" id="L75">        return ResponseEntity.ok(inventoryItems);</span>
+    }
+
+    @GetMapping(&quot;/supplier/{supplierName}&quot;)
+    public ResponseEntity&lt;List&lt;InventoryItemViewDto&gt;&gt; getInventoryItemsBySupplier(@PathVariable String supplierName) {
+<span class="nc" id="L80">        List&lt;InventoryItemViewDto&gt; inventoryItems = inventoryItemService.getInventoryItemViewsBySupplier(supplierName);</span>
+<span class="nc" id="L81">        return ResponseEntity.ok(inventoryItems);</span>
+    }
+
+    @GetMapping(&quot;/search&quot;)
+    public ResponseEntity&lt;List&lt;InventoryItemViewDto&gt;&gt; searchInventoryItems(@RequestParam String searchTerm) {
+<span class="nc" id="L86">        List&lt;InventoryItemViewDto&gt; inventoryItems = inventoryItemService.searchInventoryItemViews(searchTerm);</span>
+<span class="nc" id="L87">        return ResponseEntity.ok(inventoryItems);</span>
+    }
+
+    @GetMapping(&quot;/low-stock&quot;)
+    public ResponseEntity&lt;List&lt;InventoryItemViewDto&gt;&gt; getLowStockItems() {
+<span class="nc" id="L92">        List&lt;InventoryItemViewDto&gt; inventoryItems = inventoryItemService.getLowStockItemViews();</span>
+<span class="nc" id="L93">        return ResponseEntity.ok(inventoryItems);</span>
+    }
+
+    @GetMapping(&quot;/out-of-stock&quot;)
+    public ResponseEntity&lt;List&lt;InventoryItemViewDto&gt;&gt; getOutOfStockItems() {
+<span class="nc" id="L98">        List&lt;InventoryItemViewDto&gt; inventoryItems = inventoryItemService.getOutOfStockItemViews();</span>
+<span class="nc" id="L99">        return ResponseEntity.ok(inventoryItems);</span>
+    }
+
+    @GetMapping(&quot;/stock-level&quot;)
+    public ResponseEntity&lt;List&lt;InventoryItemViewDto&gt;&gt; getItemsByStockLevel() {
+<span class="nc" id="L104">        List&lt;InventoryItemViewDto&gt; inventoryItems = inventoryItemService.getInventoryItemViewsByStockLevel();</span>
+<span class="nc" id="L105">        return ResponseEntity.ok(inventoryItems);</span>
+    }
+
+    @GetMapping(&quot;/expiring&quot;)
+    public ResponseEntity&lt;List&lt;InventoryItemViewDto&gt;&gt; getExpiringItems(@RequestParam String expiryDate) {
+<span class="nc" id="L110">        List&lt;InventoryItemViewDto&gt; inventoryItems = inventoryItemService.getExpiringItemViews(expiryDate);</span>
+<span class="nc" id="L111">        return ResponseEntity.ok(inventoryItems);</span>
+    }
+
+    @GetMapping(&quot;/need-reorder&quot;)
+    public ResponseEntity&lt;List&lt;InventoryItemViewDto&gt;&gt; getItemsNeedingReorder() {
+<span class="nc" id="L116">        List&lt;InventoryItemViewDto&gt; inventoryItems = inventoryItemService.getItemsNeedingReorderViews();</span>
+<span class="nc" id="L117">        return ResponseEntity.ok(inventoryItems);</span>
+    }
+
+    @Operation(summary = &quot;Create a new inventory item&quot;)
+    @PostMapping
+    public ResponseEntity&lt;InventoryItemViewDto&gt; createInventoryItem(@Valid @RequestBody CreateInventoryItemRequest request) {
+<span class="nc" id="L123">        InventoryItem inventoryItem = mapCreateRequestToEntity(request);</span>
+<span class="nc" id="L124">        InventoryItem created = inventoryItemService.createInventoryItem(inventoryItem);</span>
+<span class="nc" id="L125">        return inventoryItemService.getInventoryItemViewById(created.getId())</span>
+<span class="nc" id="L126">                .map(ResponseEntity::ok)</span>
+<span class="nc" id="L127">                .orElse(ResponseEntity.notFound().build());</span>
+    }
+
+    @Operation(summary = &quot;Update an existing inventory item&quot;)
+    @PutMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;InventoryItemViewDto&gt; updateInventoryItem(
+            @PathVariable Long id, @Valid @RequestBody UpdateInventoryItemRequest request) {
+<span class="nc" id="L134">        InventoryItem details = mapUpdateRequestToEntity(request);</span>
+<span class="nc" id="L135">        InventoryItem updated = inventoryItemService.updateInventoryItem(id, details);</span>
+<span class="nc bnc" id="L136" title="All 2 branches missed.">        if (updated != null) {</span>
+<span class="nc" id="L137">            return inventoryItemService.getInventoryItemViewById(updated.getId())</span>
+<span class="nc" id="L138">                    .map(ResponseEntity::ok)</span>
+<span class="nc" id="L139">                    .orElse(ResponseEntity.notFound().build());</span>
+        }
+<span class="nc" id="L141">        return ResponseEntity.notFound().build();</span>
+    }
+
+    @DeleteMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;Void&gt; deleteInventoryItem(@PathVariable Long id) {
+<span class="nc" id="L146">        boolean deleted = inventoryItemService.deleteInventoryItem(id);</span>
+<span class="nc bnc" id="L147" title="All 2 branches missed.">        if (deleted) {</span>
+<span class="nc" id="L148">            return ResponseEntity.noContent().build();</span>
+        }
+<span class="nc" id="L150">        return ResponseEntity.notFound().build();</span>
+    }
+
+    @PutMapping(&quot;/{id}/stock&quot;)
+    public ResponseEntity&lt;InventoryItemViewDto&gt; updateStockQuantity(@PathVariable Long id, @RequestParam Integer quantity) {
+<span class="nc" id="L155">        InventoryItem updated = inventoryItemService.updateStockQuantity(id, quantity);</span>
+<span class="nc bnc" id="L156" title="All 2 branches missed.">        if (updated != null) {</span>
+<span class="nc" id="L157">            return inventoryItemService.getInventoryItemViewById(updated.getId())</span>
+<span class="nc" id="L158">                    .map(ResponseEntity::ok)</span>
+<span class="nc" id="L159">                    .orElse(ResponseEntity.notFound().build());</span>
+        }
+<span class="nc" id="L161">        return ResponseEntity.notFound().build();</span>
+    }
+
+    @PutMapping(&quot;/{id}/add-stock&quot;)
+    public ResponseEntity&lt;InventoryItemViewDto&gt; addStock(@PathVariable Long id, @RequestParam Integer quantity) {
+<span class="nc" id="L166">        InventoryItem updated = inventoryItemService.addStock(id, quantity);</span>
+<span class="nc bnc" id="L167" title="All 2 branches missed.">        if (updated != null) {</span>
+<span class="nc" id="L168">            return inventoryItemService.getInventoryItemViewById(updated.getId())</span>
+<span class="nc" id="L169">                    .map(ResponseEntity::ok)</span>
+<span class="nc" id="L170">                    .orElse(ResponseEntity.notFound().build());</span>
+        }
+<span class="nc" id="L172">        return ResponseEntity.notFound().build();</span>
+    }
+
+    @PutMapping(&quot;/{id}/remove-stock&quot;)
+    public ResponseEntity&lt;InventoryItemViewDto&gt; removeStock(@PathVariable Long id, @RequestParam Integer quantity) {
+<span class="nc" id="L177">        InventoryItem updated = inventoryItemService.removeStock(id, quantity);</span>
+<span class="nc bnc" id="L178" title="All 2 branches missed.">        if (updated != null) {</span>
+<span class="nc" id="L179">            return inventoryItemService.getInventoryItemViewById(updated.getId())</span>
+<span class="nc" id="L180">                    .map(ResponseEntity::ok)</span>
+<span class="nc" id="L181">                    .orElse(ResponseEntity.notFound().build());</span>
+        }
+<span class="nc" id="L183">        return ResponseEntity.notFound().build();</span>
+    }
+
+    @PutMapping(&quot;/by-code/{productCode}/add-stock&quot;)
+    public ResponseEntity&lt;Boolean&gt; addStockByProductCode(@PathVariable String productCode, @RequestParam Integer quantity) {
+<span class="nc" id="L188">        boolean success = inventoryItemService.addStockByProductCode(productCode, quantity);</span>
+<span class="nc bnc" id="L189" title="All 2 branches missed.">        if (success) {</span>
+<span class="nc" id="L190">            return ResponseEntity.ok(true);</span>
+        }
+<span class="nc" id="L192">        return ResponseEntity.notFound().build();</span>
+    }
+
+    @PutMapping(&quot;/by-code/{productCode}/remove-stock&quot;)
+    public ResponseEntity&lt;Boolean&gt; removeStockByProductCode(@PathVariable String productCode, @RequestParam Integer quantity) {
+<span class="nc" id="L197">        boolean success = inventoryItemService.removeStockByProductCode(productCode, quantity);</span>
+<span class="nc bnc" id="L198" title="All 2 branches missed.">        if (success) {</span>
+<span class="nc" id="L199">            return ResponseEntity.ok(true);</span>
+        }
+<span class="nc" id="L201">        return ResponseEntity.notFound().build();</span>
+    }
+
+    @DeleteMapping(&quot;/cleanup&quot;)
+    public ResponseEntity&lt;InventoryItemService.CleanupResult&gt; cleanupOrphanedItems() {
+<span class="nc" id="L206">        InventoryItemService.CleanupResult result = inventoryItemService.cleanupOrphanedItemsWithResult();</span>
+<span class="nc" id="L207">        return ResponseEntity.ok(result);</span>
+    }
+
+    // ---- Mapping helpers ----
+
+    private InventoryItem mapCreateRequestToEntity(CreateInventoryItemRequest req) {
+<span class="nc" id="L213">        InventoryItem item = new InventoryItem();</span>
+<span class="nc" id="L214">        item.setProductName(req.getProductName());</span>
+<span class="nc" id="L215">        item.setProductCode(req.getProductCode());</span>
+<span class="nc" id="L216">        item.setCategory(req.getCategory());</span>
+<span class="nc" id="L217">        item.setSubcategory(req.getSubcategory());</span>
+<span class="nc" id="L218">        item.setDescription(req.getDescription());</span>
+<span class="nc" id="L219">        item.setHsnCode(req.getHsnCode());</span>
+<span class="nc" id="L220">        item.setQuantity(req.getQuantity());</span>
+<span class="nc" id="L221">        item.setPurchasePrice(req.getPurchasePrice());</span>
+<span class="nc" id="L222">        item.setSellingPrice(req.getSellingPrice());</span>
+<span class="nc" id="L223">        item.setGstPercentage(req.getGstPercentage());</span>
+<span class="nc" id="L224">        item.setSupplierName(req.getSupplierName());</span>
+<span class="nc" id="L225">        item.setSupplierAddress(req.getSupplierAddress());</span>
+<span class="nc" id="L226">        item.setSupplierGstin(req.getSupplierGstin());</span>
+<span class="nc" id="L227">        item.setPurchaseDate(req.getPurchaseDate());</span>
+<span class="nc" id="L228">        item.setExpiryDate(req.getExpiryDate());</span>
+<span class="nc" id="L229">        item.setMinimumStock(req.getMinimumStock());</span>
+<span class="nc" id="L230">        item.setMaximumStock(req.getMaximumStock());</span>
+<span class="nc" id="L231">        item.setReorderPoint(req.getReorderPoint());</span>
+<span class="nc" id="L232">        item.setRemarks(req.getRemarks());</span>
+<span class="nc" id="L233">        return item;</span>
+    }
+
+    private InventoryItem mapUpdateRequestToEntity(UpdateInventoryItemRequest req) {
+<span class="nc" id="L237">        InventoryItem item = new InventoryItem();</span>
+<span class="nc" id="L238">        item.setProductName(req.getProductName());</span>
+<span class="nc" id="L239">        item.setProductCode(req.getProductCode());</span>
+<span class="nc" id="L240">        item.setCategory(req.getCategory());</span>
+<span class="nc" id="L241">        item.setSubcategory(req.getSubcategory());</span>
+<span class="nc" id="L242">        item.setDescription(req.getDescription());</span>
+<span class="nc" id="L243">        item.setHsnCode(req.getHsnCode());</span>
+<span class="nc" id="L244">        item.setQuantity(req.getQuantity());</span>
+<span class="nc" id="L245">        item.setPurchasePrice(req.getPurchasePrice());</span>
+<span class="nc" id="L246">        item.setSellingPrice(req.getSellingPrice());</span>
+<span class="nc" id="L247">        item.setGstPercentage(req.getGstPercentage());</span>
+<span class="nc" id="L248">        item.setSupplierName(req.getSupplierName());</span>
+<span class="nc" id="L249">        item.setSupplierAddress(req.getSupplierAddress());</span>
+<span class="nc" id="L250">        item.setSupplierGstin(req.getSupplierGstin());</span>
+<span class="nc" id="L251">        item.setPurchaseDate(req.getPurchaseDate());</span>
+<span class="nc" id="L252">        item.setExpiryDate(req.getExpiryDate());</span>
+<span class="nc" id="L253">        item.setMinimumStock(req.getMinimumStock());</span>
+<span class="nc" id="L254">        item.setMaximumStock(req.getMaximumStock());</span>
+<span class="nc" id="L255">        item.setReorderPoint(req.getReorderPoint());</span>
+<span class="nc" id="L256">        item.setRemarks(req.getRemarks());</span>
+<span class="nc" id="L257">        return item;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

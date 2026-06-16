@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BranchController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nayan-backend</a> &gt; <a href="index.source.html" class="el_package">com.nayaneyecare.controller</a> &gt; <span class="el_source">BranchController.java</span></div><h1>BranchController.java</h1><pre class="source lang-java linenums">package com.nayaneyecare.controller;
+
+import com.nayaneyecare.entity.Branch;
+import com.nayaneyecare.service.BranchService;
+import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping(&quot;/api/branches&quot;)
+@CrossOrigin(origins = &quot;*&quot;)
+<span class="fc" id="L15">public class BranchController {</span>
+
+    @Autowired
+    private BranchService branchService;
+
+    /**
+     * Get all active branches
+     */
+    @GetMapping
+    public ResponseEntity&lt;List&lt;Branch&gt;&gt; getAllBranches() {
+<span class="nc" id="L25">        List&lt;Branch&gt; branches = branchService.getAllActiveBranches();</span>
+<span class="nc" id="L26">        return ResponseEntity.ok(branches);</span>
+    }
+
+    /**
+     * Get all branches including inactive (for admin management)
+     */
+    @GetMapping(&quot;/all&quot;)
+    public ResponseEntity&lt;List&lt;Branch&gt;&gt; getAllBranchesIncludingInactive() {
+<span class="nc" id="L34">        List&lt;Branch&gt; branches = branchService.getAllBranches();</span>
+<span class="nc" id="L35">        return ResponseEntity.ok(branches);</span>
+    }
+
+    /**
+     * Get branch by ID
+     */
+    @GetMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;Branch&gt; getBranchById(@PathVariable Long id) {
+<span class="nc" id="L43">        return branchService.getBranchById(id)</span>
+<span class="nc" id="L44">                .map(ResponseEntity::ok)</span>
+<span class="nc" id="L45">                .orElse(ResponseEntity.notFound().build());</span>
+    }
+
+    /**
+     * Create a new branch
+     */
+    @PostMapping
+    public ResponseEntity&lt;Branch&gt; createBranch(@Valid @RequestBody Branch branch) {
+        try {
+<span class="nc" id="L54">            Branch created = branchService.createBranch(branch);</span>
+<span class="nc" id="L55">            return ResponseEntity.ok(created);</span>
+<span class="nc" id="L56">        } catch (RuntimeException e) {</span>
+<span class="nc" id="L57">            return ResponseEntity.badRequest().build();</span>
+        }
+    }
+
+    /**
+     * Update an existing branch
+     */
+    @PutMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;Branch&gt; updateBranch(@PathVariable Long id, @Valid @RequestBody Branch branch) {
+        try {
+<span class="nc" id="L67">            Branch updated = branchService.updateBranch(id, branch);</span>
+<span class="nc" id="L68">            return ResponseEntity.ok(updated);</span>
+<span class="nc" id="L69">        } catch (RuntimeException e) {</span>
+<span class="nc" id="L70">            return ResponseEntity.notFound().build();</span>
+        }
+    }
+
+    /**
+     * Delete a branch (soft delete)
+     */
+    @DeleteMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;String&gt; deleteBranch(@PathVariable Long id) {
+        try {
+<span class="nc" id="L80">            branchService.deleteBranch(id);</span>
+<span class="nc" id="L81">            return ResponseEntity.ok(&quot;Branch deleted successfully&quot;);</span>
+<span class="nc" id="L82">        } catch (RuntimeException e) {</span>
+<span class="nc" id="L83">            return ResponseEntity.notFound().build();</span>
+        }
+    }
+
+    /**
+     * Seed initial branches (can be called once to populate database)
+     */
+    @PostMapping(&quot;/seed&quot;)
+    public ResponseEntity&lt;String&gt; seedBranches() {
+<span class="nc" id="L92">        branchService.seedInitialBranches();</span>
+<span class="nc" id="L93">        return ResponseEntity.ok(&quot;Branches seeded successfully&quot;);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>
